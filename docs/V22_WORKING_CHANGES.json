@@ -3,7 +3,7 @@
   "files": [
     {
       "path": "public/al-performance-command-centre.html",
-      "sha256": "1d92ad299b13b2ba441b95381f99ec4cea3d42f3cbe1b9503acff332d3b95a6c",
+      "sha256": "3d6c299d5cfe3f64be5c1c146bc03d89c0e1025d0d844cb4b4ddca45a0de4e8e",
       "mode": "100644"
     },
     {
@@ -32,6 +32,11 @@
       "mode": "100644"
     },
     {
+      "path": "public/data-safety/powerhouse-backup-import.js",
+      "sha256": "a21b6bd1bcc3ed4c6fd029c5947782b72c039b0b512015c77b871e75c7056588",
+      "mode": "100644"
+    },
+    {
       "path": "public/data-safety/powerhouse-evidence-v14.js",
       "sha256": "cd7963ff825fd95a8bb2af2ae90246a1f5d2f0e440747c366885d9d7cfa7be70",
       "mode": "100644"
@@ -48,7 +53,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "3cb2fa13362e1e4eb42d5381cc5f19839dc283667c47b7a24b2a10813bce3dad",
+      "sha256": "81494a5a04bbd9d529dbaaa6e489998f2d38e5f4227e30bcdbe5a60072211e65",
       "mode": "100644"
     },
     {
@@ -58,7 +63,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "978208e9a4cc5bc78ec31b95e9677e3bcf28ea9abbf08a8902286f18e4106c1c",
+      "sha256": "4f40ef914cdd42dbc5c3f4842a3a4c434b2b21d54311fa0dc710adea56f61126",
       "mode": "100644"
     },
     {
@@ -69,6 +74,11 @@
     {
       "path": "tests/evidence-rules.test.mjs",
       "sha256": "04b1dc7b86828bacbf6b7a14e10731f2d9717ba5e068b01cd7bcc05c414cf449",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/main-import-confirm-dom.test.mjs",
+      "sha256": "16968573670b44191d115b4c3c0e46a00c375c29f569593cdd1bde042bb28680",
       "mode": "100644"
     }
   ]

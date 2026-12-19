@@ -8,20 +8,20 @@ const packagePath=process.env.DOM_QA_PACKAGE;
 const domTest=(name,fn)=>test(name,{skip:!packagePath},fn);
 const KEY='al_performance_powerhouse_v4',CYCLE='alpp_evidence_cycle_v1';
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-const source=readFileSync('public/index.html','utf8');
-const actualImport=source.slice(source.indexOf('let backupImportRevision ='),source.indexOf('\nfunction showWelcome()'));
+const actualImport=readFileSync('public/data-safety/powerhouse-backup-import.js','utf8');
 const backup=name=>' \n'+JSON.stringify({version:8,profile:{name},attempts:[],retests:[],ratings:{},futureRoot:{literal:'retain unknown source'},evidenceCycle:{subject:'physics',step:0,done:[]}})+'\n ';
 
 async function mount(){
  const {parseHTML}=await import(pathToFileURL(packagePath).href);
  const {window}=parseHTML('<html><body><button id="share-safe-btn">Share</button><button id="data-btn">Data</button><button id="export-data">Export</button><button id="weekly-report">Review</button><input id="profile-name"><input id="import-file" type="file"><dialog id="data-dialog"></dialog><dialog id="welcome-dialog"></dialog><main></main></body></html>');
- const initial={version:8,profile:{name:'Original',year:'2027'},attempts:[],retests:[],ratings:{},dailyTargets:{physics:1},dailyEntries:[],courseCorrection:{dailyAudits:{},rabbitHoleEvents:[],planningOverrides:[],rescueRuns:[]}};
+ const initial={version:8,productVersion:'V6',profile:{name:'Original',year:'2027'},attempts:[],retests:[],ratings:{},dailyTargets:{physics:1},dailyEntries:[],courseCorrection:{dailyAudits:{},rabbitHoleEvents:[],planningOverrides:[],rescueRuns:[]}};
  const legacy=' '+JSON.stringify(initial)+' ',memory=new Map([[KEY,legacy]]),jobs=[],blobs=[],readers=[],messages=[];
  let writes=0,snapshots=0,confirms=0,confirmAction=()=>true;
  const api={getItem:key=>memory.get(key)??null,setItem(key,value){writes++;memory.set(key,String(value));},removeItem(key){writes++;memory.delete(key);},keys:()=>[...memory.keys()]};
  const localStorage=new Proxy({}, {get:(_target,key)=>api[key],ownKeys:()=>[...memory.keys()],getOwnPropertyDescriptor:()=>({configurable:true,enumerable:true})});
  const location={search:'',reload(){throw Error('Main import must not reload');}};
- const context=vm.createContext({window,document:window.document,localStorage,location,URLSearchParams,Blob,Event:window.Event,CustomEvent:window.CustomEvent,MutationObserver:window.MutationObserver,crypto:{randomUUID:()=> 'fixture-'+writes+'-'+jobs.length},APP_KEY:KEY,CYCLE_KEY:CYCLE,shareSafeMode:false,state:JSON.parse(legacy),evidenceCycle:{subject:'physics',step:0,done:[]},CYCLE_STEPS:[{},{}],OLD_V6_DAILY_TARGETS:{legacy:true},DEFAULT_DAILY_TARGETS:{physics:1},setTimeout(fn,delay){jobs.push({fn,delay});return jobs.length;},URL:{createObjectURL(blob){blobs.push(blob);return 'blob:main-fixture';},revokeObjectURL(){}},confirm(){confirms++;return confirmAction();},toggleShareSafe(){context.shareSafeMode=!context.shareSafeMode;},PowerhouseEvidence:{validateBackup(){},normalizeCycle:value=>value},allTopics:()=>[],SUBJECTS:[],ATTEMPT_TYPE_NAMES:{},ERROR_NAMES:{},todayISO:()=> '2026-10-29',SYLLABUS_PLAN:[],toast:message=>messages.push(message),defaultState:()=>structuredClone(initial),normalizeDailyTargets:value=>value,snapshotState(){snapshots++;},refreshAll(){},saveCycle(){localStorage.setItem(CYCLE,JSON.stringify(context.evidenceCycle));},renderCycle(){},mapDonatedTrackerToDaily(){throw Error('This fixture does not reimplement the legacy mapper');},FileReader:class{constructor(){readers.push(this);}readAsText(file){this.file=file;}},$:id=>window.document.getElementById(id)});
+ const context=vm.createContext({window,document:window.document,localStorage,location,URLSearchParams,Blob,Event:window.Event,CustomEvent:window.CustomEvent,MutationObserver:window.MutationObserver,crypto:{randomUUID:()=> 'fixture-'+writes+'-'+jobs.length},APP_KEY:KEY,CYCLE_KEY:CYCLE,shareSafeMode:false,state:JSON.parse(legacy),evidenceCycle:{subject:'physics',step:0,done:[]},CYCLE_STEPS:[{},{}],OLD_V6_DAILY_TARGETS:{legacy:true},DEFAULT_DAILY_TARGETS:{physics:1},setTimeout(fn,delay){jobs.push({fn,delay});return jobs.length;},URL:{createObjectURL(blob){blobs.push(blob);return 'blob:main-fixture';},revokeObjectURL(){}},confirm(){confirms++;return confirmAction();},toggleShareSafe(){context.shareSafeMode=!context.shareSafeMode;},allTopics:()=>[{key:'physics|0|0'}],SUBJECTS:['physics','chemistry','biology'],ATTEMPT_TYPE_NAMES:{'topic-question':'Topic question'},ERROR_NAMES:{},todayISO:()=> '2026-10-29',SYLLABUS_PLAN:[],toast:message=>messages.push(message),defaultState:()=>structuredClone(initial),normalizeDailyTargets:value=>value,snapshotState(){snapshots++;},refreshAll(){},saveCycle(){localStorage.setItem(CYCLE,JSON.stringify(context.evidenceCycle));},renderCycle(){},FileReader:class{constructor(){readers.push(this);}readAsText(file){this.file=file;}},$:id=>window.document.getElementById(id)});
+ vm.runInContext(readFileSync('public/evidence-rules.js','utf8'),context);
  vm.runInContext(readFileSync('public/data-safety/safe-store.js','utf8'),context);
  context.PowerhouseCoreStore=context.TrinityStore.open(localStorage,KEY,{isolated:true,validate:context.TrinityStore.core});
  context.saveState=()=>{try{context.PowerhouseCoreStore.save(context.state);return true;}catch{return false;}};
@@ -94,4 +94,89 @@ domTest('the existing legacy ratings branch still imports only its ratings and d
  assert.deepEqual(q.head(),{...original,ratings:{'physics|1|1':2}});assert.equal(q.memory.get(KEY),q.legacy);
  const later=q.choose(' {"physics|1|1":3} ');q.otherSave('Newer legacy review');const winner=q.snapshot();
  await later.complete();assert.deepEqual(q.snapshot(),winner);assert.equal(q.head().profile.name,'Newer legacy review');
+});
+
+function configureCommandCentre(q) {
+  // This page shares the main ledger, but does not own V22's cycle UI or store.
+  for (const key of ['evidenceCycle', 'CYCLE_KEY', 'CYCLE_STEPS', 'saveCycle', 'renderCycle']) delete q.context[key];
+  const defaults = q.context.defaultState;
+  q.context.defaultState = () => ({ ...defaults(), productVersion: 'V4' });
+}
+
+domTest('Command Centre rejects unsupported versions and orphan retests before confirmation or snapshots', async () => {
+  for (const fields of [{ version: 9 }, {
+    retests: [{ id: 'check', topicKey: 'physics|0|0', stage: 1, sourceAttemptId: 'missing', due: '2026-07-04' }]
+  }]) {
+    const q = await mount();
+    configureCommandCentre(q);
+    const raw = JSON.stringify({ ...JSON.parse(backup('Unsupported')), ...fields });
+    const before = q.snapshot();
+    await q.choose(raw).complete();
+    assert.equal(q.confirms, 0);
+    assert.equal(q.snapshots, 0);
+    assert.deepEqual(q.snapshot(), before);
+    q.document.getElementById('trinity-export-incoming').onclick();
+    assert.equal(await q.blobs[0].text(), raw);
+  }
+});
+
+domTest('Command Centre retires a delayed backup after an edit, sharing or a newer checkpoint', async () => {
+  for (const action of ['edit', 'share', 'other tab']) {
+    const q = await mount();
+    configureCommandCentre(q);
+    const read = q.choose(backup('Late copy'));
+    if (action === 'edit') q.document.getElementById('profile-name').dispatchEvent(new q.window.Event('input', { bubbles: true }));
+    if (action === 'share') q.location.search = '?share=1';
+    if (action === 'other tab') q.confirmAction = () => { q.otherSave('Newer'); return true; };
+    const promise = read.complete();
+    await tick();
+    q.flush();
+    await promise;
+    assert.equal(q.snapshots, 0);
+    assert.equal(q.confirms, action === 'other tab' ? 1 : 0);
+    assert.equal(q.context.state.profile.name, 'Original');
+    assert.equal(q.head()?.profile.name, action === 'other tab' ? 'Newer' : undefined);
+  }
+});
+
+domTest('legacy ratings and daily rows are staged separately until the ledger accepts the write', async () => {
+  for (const accepted of [false, true]) {
+    const q = await mount();
+    const original = structuredClone(q.context.state);
+    const daily = JSON.stringify({ dailyProgress: [{ date: '2026-07-01', physics: { mcqs: 4 } }] });
+    q.context.DAILY_FIELDS = [{ id: 'mcqs' }];
+    q.context.blankDailyValues = () => ({ physics: { mcqs: 0 } });
+    q.context.uid = () => 'fictional-row';
+    if (!accepted) q.context.saveState = () => false;
+    await q.choose('{"physics|0|0":2}').complete();
+    await q.choose(daily).complete();
+    if (accepted) {
+      assert.equal(q.head().ratings['physics|0|0'], 2);
+      assert.equal(q.head().dailyEntries[0].physics.mcqs, 4);
+      assert.equal(q.head().dailyEntries.length, 1);
+    } else {
+      assert.equal(q.head(), null);
+      assert.deepEqual(q.context.state, original);
+      assert.ok(q.messages.every(message => message.includes('could not be saved')));
+    }
+  }
+});
+
+domTest('mixed legacy subjects stay together in the archive and a full archive never evicts older work', async () => {
+  const q = await mount();
+  const key = 'fixture-legacy-archive';
+  q.context.DONATED_TRACKER_ARCHIVE_KEY = key;
+  q.context.uid = () => 'fictional-archive';
+  const mixed = { dailyProgress: [{ date: '2026-07-01', physics: { mcqs: 4 }, unmapped: { essays: 1 } }] };
+  await q.choose(JSON.stringify(mixed)).complete();
+  assert.deepEqual(JSON.parse(q.memory.get(key))[0].payload, mixed);
+  assert.equal(q.head().legacyArchiveCount, 1);
+  assert.deepEqual(q.head().dailyEntries, []);
+
+  q.memory.set(key, JSON.stringify(Array.from({ length: 10 }, (_, id) => ({ id }))));
+  const full = q.snapshot();
+  await q.choose(JSON.stringify(mixed)).complete();
+  assert.deepEqual(q.snapshot(), full);
+  assert.match(q.messages.at(-1), /archive is full/);
+  assert.equal(q.document.getElementById('trinity-export-incoming').hidden, false);
 });

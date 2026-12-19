@@ -1836,88 +1836,6 @@ function deleteDailyEntry(id) {
   toast('Daily output deleted.');
 }
 
-function archiveDonatedTrackerPayload(payload, reason = 'Unmapped legacy tracker data') {
-  try {
-    const archive = JSON.parse(localStorage.getItem(DONATED_TRACKER_ARCHIVE_KEY) || '[]');
-    archive.unshift({ id: uid(), at: new Date().toISOString(), reason, payload });
-    localStorage.setItem(DONATED_TRACKER_ARCHIVE_KEY, JSON.stringify(archive.slice(0, 10)));
-    state.legacyArchiveCount = archive.length;
-  } catch (_) {}
-}
-
-function donatedTrackerRows(incoming) {
-  if (Array.isArray(incoming?.dailyProgress)) return incoming.dailyProgress;
-  if (Array.isArray(incoming?.daily_progress)) return incoming.daily_progress;
-  if (Array.isArray(incoming?.progressData)) return incoming.progressData;
-  if (Array.isArray(incoming?.progress_data)) return incoming.progress_data;
-  if (Array.isArray(incoming) && incoming.some(row => row?.date)) return incoming;
-  return [];
-}
-
-function mapDonatedTrackerToDaily(incoming) {
-  const rows = donatedTrackerRows(incoming);
-  if (!rows.length) return { imported:0, archived:false };
-
-  const subjectNames = incoming?.examSettings?.subjectNames || incoming?.subjectNames || incoming?.exam_settings?.subject_names || {};
-  const keyMap = {};
-  Object.keys(subjectNames || {}).forEach(key => {
-    const label = String(subjectNames[key] || '').toLowerCase();
-    if (label.includes('physics')) keyMap[key] = 'physics';
-    else if (label.includes('chem')) keyMap[key] = 'chemistry';
-    else if (label.includes('bio')) keyMap[key] = 'biology';
-  });
-  ['physics','chemistry','biology'].forEach(key => keyMap[key] ||= key);
-
-  // Never silently discard a populated subject from a legacy tracker.
-  // If old keys such as ICT/Math are present and their labels do not tell us
-  // whether they correspond to Chemistry/Biology, preserve the payload intact
-  // for a later explicit mapping instead of partially importing it.
-  const metaKeys = new Set(['date','entryId','timestamp','id','created_at','updated_at','user_id','progress_data','progressData']);
-  const unknownPopulated = new Set();
-  rows.forEach(row => {
-    const source = row.progress_data || row.progressData || row;
-    Object.entries(source || {}).forEach(([key, value]) => {
-      if (metaKeys.has(key) || keyMap[key] || typeof value !== 'object' || value == null) return;
-      const total = Object.values(value).reduce((sum, n) => sum + (Number(n) || 0), 0);
-      if (total > 0) unknownPopulated.add(key);
-    });
-  });
-  if (unknownPopulated.size) {
-    archiveDonatedTrackerPayload(incoming, `Subject mapping required for: ${[...unknownPopulated].join(', ')}`);
-    return { imported:0, archived:true };
-  }
-
-  let imported = 0;
-  rows.forEach(row => {
-    const source = row.progress_data || row.progressData || row;
-    const entry = { id: uid(), date: row.date || source.date || todayISO(), timestamp: row.created_at || row.timestamp || new Date().toISOString(), note:'Imported legacy tracker', ...blankDailyValues() };
-    let changed = false;
-    Object.entries(keyMap).forEach(([oldKey, subject]) => {
-      const values = source?.[oldKey];
-      if (!values || typeof values !== 'object') return;
-      const candidates = {
-        mcqs: Number(values.mcqs || 0),
-        structured: Number(values.structured || values.structuredQuestions || 0),
-        essays: Number(values.essays || 0),
-        fullPapers: Number(values.fullPapers || values.full_papers || 0),
-        retests: Number(values.retests || 0)
-      };
-      DAILY_FIELDS.forEach(field => {
-        const n = Math.max(0, Number(candidates[field.id] || 0));
-        entry[subject][field.id] += n;
-        if (n > 0) changed = true;
-      });
-    });
-    if (changed) { state.dailyEntries.push(entry); imported += 1; }
-  });
-
-  if (!imported) {
-    archiveDonatedTrackerPayload(incoming, 'No safely mappable Bio/Chem/Physics output fields');
-    return { imported:0, archived:true };
-  }
-  return { imported, archived:false };
-}
-
 function navigate(panel) {
   if (panel === 'planner' && courseState().disciplineMode !== false && !hasMarkedOutputToday()) {
     const override = confirm(`Execution Lock: no marked attempt has been logged today. Syllabus planning is secondary to output.\n\nPress Cancel to return to Command and produce evidence. Press OK only if you intentionally need a one-time planning override.`);
@@ -2484,67 +2402,6 @@ function exportData() {
   toast('Backup exported.');
 }
 
-function importData(file) {
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const incoming = JSON.parse(reader.result);
-      if (!incoming || typeof incoming !== 'object') throw new Error('Invalid backup');
-      snapshotState('pre-import');
-
-      const isBackup = !Array.isArray(incoming) && Array.isArray(incoming.attempts) && incoming.ratings && typeof incoming.ratings === 'object';
-      const ratingEntries = !Array.isArray(incoming) ? Object.entries(incoming) : [];
-      const isLegacyRatings = ratingEntries.length > 0 && ratingEntries.every(([key, value]) => /^(physics|chemistry|biology)\|\d+\|\d+$/.test(key) && [1, 2, 3].includes(Number(value)));
-
-      if (isBackup) {
-        const base = defaultState();
-        state = {
-          ...base, ...incoming, version: 8, productVersion:'V4',
-          profileSetupComplete: true,
-          profile: { ...base.profile, ...(incoming.profile || {}) },
-          ratings: incoming.ratings && typeof incoming.ratings === 'object' ? incoming.ratings : base.ratings,
-          syllabusProgress: incoming.syllabusProgress && typeof incoming.syllabusProgress === 'object' ? incoming.syllabusProgress : {},
-          attempts: incoming.attempts.map(a => ({ type:'topic-question', items:1, guesses:0, trustedEarned:null, ...a })),
-          retests: Array.isArray(incoming.retests) ? incoming.retests : [],
-          dailyTargets: JSON.stringify(incoming.dailyTargets || {}) === JSON.stringify(OLD_V6_DAILY_TARGETS) ? JSON.parse(JSON.stringify(DEFAULT_DAILY_TARGETS)) : normalizeDailyTargets(incoming.dailyTargets || base.dailyTargets),
-          dailyEntries: Array.isArray(incoming.dailyEntries) ? incoming.dailyEntries : [],
-          courseCorrection: {
-            ...base.courseCorrection,
-            ...(incoming.courseCorrection || {}),
-            dailyAudits: incoming.courseCorrection?.dailyAudits && typeof incoming.courseCorrection.dailyAudits === 'object' ? incoming.courseCorrection.dailyAudits : {},
-            rabbitHoleEvents: Array.isArray(incoming.courseCorrection?.rabbitHoleEvents) ? incoming.courseCorrection.rabbitHoleEvents : [],
-            planningOverrides: Array.isArray(incoming.courseCorrection?.planningOverrides) ? incoming.courseCorrection.planningOverrides : [],
-            rescueRuns: Array.isArray(incoming.courseCorrection?.rescueRuns) ? incoming.courseCorrection.rescueRuns : []
-          }
-        };
-        saveState(); refreshAll();
-        if ($('data-dialog').open) $('data-dialog').close();
-        if ($('welcome-dialog').open) $('welcome-dialog').close();
-        toast('Powerhouse backup imported successfully.');
-      } else if (isLegacyRatings) {
-        state.ratings = { ...state.ratings, ...incoming };
-        saveState(); refreshAll();
-        if ($('data-dialog').open) $('data-dialog').close();
-        toast(`${ratingEntries.length} legacy ratings imported.`);
-      } else {
-        const mapped = mapDonatedTrackerToDaily(incoming);
-        if (mapped.imported > 0) {
-          saveState(); refreshAll();
-          if ($('data-dialog').open) $('data-dialog').close();
-          if ($('welcome-dialog').open) $('welcome-dialog').close();
-          toast(`${mapped.imported} legacy daily-progress rows imported.`);
-        } else if (mapped.archived) {
-          saveState(); refreshAll();
-          toast('Legacy tracker data preserved in a local archive; subject mapping needs review before merging.');
-        } else {
-          throw new Error('Invalid backup');
-        }
-      }
-    } catch (_) { toast('That JSON could not be safely mapped into Powerhouse.'); }
-  };
-  reader.readAsText(file);
-}
-
 function showWelcome() {
   if (shareSafeMode || state.profileSetupComplete || $('welcome-dialog').open) return;
   $('welcome-name').value = '';
@@ -2631,7 +2488,6 @@ function initEvents() {
   $('welcome-import').addEventListener('click', () => $('import-file').click());
   $('export-data').addEventListener('click', exportData);
   $('import-data').addEventListener('click', () => $('import-file').click());
-  $('import-file').addEventListener('change', e => { if (e.target.files[0]) importData(e.target.files[0]); e.target.value = ''; });
   $('reset-data').addEventListener('click', () => {
     const typed = prompt('This resets ratings, syllabus progress, attempts, retests, daily output and V4 execution-guard history. A recovery snapshot is created first. Type RESET to continue.');
     if (typed !== 'RESET') { toast('Reset cancelled.'); return; }
@@ -2669,5 +2525,6 @@ try {
 } catch (_) {}
 setTimeout(showWelcome, 0);
 </script>
+<script src="/data-safety/powerhouse-backup-import.js"></script>
 <link rel="stylesheet" href="/data-safety/powerhouse-v14.css"><script src="/data-safety/powerhouse-core-ui.js"></script></body>
 </html>

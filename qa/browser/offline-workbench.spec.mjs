@@ -34,6 +34,7 @@ test('a first visit prepares the Biology Academy and Community Share for offline
     expect(cached).toEqual(expect.arrayContaining([
       '/biology-academy/index.html', '/biology-academy/academy.js', '/biology-academy/content.js',
       '/biology-academy/academy.css', '/community-share.html', '/evidence-rules.js',
+      '/data-safety/powerhouse-backup-import.js',
     ]));
     server.kill();
     await stopped;

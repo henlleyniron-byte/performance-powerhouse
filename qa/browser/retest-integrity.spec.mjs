@@ -137,10 +137,72 @@ for (const path of ['/index.html', commandCentre]) {
 
     // The paused export includes the live state. A reload alone would mask a failed rollback.
     await page.locator('#data-btn').click();
-    const downloading = page.waitForEvent('download');
-    await page.locator('#export-data').click();
-    const recovery = JSON.parse(await readFile(await (await downloading).path(), 'utf8'));
+    const recovery = JSON.parse(await downloadLedger(page));
     expect(recovery.inMemoryDraft.attempts).toEqual(before.attempts);
     expect(recovery.inMemoryDraft.retests).toEqual(before.retests);
   });
 }
+
+async function downloadLedger(page) {
+  const downloading = page.waitForEvent('download');
+  await page.locator('#export-data').click();
+  return readFile(await (await downloading).path());
+}
+
+async function reviewBackup(page, buffer, accept) {
+  const prompt = page.waitForEvent('dialog');
+  const upload = page.locator('#import-file').setInputFiles({
+    name: 'fictional-backup.json', mimeType: 'application/json', buffer
+  });
+  const dialog = await prompt;
+  const message = dialog.message();
+  if (accept) await dialog.accept();
+  else await dialog.dismiss();
+  await upload;
+  expect(dialog.type()).toBe('confirm');
+  return message;
+}
+
+test('the Command Centre can cancel and then restore the same V22 backup with exact retest links', async ({ page }) => {
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const sourceId = (await coreRecord(page)).attempts[0].id;
+  await saveAttempt(page, { ...transfer, sourceId });
+  await page.locator('#data-btn').click();
+  const backup = await downloadLedger(page);
+  const exported = JSON.parse(backup);
+  expect(exported.retests[0].completedByAttemptId).toBe(exported.attempts[1].id);
+
+  await openLedger(page, commandCentre);
+  await saveAttempt(page, { ...delayed, sourceId });
+  const before = await coreRecord(page);
+  await page.locator('#data-btn').click();
+  expect(await reviewBackup(page, backup, false)).toContain('3 attempts with 2 imported attempts');
+  await expect(page.locator('#data-dialog .backup-import-status')).toContainText('cancelled');
+  expect(await coreRecord(page)).toEqual(before);
+
+  await reviewBackup(page, backup, true);
+  await expect(page.locator('#data-dialog')).toBeHidden();
+  await openLedger(page, '/index.html');
+  const restored = await coreRecord(page);
+  expect(restored.attempts).toEqual(exported.attempts);
+  expect(restored.retests).toEqual(exported.retests);
+  await expect(page.locator('#repair-due-badge')).toHaveText('1');
+});
+
+test('a refused backup replacement keeps the Command Centre recovery download intact', async ({ page }) => {
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  await openLedger(page, commandCentre);
+  const before = await coreRecord(page);
+  const empty = Buffer.from(JSON.stringify({ ...before, attempts: [], retests: [] }));
+  await refuseCoreWrites(page);
+  await page.locator('#data-btn').click();
+  await reviewBackup(page, empty, true);
+  await expect(page.locator('#data-dialog .backup-import-status')).toContainText('could not be saved');
+  await expect(page.locator('#trinity-data-status')).toHaveAttribute('data-paused', 'true');
+  expect(await coreRecord(page)).toEqual(before);
+  const recovery = JSON.parse(await downloadLedger(page));
+  expect(recovery.inMemoryDraft.attempts).toEqual(before.attempts);
+  expect(recovery.inMemoryDraft.retests).toEqual(before.retests);
+});
