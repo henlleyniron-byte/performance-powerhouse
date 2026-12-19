@@ -2,6 +2,11 @@
   "archive_commit": "383c4f8dcb0cfe0adf6aad61be15596c7955c844",
   "files": [
     {
+      "path": "public/al-performance-command-centre.html",
+      "sha256": "114ae957a015d2074ec106f037dc63d88250be8eaba8f345c4ae8b8dca7bb49f",
+      "mode": "100644"
+    },
+    {
       "path": "public/biology-academy/academy.css",
       "sha256": "cb93c0bf657d4e4f3c23d336524564b7f6065c13b2ba46185849528aaece47ab",
       "mode": "100644"
@@ -32,18 +37,28 @@
       "mode": "100644"
     },
     {
+      "path": "public/data-safety/powerhouse-record-review.js",
+      "sha256": "1ba67f79539b154af38e8f9197414a495eeaaec055127bd8ec792f2bb53342d3",
+      "mode": "100644"
+    },
+    {
       "path": "public/evidence-rules.js",
-      "sha256": "2e3656a954c7f506ec70ef1572846b0d8e24c26e938fb2f7eaf40a27b2419022",
+      "sha256": "67b1f02925c3bb72859fe33fddd1da1007c784f7b18302023bdb44cf9d4841ba",
       "mode": "100644"
     },
     {
       "path": "public/index.html",
-      "sha256": "112be198b3d3b36284f164c5dfdb4040f04e23d2669f1d4126a78223eff10aa3",
+      "sha256": "3cb2fa13362e1e4eb42d5381cc5f19839dc283667c47b7a24b2a10813bce3dad",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/app.js",
+      "sha256": "f1b1357c61cc810f38de68649be8b4705905d0f2a3d637b3c55ea165df2ab53d",
       "mode": "100644"
     },
     {
       "path": "public/sw.js",
-      "sha256": "0215853ad882e03d277886edf1ff2121e493e8950103fc80f1d8a3b3449a4356",
+      "sha256": "978208e9a4cc5bc78ec31b95e9677e3bcf28ea9abbf08a8902286f18e4106c1c",
       "mode": "100644"
     },
     {
@@ -53,7 +68,7 @@
     },
     {
       "path": "tests/evidence-rules.test.mjs",
-      "sha256": "197d1fe268412dc223be45e5982ad07c51fa7f4b1854509fef85eb87613af7c9",
+      "sha256": "674316e992722b48b929a5aa79103e703250db467e38e0b606dd6501e3461068",
       "mode": "100644"
     }
   ]

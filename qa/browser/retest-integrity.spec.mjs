@@ -1,0 +1,117 @@
+import { expect, test } from '@playwright/test';
+import { coreRecord, saveAttempt, startPrivateWorkbench } from './workbench.mjs';
+
+const commandCentre = '/al-performance-command-centre.html';
+const original = { question: 'Fictional units A', date: '2026-07-01', earned: 2 };
+const transfer = { type: 'fresh-transfer', question: 'Fictional units B', date: '2026-07-05', earned: 5, novel: true };
+const delayed = { type: 'delayed-retest', question: 'Fictional units C', date: '2026-07-09', earned: 5, novel: true };
+
+async function openLedger(page, path) {
+  await page.goto(path);
+  await page.locator('#app-tabs [data-panel="attempts"]').click();
+}
+
+test('the Command Centre respects the exact original and reopens both stages when transfer proof is deleted', async ({ page }) => {
+  test.setTimeout(60_000);
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const first = await coreRecord(page);
+  await openLedger(page, commandCentre);
+
+  // A second poor answer on the same topic used to complete the first check.
+  await saveAttempt(page, { ...original, question: 'Fictional units D', date: '2026-07-04' });
+  const before = await coreRecord(page);
+  const sourceId = before.attempts[1].id;
+  expect(before.retests.slice(0, 2)).toEqual(first.retests);
+  expect(before.retests).toHaveLength(4);
+  await expect(page.locator('#kpi-due')).toHaveText('2');
+  await expect(page.locator('#repair-due-badge')).toHaveText('2');
+
+  await saveAttempt(page, { ...transfer, date: '2026-07-07' });
+  await saveAttempt(page, { ...transfer, sourceId, date: '2026-07-07', earned: 3 });
+  expect((await coreRecord(page)).retests).toEqual(before.retests);
+  await page.locator('#app-tabs [data-panel="repairs"]').click();
+  await page.locator(`[data-repair-source="${sourceId}"]`).click();
+  await expect(page.locator('#fs-source')).toHaveValue(sourceId);
+  await expect(page.locator('#attempt-type')).toHaveValue('fresh-transfer');
+  await expect(page.locator('#attempt-unaided')).not.toBeChecked();
+  await expect(page.locator('#attempt-novel')).not.toBeChecked();
+  await page.locator('#attempt-dialog').getByRole('button', { name: 'Cancel' }).click();
+  await page.locator('#app-tabs [data-panel="attempts"]').click();
+
+  await saveAttempt(page, { ...transfer, sourceId, question: 'Fictional units E', date: '2026-07-08' });
+  const linked = await coreRecord(page);
+  const transferId = linked.attempts.at(-1).id;
+  expect(linked.retests.slice(0, 2)).toEqual(first.retests);
+  expect(linked.retests[2].completedByAttemptId).toBe(transferId);
+  expect(linked.retests[3].due).toBe('2026-07-12');
+
+  await openLedger(page, '/index.html');
+  await saveAttempt(page, { ...delayed, sourceId, date: '2026-07-12' });
+  const completed = await coreRecord(page);
+  expect(completed.retests[3].completedByAttemptId).toBe(completed.attempts.at(-1).id);
+
+  await openLedger(page, commandCentre);
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator(`[data-delete-attempt="${transferId}"]`).click();
+  await expect(page.locator(`[data-delete-attempt="${transferId}"]`)).toHaveCount(0);
+  await page.reload();
+  const reopened = await coreRecord(page);
+  expect(reopened.retests).toEqual(before.retests);
+  expect(reopened.attempts).toEqual(completed.attempts.filter(a => a.id !== transferId));
+});
+
+test('clearing a link in V22 stays cleared after another save and reload', async ({ page }) => {
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const first = await coreRecord(page);
+  const sourceId = first.attempts[0].id;
+  await saveAttempt(page, { ...transfer, sourceId });
+  await saveAttempt(page, { ...delayed, sourceId });
+  const completed = await coreRecord(page);
+  expect(completed.retests).toHaveLength(2);
+  expect(completed.retests.every(row => row.completedAt)).toBe(true);
+  const id = completed.attempts[1].id;
+  await page.locator(`[data-v6-edit="${id}"]`).click();
+  await expect(page.locator('#fs-source')).toHaveValue(sourceId);
+  await page.locator('#fs-source').selectOption('');
+  await page.locator('#attempt-form button[type="submit"]').click();
+  await expect(page.locator('#attempt-dialog')).toBeHidden();
+  await saveAttempt(page, { question: 'Fictional independent item', date: '2026-07-13', earned: 5 });
+  await page.reload();
+  const after = await coreRecord(page);
+  expect(after.attempts.find(a => a.id === id).sourceAttemptId).toBeNull();
+  expect(after.retests).toEqual(first.retests);
+  await expect(page.locator('#repair-due-badge')).toHaveText('1');
+});
+
+test('a refused Command Centre save keeps the form open and the last committed evidence intact', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  await openLedger(page, commandCentre);
+  const before = await coreRecord(page);
+  await page.locator('#log-from-ledger').click();
+  await page.locator('#attempt-question').fill('Fictional unsaved solution');
+  await page.locator('#marks-earned').fill('5');
+  await page.locator('#marks-total').fill('5');
+  await page.locator('#attempt-minutes').fill('3');
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith('al_performance_powerhouse_v4__trinity_claim_v1:')) {
+        throw new DOMException('Simulated quota failure', 'QuotaExceededError');
+      }
+      return write.call(this, key, value);
+    };
+  });
+  await page.locator('#attempt-form button[type="submit"]').click();
+  await expect(page.locator('#trinity-data-status')).toHaveAttribute('data-paused', 'true');
+  await expect(page.locator('#attempt-dialog')).toBeVisible();
+  await expect(page.locator('#attempt-question')).toHaveValue('Fictional unsaved solution');
+  expect(errors).toEqual([]);
+  expect(await coreRecord(page)).toEqual(before);
+  await page.reload();
+  expect(await coreRecord(page)).toEqual(before);
+});

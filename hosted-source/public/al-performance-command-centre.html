@@ -365,6 +365,10 @@
   .field input, .field select, .field textarea {
     width: 100%; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
   }
+  .field[hidden] { display: none; }
+  .field input[type="checkbox"] { width: auto; margin-right: .5em; }
+  #attempt-source-field { min-width: 0; }
+  #fs-source { min-width: 0; text-overflow: ellipsis; }
   .field textarea { min-height: 76px; resize: vertical; }
   .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 18px; }
   .error-key { display: grid; grid-template-columns: repeat(2,1fr); gap: 6px; margin-top: 8px; color: var(--muted); font-size: 9px; }
@@ -876,6 +880,11 @@
         <div class="field"><label for="attempt-date">Date</label><input id="attempt-date" type="date" required></div>
         <div class="field full"><label for="attempt-type">Attempt type</label><select id="attempt-type" required><option value="topic-question">Topic question</option><option value="mcq-set">MCQ set</option><option value="structured-essay">Structured essay</option><option value="essay">Essay</option><option value="paper-section">Paper section</option><option value="full-paper">Full paper</option><option value="reattempt">Closed-book reattempt</option><option value="fresh-transfer">Fresh transfer question</option><option value="delayed-retest">Delayed retest</option></select></div>
         <div class="field full"><label for="attempt-topic">Syllabus topic</label><select id="attempt-topic" required></select></div>
+        <div class="field full" id="attempt-source-field" hidden>
+          <label for="fs-source">Original error being checked</label>
+          <select id="fs-source" aria-describedby="attempt-source-help"></select>
+          <small id="attempt-source-help">Link the original attempt to close its check. A transfer or delayed retest needs full, unaided marks on a different question.</small>
+        </div>
         <div class="field full"><label for="attempt-question">Question / paper reference</label><input id="attempt-question" maxlength="120" placeholder="e.g. 2023 Paper II, Q4(b)" required></div>
         <div class="field"><label for="marks-earned">Marks earned</label><input id="marks-earned" type="number" min="0" step="0.5" required></div>
         <div class="field"><label for="marks-total">Marks available</label><input id="marks-total" type="number" min="0.5" step="0.5" required></div><div class="field"><label for="trusted-earned">Trusted marks (optional)</label><input id="trusted-earned" type="number" min="0" step="0.5" placeholder="e.g. raw 18 → trusted 16"><div class="trusted-note">Raw marks minus unsupported/lucky marks. Leave blank if you did not audit this attempt.</div></div>
@@ -884,6 +893,10 @@
         <div class="field"><label for="attempt-confidence">Confidence before marking</label><select id="attempt-confidence" required><option value="low">Low / guessed</option><option value="medium">Medium / unsure</option><option value="high">High / expected correct</option></select></div>
         <div class="field"><label for="attempt-guesses">Guessed / unsupported items</label><input id="attempt-guesses" type="number" min="0" max="500" step="1" value="0"></div>
         <div class="field full"><label for="attempt-error">Dominant error family</label><select id="attempt-error"><option value="">None — full-credit performance</option><option value="K">K — knowledge gap</option><option value="C">C — conceptual model</option><option value="R">R — retrieval failure</option><option value="M">M — method / calculation</option><option value="P">P — presentation / scheme language</option><option value="T">T — timing / selection</option><option value="A">A — attention / misreading</option><option value="G">G — lucky / unsupported guess</option></select><div class="error-key"><span><b>K/R</b> recall then delay</span><span><b>C</b> explain-back + fresh Q</span><span><b>M</b> mixed procedure set</span><span><b>P</b> scheme-perfect rewrite</span><span><b>T/A</b> explicit exam rule</span><span><b>G</b> fresh Q + justify choice</span></div><div class="diagnosis-hint" id="attempt-diagnosis-hint"></div></div>
+        <div class="field full">
+          <label><input id="attempt-unaided" type="checkbox">Completed closed book without AI or help</label>
+          <label><input id="attempt-novel" type="checkbox">A different question testing the same idea</label>
+        </div>
         <div class="field full"><label for="attempt-note">Correction / prevention rule</label><textarea id="attempt-note" maxlength="360" placeholder="One precise rule that prevents this mark loss next time."></textarea></div>
       </div>
       <div class="dialog-actions"><button class="secondary-btn" type="button" data-close-dialog>Cancel</button><button class="primary-btn" type="submit">Save evidence + update repair queue</button></div>
@@ -983,6 +996,8 @@
 <div class="save-note">Legacy local-rating migration shell</div>
 </div>
 
+<script src="./evidence-rules.js"></script>
+<script src="./powerhouse/model.js"></script>
 <script>
 const SYL = {
   physics: { color:'var(--phy)', abbr:'phy', units:[
@@ -1318,7 +1333,7 @@ function loadState() {
     const migrated = {
       ...base, ...saved,
       version: 8,
-      productVersion: 'V4',
+      productVersion: saved.productVersion || 'V4',
       profileSetupComplete: saved.profileSetupComplete ?? true,
       profile: { ...base.profile, ...(saved.profile || {}) },
       ratings: saved.ratings && typeof saved.ratings === 'object' ? saved.ratings : base.ratings,
@@ -1353,23 +1368,25 @@ let plannerUnfinishedOnly = false;
 const $ = (id) => document.getElementById(id);
 const topicKey = (subject, unitIndex, topicIndex) => `${subject}|${unitIndex}|${topicIndex}`;
 const titleCase = (value) => value ? value[0].toUpperCase() + value.slice(1) : '';
-const todayISO = () => {
-  const d = new Date();
-  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 10);
-};
-const addDays = (date, days) => {
-  const d = new Date(`${date}T12:00:00`);
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
-};
+const todayISO = () => PowerhouseModel.day();
+const addDays = (date, days) => PowerhouseEvidence.addDays(date, days);
 const dateDiffDays = (from, to) => Math.ceil((new Date(`${to}T12:00:00`) - new Date(`${from}T12:00:00`)) / 86400000);
 const escapeHTML = (value = '') => String(value).replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[c]));
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
 function saveState() {
-  try { if (!globalThis.PowerhouseCoreStore) throw Error('The data-safety guard is unavailable.'); PowerhouseCoreStore.save(state); window.PowerhouseUpgrade?.onSave(); return true; }
-  catch(error) { toast(error.message+' Export your current work before leaving.'); document.dispatchEvent(new Event('trinity-core-problem')); return false; }
+  try {
+    if (!globalThis.PowerhouseCoreStore) throw Error('The data-safety guard is unavailable.');
+    PowerhouseCoreStore.save(state);
+  } catch (error) {
+    toast(error.message + ' Export your current work before leaving.');
+    document.dispatchEvent(new Event('trinity-core-problem'));
+    return false;
+  }
+  // A sync notification cannot undo a successful local commit.
+  try { window.PowerhouseUpgrade?.onSave(); }
+  catch { toast('Saved on this device. Check sync before switching devices.'); }
+  return true;
 }
 
 function toast(message) {
@@ -1463,12 +1480,14 @@ function renderPlanner() {
   }).join('');
 }
 
-function pendingRetests() {
-  return state.retests.filter(r => !r.completedAt).sort((a, b) => a.due.localeCompare(b.due));
-}
-
-function isTopicDue(key) {
-  return pendingRetests().some(r => r.topicKey === key && r.due <= todayISO());
+function dueByTopic() {
+  const today = todayISO();
+  const counts = new Map();
+  for (const row of actionableRetests()) {
+    if (row.due > today) break;
+    counts.set(row.topicKey, (counts.get(row.topicKey) || 0) + 1);
+  }
+  return counts;
 }
 
 function topicAttemptStats(key) {
@@ -1479,12 +1498,13 @@ function topicAttemptStats(key) {
 }
 
 function priorityTopics(limit = 8) {
+  const dueCounts = dueByTopic();
   return allTopics().map(topic => {
     const stats = topicAttemptStats(topic.key);
     const rating = Number(state.ratings[topic.key] || 0);
     const recurringErrors = state.attempts.filter(a => a.topicKey === topic.key && a.error).length;
     const confidenceTraps = state.attempts.filter(a => a.topicKey === topic.key && a.confidence === 'high' && Number(a.earned) < Number(a.total)).length;
-    const due = pendingRetests().filter(r => r.topicKey === topic.key && r.due <= todayISO()).length;
+    const due = dueCounts.get(topic.key) || 0;
     const score = (rating === 1 ? 5 : rating === 2 ? 2 : 0) + Math.min(stats.lost, 10) + recurringErrors * 2 + confidenceTraps * 3 + due * 5;
     return { ...topic, ...stats, rating, score, due, confidenceTraps };
   }).filter(t => t.score > 0).sort((a, b) => b.score - a.score || b.lost - a.lost).slice(0, limit);
@@ -1497,7 +1517,7 @@ function hasMarkedOutputToday() { return markedAttemptsOn(todayISO()).length > 0
 function courseState() { return state.courseCorrection || (state.courseCorrection = defaultState().courseCorrection); }
 function lastNDates(n) { return Array.from({length:n}, (_,i) => addDays(todayISO(), -i)); }
 function attemptsInLastDays(n) { const floor = addDays(todayISO(), -(n-1)); return state.attempts.filter(a => a.date >= floor && a.date <= todayISO()); }
-function retestsCompletedInLastDays(n) { const floor = addDays(todayISO(), -(n-1)); return state.retests.filter(r => r.completedAt && r.completedAt >= floor && r.completedAt <= todayISO()); }
+function retestsCompletedInLastDays(n) { const floor = addDays(todayISO(), -(n-1)); return state.retests.filter(r => PowerhouseEvidence.hasProof(r) && r.completedAt >= floor && r.completedAt <= todayISO()); }
 function errorCounts(attempts) {
   const counts = {};
   attempts.forEach(a => { if (a.error) counts[a.error] = (counts[a.error] || 0) + 1; });
@@ -1532,7 +1552,7 @@ function renderCourseCorrection() {
   const today = todayISO();
   const attempts7 = attemptsInLastDays(7);
   const signal = repeatedErrorSignal();
-  const overdue = pendingRetests().filter(r => r.due < today).length;
+  const overdue = actionableRetests().filter(r => r.due < today).length;
   const outputToday = hasMarkedOutputToday();
   const overrides7 = (cs.planningOverrides || []).filter(x => x.date >= addDays(today,-6)).length;
 
@@ -1651,7 +1671,7 @@ function dailyEvidenceForDate(date) {
     else if (a.type === 'essay') totals[a.subject].essays += items;
     else if (a.type === 'full-paper') totals[a.subject].fullPapers += 1;
   });
-  state.retests.filter(r => r.completedAt === date).forEach(r => {
+  state.retests.filter(r => PowerhouseEvidence.hasProof(r) && r.completedAt === date).forEach(r => {
     const topic = getTopic(r.topicKey);
     if (topic?.subject && totals[topic.subject]) totals[topic.subject].retests += 1;
   });
@@ -1986,11 +2006,12 @@ function toggleUnit(header) {
 function filterSubject(subject) {
   const query = $(`search-${subject}`).value.trim().toLowerCase();
   const mode = $(`filter-${subject}`).value;
+  const due = mode === 'due' ? dueByTopic() : null;
   $(`panel-${subject}`).querySelectorAll('.topic-row').forEach(row => {
     const key = row.dataset.topicKey;
     const rating = Number(state.ratings[key] || 0);
     const stats = topicAttemptStats(key);
-    const modeMatch = mode === 'all' || (mode === 'weak' && rating > 0 && rating < 3) || (mode === 'evidence' && stats.count) || (mode === 'untested' && !stats.count) || (mode === 'due' && isTopicDue(key));
+    const modeMatch = mode === 'all' || (mode === 'weak' && rating > 0 && rating < 3) || (mode === 'evidence' && stats.count) || (mode === 'untested' && !stats.count) || (mode === 'due' && due.has(key));
     row.classList.toggle('filtered-out', !row.dataset.search.includes(query) || !modeMatch);
   });
   $(`panel-${subject}`).querySelectorAll('.unit-wrap').forEach(wrap => {
@@ -2054,7 +2075,8 @@ function renderKPIs() {
   $('kpi-accuracy').textContent = total ? `${Math.round(earned / total * 100)}%` : '—';
   $('kpi-trusted').textContent = trustedTotal ? `${Math.round(trustedEarned / trustedTotal * 100)}%` : '—';
   $('kpi-tested').textContent = `${evidenceDays}/7`;
-  $('kpi-due').textContent = pendingRetests().filter(r => r.due <= todayISO()).length;
+  const dueToday = todayISO();
+  $('kpi-due').textContent = actionableRetests().filter(r => r.due <= dueToday).length;
   if (targetDate) {
     const days = dateDiffDays(todayISO(), targetDate);
     $('kpi-days').textContent = days > 0 ? `${days}d` : days === 0 ? 'Today' : 'Passed';
@@ -2080,17 +2102,18 @@ function renderExamTimeline() {
 }
 
 function renderRetests() {
-  const pending = pendingRetests();
-  const completed = state.retests.filter(r => r.completedAt).length;
+  const completed = state.retests.filter(PowerhouseEvidence.hasProof).length;
   const total = state.retests.length;
   $('retest-status').textContent = total ? `${completed}/${total} scheduled retrieval checks completed. Fresh questions only.` : 'Mastery requires fresh retrieval after time has passed.';
-  const dueFirst = pending.filter(r => r.due <= addDays(todayISO(), 7)).slice(0, 6);
+  const today = todayISO();
+  const through = addDays(today, 7);
+  const dueFirst = actionableRetests().filter(r => r.due <= through).slice(0, 6);
   $('retest-queue').innerHTML = dueFirst.length ? dueFirst.map(r => {
     const topic = getTopic(r.topicKey);
     if (!topic) return '';
-    const overdue = r.due < todayISO();
-    const dueText = overdue ? `${Math.floor((new Date(todayISO()) - new Date(r.due)) / 86400000)}d overdue` : r.due === todayISO() ? 'due today' : `due ${r.due}`;
-    return `<div class="queue-item"><div><div class="queue-title">${escapeHTML(topic.name)}</div><div class="queue-meta">${titleCase(topic.subject)} · ${r.stage === 1 ? 'fresh-transfer check' : 'delayed stability check'}</div></div><button class="log-mini queue-due" data-retest-topic="${r.topicKey}" data-retest-type="${r.stage === 1 ? 'fresh-transfer' : 'delayed-retest'}">${dueText}</button></div>`;
+    const overdue = r.due < today;
+    const dueText = overdue ? `${Math.floor((new Date(today) - new Date(r.due)) / 86400000)}d overdue` : r.due === today ? 'due today' : `due ${r.due}`;
+    return `<div class="queue-item"><div><div class="queue-title">${escapeHTML(topic.name)}</div><div class="queue-meta">${titleCase(topic.subject)} · ${r.stage === 1 ? 'fresh-transfer check' : 'delayed stability check'}</div></div><button class="log-mini queue-due" data-retest-source="${escapeHTML(r.sourceAttemptId)}" data-retest-topic="${escapeHTML(r.topicKey)}" data-retest-type="${r.stage === 1 ? 'fresh-transfer' : 'delayed-retest'}">${dueText}</button></div>`;
   }).join('') : '<div class="empty-state">No retests queued yet. Log a marked attempt with lost marks; the dashboard will schedule the 3-day and 7-day checks.</div>';
 }
 
@@ -2135,7 +2158,8 @@ function renderAttempts() {
 }
 
 function renderNextAction() {
-  const overdue = pendingRetests().find(r => r.due <= todayISO());
+  const today = todayISO();
+  const overdue = actionableRetests().find(r => r.due <= today);
   const priority = priorityTopics(1)[0];
   let topic = overdue ? getTopic(overdue.topicKey) : priority;
   focusTopicKey = topic?.key || '';
@@ -2203,6 +2227,7 @@ function toggleShareSafe() {
   document.body.classList.toggle('share-safe', shareSafeMode);
   $('share-safe-btn')?.classList.toggle('on', shareSafeMode);
   $('share-safe-btn')?.setAttribute('aria-pressed', String(shareSafeMode));
+  if (shareSafeMode && $('attempt-dialog').open) $('attempt-dialog').close();
   toast(shareSafeMode ? 'Share-safe mode ON. Personal performance is obscured.' : 'Share-safe mode OFF.');
 }
 
@@ -2218,7 +2243,9 @@ function refreshDiagnosisHint() {
 }
 
 function repairIntelligence() {
-  const cutoff = addDays(todayISO(), -29);
+  const today = todayISO();
+  const cutoff = addDays(today, -29);
+  const recent = addDays(today, -14);
   const byTopic = new Map();
   const byError = Object.fromEntries(Object.keys(ERROR_NAMES).map(k => [k, 0]));
   let recentLost = 0;
@@ -2234,16 +2261,16 @@ function repairIntelligence() {
     if (a.confidence === 'high' && lost > 0) row.highConfidence += 1;
     byTopic.set(a.topicKey, row);
   });
-  pendingRetests().forEach(r => { const row = byTopic.get(r.topicKey); if (row) row.due += r.due <= todayISO() ? 2 : 1; });
+  actionableRetests().forEach(r => { const row = byTopic.get(r.topicKey); if (row) row.due += r.due <= today ? 2 : 1; });
   const priorities = [...byTopic.values()].map(row => {
     const recurrence = Math.max(0, row.errorAttempts - 1);
-    const recency = row.latest >= addDays(todayISO(), -14) ? 2 : 0;
+    const recency = row.latest >= recent ? 2 : 0;
     row.score = row.lost * 3 + recurrence * 5 + row.highConfidence * 4 + row.guesses * 1.5 + row.due * 4 + recency;
     row.dominantError = Object.entries(row.errors).sort((a,b)=>b[1]-a[1])[0]?.[0] || '';
     return row;
   }).sort((a,b)=>b.score-a.score);
   const totalRetests = state.retests.length;
-  const completedRetests = state.retests.filter(r => r.completedAt).length;
+  const completedRetests = state.retests.filter(PowerhouseEvidence.hasProof).length;
   const dominant = Object.entries(byError).sort((a,b)=>b[1]-a[1])[0];
   return { recentLost, priorities, byError, dominant: dominant && dominant[1] > 0 ? dominant[0] : '', totalRetests, completedRetests };
 }
@@ -2254,7 +2281,9 @@ function renderRepairs() {
   $('repair-kpi-family').textContent = intel.dominant ? `${intel.dominant} · ${ERROR_NAMES[intel.dominant]}` : '—';
   $('repair-kpi-closure').textContent = intel.totalRetests ? `${Math.round(intel.completedRetests / intel.totalRetests * 100)}%` : '—';
   $('repair-kpi-active').textContent = intel.priorities.length;
-  const dueCount = pendingRetests().filter(r => r.due <= todayISO()).length;
+  const today = todayISO();
+  const queue = actionableRetests();
+  const dueCount = queue.filter(r => r.due <= today).length;
   $('repair-due-badge').textContent = dueCount;
   $('repair-priority-list').innerHTML = intel.priorities.length ? intel.priorities.slice(0,6).map(row => {
     const topic = getTopic(row.topicKey);
@@ -2263,13 +2292,13 @@ function renderRepairs() {
     return `<div class="queue-item repair-priority"><div><div class="queue-title">${escapeHTML(topic.name)}</div><div class="priority-reasons">${titleCase(topic.subject)} · ${reason || 'repair evidence'}</div></div><div><div class="repair-priority-score">P${Math.round(row.score)}</div><button class="log-mini" data-repair-topic="${row.topicKey}" data-repair-type="reattempt">Repair</button></div></div>`;
   }).join('') : '<div class="empty-state">No repair intelligence yet. Log one honest marked attempt with the dominant cause of any lost marks.</div>';
 
-  const pending = pendingRetests().slice(0,6);
+  const pending = queue.slice(0,6);
   $('repair-transfer-list').innerHTML = pending.length ? pending.map(r => {
     const topic = getTopic(r.topicKey); if (!topic) return '';
     const stageName = r.stage === 1 ? 'Fresh transfer' : 'Delayed stability';
     const type = r.stage === 1 ? 'fresh-transfer' : 'delayed-retest';
-    const due = r.due < todayISO() ? `${Math.floor((new Date(todayISO()) - new Date(r.due))/86400000)}d overdue` : r.due === todayISO() ? 'due today' : `due ${r.due}`;
-    return `<div class="queue-item"><div><div class="queue-title">${escapeHTML(topic.name)}</div><div class="queue-meta">${titleCase(topic.subject)} · ${stageName}</div></div><button class="log-mini queue-due" data-repair-topic="${r.topicKey}" data-repair-type="${type}">${due}</button></div>`;
+    const due = r.due < today ? `${Math.floor((new Date(today) - new Date(r.due))/86400000)}d overdue` : r.due === today ? 'due today' : `due ${r.due}`;
+    return `<div class="queue-item"><div><div class="queue-title">${escapeHTML(topic.name)}</div><div class="queue-meta">${titleCase(topic.subject)} · ${stageName}</div></div><button class="log-mini queue-due" data-repair-source="${escapeHTML(r.sourceAttemptId)}" data-repair-topic="${escapeHTML(r.topicKey)}" data-repair-type="${type}">${due}</button></div>`;
   }).join('') : '<div class="empty-state">No transfer/retest checks are waiting. Lost marks or unsupported guesses will create a closure queue automatically.</div>';
 
   $('subject-playbooks').innerHTML = `
@@ -2289,7 +2318,23 @@ function fillTopicSelect(subject, selectedKey = '') {
   select.innerHTML = SYL[subject].units.map((unit, ui) => `<optgroup label="${escapeHTML(unit.n)}">${unit.t.map((name, ti) => `<option value="${topicKey(subject, ui, ti)}"${topicKey(subject, ui, ti) === selectedKey ? ' selected' : ''}>${escapeHTML(name)}</option>`).join('')}</optgroup>`).join('');
 }
 
-function openAttemptDialog(key = '', type = 'topic-question') {
+function syncAttemptSource(sourceId = '') {
+  const picker = $('fs-source');
+  const linkedType = ['reattempt','fresh-transfer','delayed-retest'].includes($('attempt-type').value);
+  $('attempt-source-field').hidden = !linkedType;
+  picker.disabled = !linkedType;
+  picker.replaceChildren(new Option('No error linked — this will not close a retest', ''));
+  if (!linkedType) return;
+  const originals = PowerhouseEvidence.originalAttemptsForTopic(state.attempts, $('attempt-topic').value);
+  for (const attempt of originals) {
+    picker.add(new Option(attempt.date + ' · ' + attempt.question + ' · ' + attempt.id, attempt.id));
+  }
+  picker.value = sourceId;
+  if (picker.selectedIndex < 0) picker.selectedIndex = 0;
+}
+
+function openAttemptDialog(key = '', type = 'topic-question', sourceId = '') {
+  if (shareSafeMode) { toast('Return to your private view to log an attempt.'); return; }
   const topic = getTopic(key);
   const subject = topic?.subject || (SUBJECTS.includes(activePanel) ? activePanel : 'physics');
   $('attempt-form').reset();
@@ -2297,61 +2342,71 @@ function openAttemptDialog(key = '', type = 'topic-question') {
   $('attempt-subject').value = subject;
   $('attempt-type').value = type;
   fillTopicSelect(subject, key);
+  syncAttemptSource(sourceId);
   if (['reattempt','fresh-transfer','delayed-retest'].includes(type)) $('attempt-question').placeholder = type === 'reattempt' ? 'e.g. Closed-book reattempt of 2023 Q4(b)' : type === 'fresh-transfer' ? 'e.g. Fresh question testing the same concept' : 'e.g. Delayed retest · fresh question';
   refreshDiagnosisHint();
   $('attempt-dialog').showModal();
 }
 
-function completeEligibleRetests(attempt) {
-  const eligible = state.retests
-    .filter(retest => !retest.completedAt && retest.topicKey === attempt.topicKey && retest.due <= attempt.date && retest.sourceAttemptId !== attempt.id)
-    .sort((a,b) => a.stage - b.stage || a.due.localeCompare(b.due));
-  if (eligible[0]) eligible[0].completedAt = attempt.date;
+function completeEligibleRetests(attempt, attempts) {
+  rebuildRetests(attempts, attempt);
+  return state.retests.some(row => row.completedByAttemptId === attempt.id);
 }
 
-function scheduleRetests(attempt) {
-  if (['reattempt','fresh-transfer','delayed-retest'].includes(attempt.type)) return;
-  if (Number(attempt.earned) >= Number(attempt.total) && !attempt.error && Number(attempt.guesses || 0) === 0) return;
-  state.retests.push(
-    { id: uid(), sourceAttemptId: attempt.id, topicKey: attempt.topicKey, due: addDays(attempt.date, 3), stage: 1, completedAt: null },
-    { id: uid(), sourceAttemptId: attempt.id, topicKey: attempt.topicKey, due: addDays(attempt.date, 7), stage: 2, completedAt: null }
-  );
+function rebuildRetests(attempts = state.attempts, change = null) {
+  const retests = PowerhouseEvidence.rebuildRetests(attempts, state.retests, uid, change);
+  state = { ...state, attempts, retests };
+}
+
+function actionableRetests() {
+  return PowerhouseEvidence.actionableRetests(state.retests);
 }
 
 function submitAttempt(event) {
   event.preventDefault();
-  const earned = Number($('marks-earned').value);
-  const total = Number($('marks-total').value);
-  let error = $('attempt-error').value;
-  const guesses = Math.max(0, Number($('attempt-guesses').value || 0));
-  if (!error && guesses > 0) error = 'G';
+  if (shareSafeMode) return;
+  const guesses = Number($('attempt-guesses').value || 0);
   const trustedRaw = $('trusted-earned').value.trim();
-  const trustedEarned = trustedRaw === '' ? null : Number(trustedRaw);
-  if (trustedEarned !== null && (trustedEarned < 0 || trustedEarned > earned)) { toast('Trusted marks must be between 0 and the raw marks earned.'); return; }
-  if (earned > total) { toast('Marks earned cannot exceed marks available.'); return; }
-  if (earned < total && !error) { toast('Choose the dominant error family for the lost marks.'); return; }
   const attempt = {
-    id: uid(), date: $('attempt-date').value, subject: $('attempt-subject').value, topicKey: $('attempt-topic').value,
-    type: $('attempt-type').value,
-    question: $('attempt-question').value.trim(), earned, trustedEarned, total, minutes: Number($('attempt-minutes').value),
-    items: Math.max(1, Number($('attempt-items').value || 1)), guesses,
-    confidence: $('attempt-confidence').value, error, note: $('attempt-note').value.trim(), createdAt: new Date().toISOString()
+    id: uid(), date: $('attempt-date').value, sourceAttemptId: $('fs-source').value || null,
+    subject: $('attempt-subject').value, topicKey: $('attempt-topic').value, type: $('attempt-type').value,
+    question: $('attempt-question').value.trim(), unaided: $('attempt-unaided').checked, novelQuestion: $('attempt-novel').checked,
+    earned: Number($('marks-earned').value), total: Number($('marks-total').value),
+    trustedEarned: trustedRaw === '' ? null : Number(trustedRaw),
+    minutes: Number($('attempt-minutes').value), items: Number($('attempt-items').value || 1), guesses,
+    confidence: $('attempt-confidence').value, error: $('attempt-error').value || (guesses > 0 ? 'G' : ''),
+    note: $('attempt-note').value.trim(), createdAt: new Date().toISOString()
   };
-  completeEligibleRetests(attempt);
-  state.attempts.push(attempt);
-  scheduleRetests(attempt);
-  if (!saveState()) { state=previousState; toast('This attempt was not saved. Keep the form open and export its draft before leaving.'); return; }
+  const validation = PowerhouseModel.validateAttempt(attempt, todayISO());
+  if (validation) { toast(validation); return; }
+  const previousState = state;
+  const closedRetest = completeEligibleRetests(attempt, [...state.attempts, attempt]);
+  if (!saveState()) {
+    state = previousState;
+    toast('Save failed. Copy your entries before leaving this form.');
+    return;
+  }
   $('attempt-dialog').close();
   refreshAll();
-  toast(earned === total ? 'Full-credit evidence saved.' : 'Evidence saved. Retests scheduled for +3 and +7 days.');
+  if (closedRetest) toast('Matching retest completed. Proof saved.');
+  else if (['fresh-transfer', 'delayed-retest'].includes(attempt.type)) toast('Check saved. No matching due retest was closed.');
+  else if (state.retests.some(row => row.sourceAttemptId === attempt.id)) toast('Evidence saved. Retests scheduled for +3 and +7 days.');
+  else toast('Attempt saved.');
 }
 
 function deleteAttempt(id) {
+  if (shareSafeMode) return;
   const attempt = state.attempts.find(a => a.id === id);
   if (!attempt || !confirm(`Delete the logged attempt “${attempt.question}”?`)) return;
-  state.attempts = state.attempts.filter(a => a.id !== id);
-  state.retests = state.retests.filter(r => r.sourceAttemptId !== id);
-  saveState(); refreshAll(); toast('Attempt deleted.');
+  const previousState = state;
+  rebuildRetests(state.attempts.filter(a => a.id !== id), { id });
+  if (!saveState()) {
+    state = previousState;
+    toast('Deletion failed. The attempt and its retests were kept.');
+    return;
+  }
+  refreshAll();
+  toast('Attempt deleted.');
 }
 
 function renderTimer() {
@@ -2491,7 +2546,7 @@ function importData(file) {
 }
 
 function showWelcome() {
-  if (state.profileSetupComplete || $('welcome-dialog').open) return;
+  if (shareSafeMode || state.profileSetupComplete || $('welcome-dialog').open) return;
   $('welcome-name').value = '';
   $('welcome-year').value = state.profile?.year || '2027';
   $('welcome-target').value = state.profile?.target || '';
@@ -2516,17 +2571,19 @@ function initEvents() {
   $('save-target-date').addEventListener('click', saveTargetDate);
   $('discipline-mode').addEventListener('change', e => { courseState().disciplineMode = e.target.checked; saveState(); renderCourseCorrection(); toast(e.target.checked ? 'Execution Lock enabled.' : 'Execution Lock disabled. Use the freedom carefully.'); });
   $('correction-rule-grid').addEventListener('click', e => { const b=e.target.closest('[data-correction-rule]'); if(b) triggerCourseCorrection(b.dataset.correctionRule); });
-  $('attempt-subject').addEventListener('change', e => { fillTopicSelect(e.target.value); refreshDiagnosisHint(); });
+  $('attempt-subject').addEventListener('change', e => { fillTopicSelect(e.target.value); syncAttemptSource(); refreshDiagnosisHint(); });
+  $('attempt-topic').addEventListener('change', () => syncAttemptSource());
+  $('attempt-type').addEventListener('change', () => syncAttemptSource($('fs-source').value));
   $('attempt-form').addEventListener('submit', submitAttempt);
   $('daily-form').addEventListener('submit', submitDailyOutput);
   $('save-daily-targets').addEventListener('click', saveDailyTargets);
   $('daily-history-body').addEventListener('click', e => { const b = e.target.closest('[data-delete-daily]'); if (b) deleteDailyEntry(b.dataset.deleteDaily); });
   document.querySelectorAll('[data-close-dialog]').forEach(b => b.addEventListener('click', () => $('attempt-dialog').close()));
-  $('retest-queue').addEventListener('click', e => { const b = e.target.closest('[data-retest-topic]'); if (b) openAttemptDialog(b.dataset.retestTopic, b.dataset.retestType || 'fresh-transfer'); });
+  $('retest-queue').addEventListener('click', e => { const b = e.target.closest('[data-retest-topic]'); if (b) openAttemptDialog(b.dataset.retestTopic, b.dataset.retestType || 'fresh-transfer', b.dataset.retestSource); });
   $('priority-topics').addEventListener('click', e => { const b = e.target.closest('[data-priority-topic]'); if (b) openAttemptDialog(b.dataset.priorityTopic); });
   $('calibration-risk').addEventListener('click', e => { const b = e.target.closest('[data-calibration-topic]'); if (b) openAttemptDialog(b.dataset.calibrationTopic); });
   $('repair-log-btn').addEventListener('click', () => openAttemptDialog('', 'reattempt'));
-  $('panel-repairs').addEventListener('click', e => { const b=e.target.closest('[data-repair-topic]'); if (b) openAttemptDialog(b.dataset.repairTopic, b.dataset.repairType || 'reattempt'); });
+  $('panel-repairs').addEventListener('click', e => { const b=e.target.closest('[data-repair-topic]'); if (b) openAttemptDialog(b.dataset.repairTopic, b.dataset.repairType || 'reattempt', b.dataset.repairSource); });
   $('share-safe-btn').addEventListener('click', toggleShareSafe);
   $('mobile-quick-log').addEventListener('click', () => openAttemptDialog());
   $('backup-health').addEventListener('click', () => $('data-btn').click());
@@ -2593,14 +2650,16 @@ try {
   if (['command','physics','chemistry','biology','repairs','course','daily','planner','attempts','guide'].includes(hashPanel)) navigate(hashPanel);
   const queryParams = new URLSearchParams(location.search);
   if (queryParams.get('share') === '1' && !shareSafeMode) toggleShareSafe();
-  if (queryParams.get('log') === '1') {
+  if (!shareSafeMode && queryParams.get('log') === '1') {
     const requestedSubject = queryParams.get('subject');
     const requestedType = queryParams.get('attemptType') || 'topic-question';
     setTimeout(() => {
+      if (shareSafeMode) return;
       openAttemptDialog('', ATTEMPT_TYPE_NAMES[requestedType] ? requestedType : 'topic-question');
       if (SUBJECTS.includes(requestedSubject)) {
         $('attempt-subject').value = requestedSubject;
         fillTopicSelect(requestedSubject);
+        syncAttemptSource();
         refreshDiagnosisHint();
       }
       const trackerSession = queryParams.get('trackerSession');

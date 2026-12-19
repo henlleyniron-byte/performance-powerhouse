@@ -1433,8 +1433,18 @@ const escapeHTML = (value = '') => String(value).replace(/[&<>'"]/g, c => ({ '&'
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
 function saveState() {
-  try { if (!globalThis.PowerhouseCoreStore) throw Error('The data-safety guard is unavailable.'); PowerhouseCoreStore.save(state); window.PowerhouseUpgrade?.onSave(); return true; }
-  catch(error) { toast(error.message+' Export your current work before leaving.'); document.dispatchEvent(new Event('trinity-core-problem')); return false; }
+  try {
+    if (!globalThis.PowerhouseCoreStore) throw Error('The data-safety guard is unavailable.');
+    PowerhouseCoreStore.save(state);
+  } catch (error) {
+    toast(error.message + ' Export your current work before leaving.');
+    document.dispatchEvent(new Event('trinity-core-problem'));
+    return false;
+  }
+  // A sync notification cannot undo a successful local commit.
+  try { window.PowerhouseUpgrade?.onSave(); }
+  catch { toast('Saved on this device. Check sync before switching devices.'); }
+  return true;
 }
 
 function toast(message) {
@@ -1528,12 +1538,14 @@ function renderPlanner() {
   }).join('');
 }
 
-function pendingRetests() {
-  return state.retests.filter(r => !r.completedAt).sort((a, b) => a.due.localeCompare(b.due));
-}
-
-function isTopicDue(key) {
-  return pendingRetests().some(r => r.topicKey === key && r.due <= todayISO());
+function dueByTopic() {
+  const today = todayISO();
+  const counts = new Map();
+  for (const row of actionableRetests()) {
+    if (row.due > today) break;
+    counts.set(row.topicKey, (counts.get(row.topicKey) || 0) + 1);
+  }
+  return counts;
 }
 
 function topicAttemptStats(key) {
@@ -1544,12 +1556,13 @@ function topicAttemptStats(key) {
 }
 
 function priorityTopics(limit = 8) {
+  const dueCounts = dueByTopic();
   return allTopics().map(topic => {
     const stats = topicAttemptStats(topic.key);
     const rating = Number(state.ratings[topic.key] || 0);
     const recurringErrors = state.attempts.filter(a => a.topicKey === topic.key && a.error).length;
     const confidenceTraps = state.attempts.filter(a => a.topicKey === topic.key && a.confidence === 'high' && Number(a.earned) < Number(a.total)).length;
-    const due = pendingRetests().filter(r => r.topicKey === topic.key && r.due <= todayISO()).length;
+    const due = dueCounts.get(topic.key) || 0;
     const score = (rating === 1 ? 5 : rating === 2 ? 2 : 0) + Math.min(stats.lost, 10) + recurringErrors * 2 + confidenceTraps * 3 + due * 5;
     return { ...topic, ...stats, rating, score, due, confidenceTraps };
   }).filter(t => t.score > 0).sort((a, b) => b.score - a.score || b.lost - a.lost).slice(0, limit);
@@ -1562,7 +1575,7 @@ function hasMarkedOutputToday() { return markedAttemptsOn(todayISO()).length > 0
 function courseState() { return state.courseCorrection || (state.courseCorrection = defaultState().courseCorrection); }
 function lastNDates(n) { return Array.from({length:n}, (_,i) => addDays(todayISO(), -i)); }
 function attemptsInLastDays(n) { const floor = addDays(todayISO(), -(n-1)); return state.attempts.filter(a => a.date >= floor && a.date <= todayISO()); }
-function retestsCompletedInLastDays(n) { const floor = addDays(todayISO(), -(n-1)); return state.retests.filter(r => r.completedAt && r.completedAt >= floor && r.completedAt <= todayISO()); }
+function retestsCompletedInLastDays(n) { const floor = addDays(todayISO(), -(n-1)); return state.retests.filter(r => PowerhouseEvidence.hasProof(r) && r.completedAt >= floor && r.completedAt <= todayISO()); }
 function errorCounts(attempts) {
   const counts = {};
   attempts.forEach(a => { if (a.error) counts[a.error] = (counts[a.error] || 0) + 1; });
@@ -1597,7 +1610,7 @@ function renderCourseCorrection() {
   const today = todayISO();
   const attempts7 = attemptsInLastDays(7);
   const signal = repeatedErrorSignal();
-  const overdue = pendingRetests().filter(r => r.due < today).length;
+  const overdue = actionableRetests().filter(r => r.due < today).length;
   const outputToday = hasMarkedOutputToday();
   const overrides7 = (cs.planningOverrides || []).filter(x => x.date >= addDays(today,-6)).length;
 
@@ -1716,7 +1729,7 @@ function dailyEvidenceForDate(date) {
     else if (a.type === 'essay') totals[a.subject].essays += items;
     else if (a.type === 'full-paper') totals[a.subject].fullPapers += 1;
   });
-  state.retests.filter(r => r.completedAt === date).forEach(r => {
+  state.retests.filter(r => PowerhouseEvidence.hasProof(r) && r.completedAt === date).forEach(r => {
     const topic = getTopic(r.topicKey);
     if (topic?.subject && totals[topic.subject]) totals[topic.subject].retests += 1;
   });
@@ -2056,11 +2069,12 @@ function toggleUnit(header) {
 function filterSubject(subject) {
   const query = $(`search-${subject}`).value.trim().toLowerCase();
   const mode = $(`filter-${subject}`).value;
+  const due = mode === 'due' ? dueByTopic() : null;
   $(`panel-${subject}`).querySelectorAll('.topic-row').forEach(row => {
     const key = row.dataset.topicKey;
     const rating = Number(state.ratings[key] || 0);
     const stats = topicAttemptStats(key);
-    const modeMatch = mode === 'all' || (mode === 'weak' && rating > 0 && rating < 3) || (mode === 'evidence' && stats.count) || (mode === 'untested' && !stats.count) || (mode === 'due' && isTopicDue(key));
+    const modeMatch = mode === 'all' || (mode === 'weak' && rating > 0 && rating < 3) || (mode === 'evidence' && stats.count) || (mode === 'untested' && !stats.count) || (mode === 'due' && due.has(key));
     row.classList.toggle('filtered-out', !row.dataset.search.includes(query) || !modeMatch);
   });
   $(`panel-${subject}`).querySelectorAll('.unit-wrap').forEach(wrap => {
@@ -2124,7 +2138,8 @@ function renderKPIs() {
   $('kpi-accuracy').textContent = total ? `${Math.round(earned / total * 100)}%` : '—';
   $('kpi-trusted').textContent = trustedTotal ? `${Math.round(trustedEarned / trustedTotal * 100)}%` : '—';
   $('kpi-tested').textContent = `${evidenceDays}/7`;
-  $('kpi-due').textContent = pendingRetests().filter(r => r.due <= todayISO()).length;
+  const dueToday = todayISO();
+  $('kpi-due').textContent = actionableRetests().filter(r => r.due <= dueToday).length;
   if (targetDate) {
     const days = dateDiffDays(todayISO(), targetDate);
     $('kpi-days').textContent = days > 0 ? `${days}d` : days === 0 ? 'Today' : 'Passed';
@@ -2150,17 +2165,18 @@ function renderExamTimeline() {
 }
 
 function renderRetests() {
-  const pending = pendingRetests();
-  const completed = state.retests.filter(r => r.completedAt).length;
+  const completed = state.retests.filter(PowerhouseEvidence.hasProof).length;
   const total = state.retests.length;
   $('retest-status').textContent = total ? `${completed}/${total} scheduled retrieval checks completed. Fresh questions only.` : 'Mastery requires fresh retrieval after time has passed.';
-  const dueFirst = actionableRetests().filter(r => r.due <= addDays(todayISO(), 7)).slice(0, 6);
+  const today = todayISO();
+  const through = addDays(today, 7);
+  const dueFirst = actionableRetests().filter(r => r.due <= through).slice(0, 6);
   $('retest-queue').innerHTML = dueFirst.length ? dueFirst.map(r => {
     const topic = getTopic(r.topicKey);
     if (!topic) return '';
-    const overdue = r.due < todayISO();
-    const dueText = overdue ? `${Math.floor((new Date(todayISO()) - new Date(r.due)) / 86400000)}d overdue` : r.due === todayISO() ? 'due today' : `due ${r.due}`;
-    return `<div class="queue-item"><div><div class="queue-title">${escapeHTML(topic.name)}</div><div class="queue-meta">${titleCase(topic.subject)} · ${r.stage === 1 ? 'fresh-transfer check' : 'delayed stability check'}</div></div><button class="log-mini queue-due" data-retest-source="${r.sourceAttemptId}" data-retest-topic="${r.topicKey}" data-retest-type="${r.stage === 1 ? 'fresh-transfer' : 'delayed-retest'}">${dueText}</button></div>`;
+    const overdue = r.due < today;
+    const dueText = overdue ? `${Math.floor((new Date(today) - new Date(r.due)) / 86400000)}d overdue` : r.due === today ? 'due today' : `due ${r.due}`;
+    return `<div class="queue-item"><div><div class="queue-title">${escapeHTML(topic.name)}</div><div class="queue-meta">${titleCase(topic.subject)} · ${r.stage === 1 ? 'fresh-transfer check' : 'delayed stability check'}</div></div><button class="log-mini queue-due" data-retest-source="${escapeHTML(r.sourceAttemptId)}" data-retest-topic="${escapeHTML(r.topicKey)}" data-retest-type="${r.stage === 1 ? 'fresh-transfer' : 'delayed-retest'}">${dueText}</button></div>`;
   }).join('') : '<div class="empty-state">No retests queued yet. Log a marked attempt with lost marks; the dashboard will schedule the 3-day and 7-day checks.</div>';
 }
 
@@ -2205,7 +2221,8 @@ function renderAttempts() {
 }
 
 function renderNextAction() {
-  const overdue = actionableRetests().find(r => r.due <= todayISO());
+  const today = todayISO();
+  const overdue = actionableRetests().find(r => r.due <= today);
   const priority = priorityTopics(1)[0];
   let topic = overdue ? getTopic(overdue.topicKey) : priority;
   focusTopicKey = topic?.key || '';
@@ -2295,7 +2312,9 @@ function refreshDiagnosisHint() {
 }
 
 function repairIntelligence() {
-  const cutoff = addDays(todayISO(), -29);
+  const today = todayISO();
+  const cutoff = addDays(today, -29);
+  const recent = addDays(today, -14);
   const byTopic = new Map();
   const byError = Object.fromEntries(Object.keys(ERROR_NAMES).map(k => [k, 0]));
   let recentLost = 0;
@@ -2311,16 +2330,16 @@ function repairIntelligence() {
     if (a.confidence === 'high' && lost > 0) row.highConfidence += 1;
     byTopic.set(a.topicKey, row);
   });
-  pendingRetests().forEach(r => { const row = byTopic.get(r.topicKey); if (row) row.due += r.due <= todayISO() ? 2 : 1; });
+  actionableRetests().forEach(r => { const row = byTopic.get(r.topicKey); if (row) row.due += r.due <= today ? 2 : 1; });
   const priorities = [...byTopic.values()].map(row => {
     const recurrence = Math.max(0, row.errorAttempts - 1);
-    const recency = row.latest >= addDays(todayISO(), -14) ? 2 : 0;
+    const recency = row.latest >= recent ? 2 : 0;
     row.score = row.lost * 3 + recurrence * 5 + row.highConfidence * 4 + row.guesses * 1.5 + row.due * 4 + recency;
     row.dominantError = Object.entries(row.errors).sort((a,b)=>b[1]-a[1])[0]?.[0] || '';
     return row;
   }).sort((a,b)=>b.score-a.score);
   const totalRetests = state.retests.length;
-  const completedRetests = state.retests.filter(r => r.completedAt).length;
+  const completedRetests = state.retests.filter(PowerhouseEvidence.hasProof).length;
   const dominant = Object.entries(byError).sort((a,b)=>b[1]-a[1])[0];
   return { recentLost, priorities, byError, dominant: dominant && dominant[1] > 0 ? dominant[0] : '', totalRetests, completedRetests };
 }
@@ -2331,7 +2350,9 @@ function renderRepairs() {
   $('repair-kpi-family').textContent = intel.dominant ? `${intel.dominant} · ${ERROR_NAMES[intel.dominant]}` : '—';
   $('repair-kpi-closure').textContent = intel.totalRetests ? `${Math.round(intel.completedRetests / intel.totalRetests * 100)}%` : '—';
   $('repair-kpi-active').textContent = intel.priorities.length;
-  const dueCount = pendingRetests().filter(r => r.due <= todayISO()).length;
+  const today = todayISO();
+  const queue = actionableRetests();
+  const dueCount = queue.filter(r => r.due <= today).length;
   $('repair-due-badge').textContent = dueCount;
   $('repair-priority-list').innerHTML = intel.priorities.length ? intel.priorities.slice(0,6).map(row => {
     const topic = getTopic(row.topicKey);
@@ -2340,13 +2361,13 @@ function renderRepairs() {
     return `<div class="queue-item repair-priority"><div><div class="queue-title">${escapeHTML(topic.name)}</div><div class="priority-reasons">${titleCase(topic.subject)} · ${reason || 'repair evidence'}</div></div><div><div class="repair-priority-score">P${Math.round(row.score)}</div><button class="log-mini" data-repair-topic="${row.topicKey}" data-repair-type="reattempt">Repair</button></div></div>`;
   }).join('') : '<div class="empty-state">No repair intelligence yet. Log one honest marked attempt with the dominant cause of any lost marks.</div>';
 
-  const pending = actionableRetests().slice(0,6);
+  const pending = queue.slice(0,6);
   $('repair-transfer-list').innerHTML = pending.length ? pending.map(r => {
     const topic = getTopic(r.topicKey); if (!topic) return '';
     const stageName = r.stage === 1 ? 'Fresh transfer' : 'Delayed stability';
     const type = r.stage === 1 ? 'fresh-transfer' : 'delayed-retest';
-    const due = r.due < todayISO() ? `${Math.floor((new Date(todayISO()) - new Date(r.due))/86400000)}d overdue` : r.due === todayISO() ? 'due today' : `due ${r.due}`;
-    return `<div class="queue-item"><div><div class="queue-title">${escapeHTML(topic.name)}</div><div class="queue-meta">${titleCase(topic.subject)} · ${stageName}</div></div><button class="log-mini queue-due" data-repair-source="${r.sourceAttemptId}" data-repair-topic="${r.topicKey}" data-repair-type="${type}">${due}</button></div>`;
+    const due = r.due < today ? `${Math.floor((new Date(today) - new Date(r.due))/86400000)}d overdue` : r.due === today ? 'due today' : `due ${r.due}`;
+    return `<div class="queue-item"><div><div class="queue-title">${escapeHTML(topic.name)}</div><div class="queue-meta">${titleCase(topic.subject)} · ${stageName}</div></div><button class="log-mini queue-due" data-repair-source="${escapeHTML(r.sourceAttemptId)}" data-repair-topic="${escapeHTML(r.topicKey)}" data-repair-type="${type}">${due}</button></div>`;
   }).join('') : '<div class="empty-state">No transfer/retest checks are waiting. Lost marks or unsupported guesses will create a closure queue automatically.</div>';
 
   $('subject-playbooks').innerHTML = `
@@ -2368,6 +2389,7 @@ function fillTopicSelect(subject, selectedKey = '') {
 }
 
 function openAttemptDialog(key = '', type = 'topic-question') {
+  if (shareSafeMode) { toast('Return to your private view to log an attempt.'); return; }
   const topic = getTopic(key);
   const subject = topic?.subject || (SUBJECTS.includes(activePanel) ? activePanel : 'physics');
   $('attempt-form').reset();
@@ -2383,78 +2405,72 @@ function openAttemptDialog(key = '', type = 'topic-question') {
   $('attempt-dialog').showModal();
 }
 
-function completeEligibleRetests(attempt) {
-  const eligible = PowerhouseEvidence.eligibleRetest(attempt, state.retests, state.attempts);
-  if (eligible) {
-    eligible.completedAt = attempt.date; eligible.completedByAttemptId = attempt.id;
-    if (eligible.stage === 1) { const delayed = state.retests.find(r => r.sourceAttemptId === eligible.sourceAttemptId && r.stage === 2); if (delayed) delayed.due = [delayed.due, addDays(attempt.date, 4)].sort().pop(); }
-  }
-  return Boolean(eligible);
+function completeEligibleRetests(attempt, attempts) {
+  rebuildRetests(attempts, attempt);
+  return state.retests.some(row => row.completedByAttemptId === attempt.id);
 }
 
-function scheduleRetests(attempt) {
-  if (['reattempt','fresh-transfer','delayed-retest'].includes(attempt.type)) return;
-  if (Number(attempt.earned) >= Number(attempt.total) && !attempt.error && Number(attempt.guesses || 0) === 0) return;
-  state.retests.push(
-    { id: uid(), sourceAttemptId: attempt.id, topicKey: attempt.topicKey, due: addDays(attempt.date, 3), stage: 1, completedAt: null },
-    { id: uid(), sourceAttemptId: attempt.id, topicKey: attempt.topicKey, due: addDays(attempt.date, 7), stage: 2, completedAt: null }
-  );
+function rebuildRetests(attempts = state.attempts, change = null) {
+  const retests = PowerhouseEvidence.rebuildRetests(attempts, state.retests, uid, change);
+  state = { ...state, attempts, retests };
 }
 
-function rebuildRetests() {
-  const existing = new Map(state.retests.map(r => [`${r.sourceAttemptId}|${r.stage}`, r.id]));
-  const historicalLinks = PowerhouseEvidence.completedLinks(state.retests);
-  state.retests = [];
-  [...state.attempts].sort((a,b) => String(a.date + a.createdAt).localeCompare(String(b.date + b.createdAt))).forEach(a => { completeEligibleRetests(a.sourceAttemptId ? a : {...a, sourceAttemptId: historicalLinks[a.id] || null}); scheduleRetests(a); });
-  state.retests.forEach(r => { r.id = existing.get(`${r.sourceAttemptId}|${r.stage}`) || r.id; });
+function actionableRetests() {
+  return PowerhouseEvidence.actionableRetests(state.retests);
 }
-
-function actionableRetests() { return pendingRetests().filter(r => r.stage === 1 || state.retests.some(t => t.sourceAttemptId === r.sourceAttemptId && t.stage === 1 && t.completedAt)); }
 
 function submitAttempt(event) {
   event.preventDefault();
-  const earned = Number($('marks-earned').value);
-  const total = Number($('marks-total').value);
-  if (!Number.isFinite(earned) || !Number.isFinite(total) || total <= 0 || earned < 0) { toast('Enter valid earned and available marks.'); return; }
-  if (!PowerhouseEvidence.validDate($('attempt-date').value) || $('attempt-date').value > todayISO()) { toast('Use the date of a completed attempt, not a future date.'); return; }
-  let error = $('attempt-error').value;
-  const guesses = Math.max(0, Number($('attempt-guesses').value || 0));
-  if (!error && guesses > 0) error = 'G';
+  if (shareSafeMode) return;
+  const guesses = Number($('attempt-guesses').value || 0);
   const trustedRaw = $('trusted-earned').value.trim();
-  const trustedEarned = trustedRaw === '' ? null : Number(trustedRaw);
-  if (trustedEarned !== null && (trustedEarned < 0 || trustedEarned > earned)) { toast('Trusted marks must be between 0 and the raw marks earned.'); return; }
-  if (earned > total) { toast('Marks earned cannot exceed marks available.'); return; }
-  if (earned < total && !error) { toast('Choose the dominant error family for the lost marks.'); return; }
-  const items = Number($('attempt-items').value || 1);
-  const minutes = Number($('attempt-minutes').value);
-  if (!Number.isInteger(items) || items < 1 || !Number.isInteger(guesses) || guesses > items || !Number.isFinite(minutes) || minutes < 0 || (trustedEarned !== null && !Number.isFinite(trustedEarned))) { toast('Check item count, guesses, time and trusted marks.'); return; }
   const attempt = {
-    id: $('v6-edit-id')?.value || uid(), date: $('attempt-date').value, sourceAttemptId: $('v6-source-id')?.value || null, subject: $('attempt-subject').value, topicKey: $('attempt-topic').value,
-    type: $('attempt-type').value,
-    question: $('attempt-question').value.trim(), unaided: $('attempt-unaided').checked, novelQuestion: $('attempt-novel').checked, earned, trustedEarned, total, minutes: Number($('attempt-minutes').value),
-    items: Math.max(1, Number($('attempt-items').value || 1)), guesses,
-    confidence: $('attempt-confidence').value, error, note: $('attempt-note').value.trim(), createdAt: new Date().toISOString()
+    id: $('v6-edit-id')?.value || uid(), date: $('attempt-date').value, sourceAttemptId: $('v6-source-id')?.value || null,
+    subject: $('attempt-subject').value, topicKey: $('attempt-topic').value, type: $('attempt-type').value,
+    question: $('attempt-question').value.trim(), unaided: $('attempt-unaided').checked, novelQuestion: $('attempt-novel').checked,
+    earned: Number($('marks-earned').value), total: Number($('marks-total').value),
+    trustedEarned: trustedRaw === '' ? null : Number(trustedRaw),
+    minutes: Number($('attempt-minutes').value), items: Number($('attempt-items').value || 1), guesses,
+    confidence: $('attempt-confidence').value, error: $('attempt-error').value || (guesses > 0 ? 'G' : ''),
+    note: $('attempt-note').value.trim(), createdAt: new Date().toISOString()
   };
   const validation = PowerhouseModel.validateAttempt(attempt, todayISO());
   if (validation) { toast(validation); return; }
-  const previousState = JSON.parse(JSON.stringify(state));
-  const existingIndex = state.attempts.findIndex(a => a.id === attempt.id);
-  if (existingIndex >= 0) { attempt.createdAt = state.attempts[existingIndex].createdAt; attempt.updatedAt = new Date().toISOString(); snapshotState('pre-attempt-edit'); state.attempts[existingIndex] = attempt; }
-  else state.attempts.push(attempt);
-  rebuildRetests();
-  const closedRetest = state.retests.some(r => r.completedByAttemptId === attempt.id);
-  if (!saveState()) { state=previousState; toast('This attempt was not saved. Keep the form open and export its draft before leaving.'); return; }
+  const previousState = state;
+  const index = state.attempts.findIndex(a => a.id === attempt.id);
+  const attempts = state.attempts.slice();
+  if (index >= 0) {
+    snapshotState('pre-attempt-edit');
+    const original = attempts[index];
+    attempts[index] = { ...original, ...attempt, createdAt: original.createdAt, updatedAt: attempt.createdAt };
+  } else attempts.push(attempt);
+  const closedRetest = completeEligibleRetests(attempt, attempts);
+  if (!saveState()) {
+    state = previousState;
+    toast('Save failed. Keep the form open and export its draft before leaving.');
+    return;
+  }
   $('attempt-dialog').close();
   refreshAll();
-  toast(closedRetest ? 'Successful proof saved. Matching due retest closed.' : ['fresh-transfer','delayed-retest'].includes(attempt.type) ? 'Check saved. No due retest met the closure criteria; keep repairing and retesting.' : earned === total ? 'Full-credit evidence saved.' : 'Evidence saved. Retests scheduled for +3 and +7 days.');
+  if (closedRetest) toast('Matching retest completed. Proof saved.');
+  else if (['fresh-transfer', 'delayed-retest'].includes(attempt.type)) toast('Check saved. No matching due retest was closed.');
+  else if (state.retests.some(row => row.sourceAttemptId === attempt.id)) toast('Evidence saved. Retests scheduled for +3 and +7 days.');
+  else toast('Attempt saved.');
 }
 
 function deleteAttempt(id) {
+  if (shareSafeMode) return;
   const attempt = state.attempts.find(a => a.id === id);
   if (!attempt || !confirm(`Delete the logged attempt “${attempt.question}”?`)) return;
-  state.attempts = state.attempts.filter(a => a.id !== id);
-  rebuildRetests();
-  saveState(); refreshAll(); toast('Attempt deleted.');
+  const previousState = state;
+  rebuildRetests(state.attempts.filter(a => a.id !== id), { id });
+  if (!saveState()) {
+    state = previousState;
+    toast('Deletion failed. The attempt and its retests were kept.');
+    return;
+  }
+  refreshAll();
+  toast('Attempt deleted.');
 }
 
 const CYCLE_KEY = 'alpp_evidence_cycle_v1';
@@ -2641,7 +2657,7 @@ function exportWeeklyReport() {
     const trusted = audited.reduce((s,a) => s + Number(a.trustedEarned),0), auditedTotal = audited.reduce((s,a) => s + Number(a.total),0);
     lines.push(`${titleCase(subject)}: ${list.length} attempts · ${earned}/${total} marks${total ? ` (${Math.round(earned/total*100)}%)` : ' · no evidence'}`, `Trusted marks: ${auditedTotal ? `${trusted}/${auditedTotal}` : 'not audited'}`, '');
   }
-  lines.push(`Evidence days: ${new Set(rows.map(a => a.date)).size}/7`, `Due unfinished checks: ${pendingRetests().filter(r => r.due <= end).length}`, '', 'Priority repairs:');
+  lines.push(`Evidence days: ${new Set(rows.map(a => a.date)).size}/7`, `Due unfinished checks: ${actionableRetests().filter(r => r.due <= end).length}`, '', 'Priority repairs:');
   priorityTopics(5).forEach(t => lines.push(`- ${titleCase(t.subject)}: ${t.name}`));
   lines.push('', 'Weekly self-analysis', '1. Which error repeated, and why?', '2. What narrow repair did I make?', '3. Which fresh question proved the repair?', '4. Which delayed retest remains due?', '5. What one adjustment will protect next week’s paper practice?', '', 'Attempt ledger');
   rows.forEach(a => lines.push(`${a.date} · ${titleCase(a.subject)} · ${a.question} · ${a.earned}/${a.total} · ${a.type} · ${a.error || 'no error recorded'}`));
@@ -2875,10 +2891,11 @@ try {
   if (['command','physics','chemistry','biology','repairs','course','daily','planner','attempts','guide','review'].includes(hashPanel)) navigate(hashPanel);
   const queryParams = new URLSearchParams(location.search);
   if (queryParams.get('share') === '1' && !shareSafeMode) toggleShareSafe();
-  if (queryParams.get('log') === '1') {
+  if (!shareSafeMode && queryParams.get('log') === '1') {
     const requestedSubject = queryParams.get('subject');
     const requestedType = queryParams.get('attemptType') || 'topic-question';
     setTimeout(() => {
+      if (shareSafeMode) return;
       openAttemptDialog('', ATTEMPT_TYPE_NAMES[requestedType] ? requestedType : 'topic-question');
       if (SUBJECTS.includes(requestedSubject)) {
         $('attempt-subject').value = requestedSubject;

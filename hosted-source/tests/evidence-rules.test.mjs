@@ -55,3 +55,55 @@ test('retest matching keeps the earliest due row for the selected source and pre
   const otherCompleted = { ...queue[0], completedAt: '2026-10-05', completedByAttemptId: transfer.id };
   assert.equal(rules.eligibleRetest(delayed, [otherCompleted, ...retests], [source, other, transfer]), null);
 });
+
+test('reassigning proof replays both sources and preserves unrelated history, IDs and extra fields', () => {
+  const original = { ...source, type: 'topic-question', earned: 1, total: 5, error: 'K' };
+  const other = { ...original, id: 'other', question: '2023 Q4' };
+  const moved = { ...proof, sourceAttemptId: other.id };
+  const legacy = { ...retests[0], id: 'legacy-check', sourceAttemptId: 'legacy', completedAt: '2026-10-07' };
+  const before = [
+    { ...retests[0], completedAt: proof.date, completedByAttemptId: proof.id, note: 'keep me' },
+    { ...retests[1], due: '2026-10-12' },
+    legacy,
+    ...retests.map(row => ({ ...row, sourceAttemptId: other.id, id: 'other-' + row.stage })),
+  ];
+  const snapshot = structuredClone(before);
+  const result = rules.rebuildRetests([moved, other, original], before, () => assert.fail('IDs must survive'), moved);
+  assert.deepEqual(before, snapshot);
+  assert.deepEqual(result.map(row => row.id), before.map(row => row.id));
+  assert.deepEqual(result[0], { ...retests[0], note: 'keep me' });
+  assert.deepEqual(result[1], retests[1]);
+  assert.deepEqual(result[2], legacy);
+  assert.equal(result[3].completedByAttemptId, proof.id);
+  assert.equal(result[4].due, '2026-10-12');
+  assert.deepEqual(rules.actionableRetests(result).map(row => row.id), ['1', 'legacy-check', 'other-2']);
+});
+
+test('a direct edit can clear a historical link and invalidate dependent proof without deleting attempts', () => {
+  const original = { ...source, type: 'topic-question', earned: 1, total: 5, error: 'K' };
+  const historical = { ...proof, sourceAttemptId: null };
+  const delayed = { ...proof, id: 'later', date: '2026-10-12', question: '2025 Q3', type: 'delayed-retest' };
+  const attempts = [delayed, historical, original];
+  const before = [
+    { ...retests[0], completedAt: proof.date, completedByAttemptId: historical.id },
+    { ...retests[1], due: delayed.date, completedAt: delayed.date, completedByAttemptId: delayed.id },
+  ];
+  const makeId = () => assert.fail('The same two checks must be reopened');
+  assert.deepEqual(rules.rebuildRetests(attempts, before, makeId), before);
+  const after = rules.rebuildRetests(attempts, before, makeId, historical);
+  assert.deepEqual(after, retests);
+  assert.deepEqual(rules.rebuildRetests(attempts, after, makeId), retests);
+  assert.equal(historical.sourceAttemptId, null);
+  assert.equal(delayed.sourceAttemptId, original.id);
+});
+
+test('partial audit credit still queues checks and unsupported proof cannot close them', () => {
+  const original = { ...source, type: 'topic-question', earned: 5, total: 5, trustedEarned: 4 };
+  for (const patch of [{ unaided: 'false' }, { novelQuestion: 'yes' }, { guesses: -1 }, { question: '  ' }]) {
+    const attempted = { ...proof, ...patch };
+    let serial = 0;
+    const result = rules.rebuildRetests([original, attempted], [], () => String(++serial));
+    assert.deepEqual(result, retests);
+    assert.deepEqual(rules.actionableRetests(result), [retests[0]]);
+  }
+});
