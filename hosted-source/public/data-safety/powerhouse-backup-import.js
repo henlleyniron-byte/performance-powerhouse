@@ -74,16 +74,67 @@ for (const id of ['data-dialog', 'welcome-dialog']) {
   });
 }
 
+// A replacement can fit in storage even when its larger rollback copy cannot.
+// A first restore into an empty profile has no saved ledger to protect.
+function preserveCurrentLedger(label) {
+  if (!backupImportPrivate() || PowerhouseCoreStore.readOnly) {
+    throw new Error('Saving is paused. Review your recovery copies first');
+  }
+  if (PowerhouseCoreStore.raw !== null && !snapshotState(label)) {
+    throw new Error('Could not save a recovery snapshot. Export your current work before retrying');
+  }
+}
+
+// The recovery download reads live state, even while saving is paused.
+function saveLedgerChange(next) {
+  const previous = state;
+  let saved = false;
+  state = next;
+  try { saved = saveState(); return saved; }
+  finally { if (!saved) state = previous; }
+}
+
+function reportBackupStatus(message, dialog = $('data-dialog')) {
+  const status = dialog?.querySelector('.backup-import-status');
+  if (status && dialog.open) status.textContent = message;
+  else toast(message);
+}
+
+$('reset-data').addEventListener('click', async () => {
+  const dialog = $('data-dialog');
+  if (!backupImportPrivate() || !dialog.open || PowerhouseCoreStore.readOnly) return;
+  retireBackupImport();
+  backupImportActive = null;
+  const revision = backupImportRevision;
+  try {
+    const before = backupImportSignature();
+    const typed = prompt('This resets ratings, syllabus progress, attempts, retests, daily output and execution history. A recovery snapshot is created first. Type RESET to continue.');
+    if (typed !== 'RESET') return reportBackupStatus('Reset cancelled.');
+    // A native prompt may resume with a stale view of another tab's writes.
+    await new Promise(resolve => setTimeout(resolve, 0));
+    if (!dialog.open || !backupImportPrivate()) return;
+    if (revision !== backupImportRevision || backupImportSignature() !== before) {
+      return reportBackupStatus('Reset cancelled because the ledger or view changed. Review the latest copy first.');
+    }
+    preserveCurrentLedger('pre-reset');
+    if (!saveLedgerChange({ ...defaultState(), ratings: {} })) {
+      return reportBackupStatus('Reset could not be saved. Existing evidence was kept.');
+    }
+  } catch {
+    return reportBackupStatus('Reset stopped. Could not save a recovery snapshot. Export your current work before retrying.');
+  }
+  refreshAll();
+  dialog.close();
+  toast('Local ledger reset.');
+  setTimeout(showWelcome, 80);
+});
+
 function importData(file) {
   retireBackupImport();
   const input = $('import-file');
   if (!backupImportPrivate() || !input?.isConnected) return;
   const dialog = document.querySelector('#data-dialog[open], #welcome-dialog[open]');
-  const status = dialog?.querySelector('.backup-import-status');
-  const report = message => {
-    if (status && dialog.open) status.textContent = message;
-    else toast(message);
-  };
+  const report = message => reportBackupStatus(message, dialog);
   if (!file || file.size > 5_000_000) { report('Choose a JSON backup under 5 MB. Existing data was kept.'); return; }
   const request = { revision: backupImportRevision, file, input };
   backupImportActive = request;
@@ -122,7 +173,7 @@ function importData(file) {
         // A native dialog can resume inside a task with an old storage snapshot.
         await new Promise(resolve => setTimeout(resolve, 0));
         requireCurrent();
-        snapshotState('pre-import');
+        preserveCurrentLedger('pre-import');
         next = prepareCoreBackup(incoming);
         closeWelcome = true;
         message = 'Powerhouse backup imported successfully.';
@@ -147,12 +198,7 @@ function importData(file) {
         }
       }
 
-      // saveState reads the live ledger. Never leave an uncommitted candidate
-      // in the editor or the paused recovery download after a refused write.
-      const previous = state;
-      state = next;
-      try { saved = saveState(); }
-      finally { if (!saved) state = previous; }
+      saved = saveLedgerChange(next);
       if (!saved) throw new Error('Import could not be saved');
       committed();
       refreshAll();
@@ -173,7 +219,7 @@ function importData(file) {
     }
   };
   reader.onerror = () => { if (current()) report('Backup could not be read. Existing data was kept. The selected file remains available for private export.'); };
-  if (status) status.textContent = 'Checking backup…';
+  if (dialog) report('Checking backup…');
   reader.readAsText(file);
 }
 

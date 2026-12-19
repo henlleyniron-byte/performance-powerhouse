@@ -44,7 +44,20 @@
   }
   function recoverySnapshots(){try{return JSON.parse(localStorage.getItem(RECOVERY_KEY)||'[]')}catch{return []}}
   function renderRecovery(){const rows=recoverySnapshots();el('v6-recovery-select').innerHTML=rows.length?rows.map((r,i)=>`<option value="${i}">${esc(new Date(r.at).toLocaleString('en-GB',{timeZone:'Asia/Colombo'}))} · ${esc(r.label)} · ${r.state?.attempts?.length||0} attempts</option>`).join(''):'<option>No recovery snapshots yet</option>';el('v6-restore-recovery').disabled=!rows.length;}
-  function restoreRecovery(){const r=recoverySnapshots()[Number(el('v6-recovery-select').value)];if(!r||!confirm(`Restore the snapshot with ${r.state?.attempts?.length||0} attempts? The current copy will be kept as another recovery snapshot.`))return;try{adopt(r.state);cloud.pending=true;onSave();el('data-dialog').close();toast('Recovery snapshot restored.')}catch{toast('Could not restore this snapshot. Export your current copy before retrying.')}}
+  function restoreRecovery() {
+    if (!backupImportPrivate() || !el('data-dialog').open) return;
+    const row = recoverySnapshots()[Number(el('v6-recovery-select').value)];
+    if (!row || !confirm(`Restore the snapshot with ${row.state?.attempts?.length || 0} attempts? The current copy will be kept as another recovery snapshot.`)) return;
+    try {
+      adopt(row.state, 'pre-snapshot-restore');
+      cloud.pending = true;
+      onSave();
+      el('data-dialog').close();
+      toast('Recovery snapshot restored.');
+    } catch {
+      reportBackupStatus('Could not restore this snapshot. Export your current copy before retrying.');
+    }
+  }
   function reviewState(attempt){let chains={};try{chains=JSON.parse(localStorage.getItem('alpp_verification_chains_v7')||'{}')}catch{}return PowerhouseRecordReview.status(attempt,state.attempts,state.retests,chains,todayISO(),globalThis.PowerhouseVerification?.assess);}
   function filtered(){const search=filters.search.trim().toLowerCase(),floor=filters.range==='all'?'0000-00-00':M.shift(todayISO(),1-Number(filters.range));const rows=state.attempts.filter(a=>(!filters.record||a.id===filters.record)&&(filters.subject==='all'||a.subject===filters.subject)&&(filters.type==='all'||a.type===filters.type)&&(filters.error==='all'||(filters.error==='clean'?!a.error:a.error===filters.error))&&a.date>=floor&&a.date<=todayISO()&&(filters.stage==='all'||reviewState(a).kind===filters.stage)&&(!search||(a.question+' '+(getTopic(a.topicKey)?.name||'')+' '+(a.note||'')).toLowerCase().includes(search)));const newest=(a,b)=>String(b.date+b.createdAt).localeCompare(String(a.date+a.createdAt));return rows.sort(filters.sort==='oldest'?(a,b)=>-newest(a,b):filters.sort==='loss'?(a,b)=>(b.total-b.earned)-(a.total-a.earned)||newest(a,b):filters.sort==='subject'?(a,b)=>a.subject.localeCompare(b.subject)||newest(a,b):newest);}
 
@@ -90,7 +103,24 @@
   async function fetchCloud(){const {response:r,data}=await cloudRequest({cache:'no-store'});if(r.status===401){cloud.authenticated=false;cloud.enabled=false;el('v6-signin').hidden=false;el('v6-connect').hidden=true;el('v6-sync-now').hidden=true;status('Browser copy only','Sign in to save the evidence ledger across devices.');return null}if(!r.ok)throw new Error(data.error||'Cloud saving unavailable.');cloud.authenticated=true;cloud.accountKey=data.accountKey;el('v6-signin').hidden=true;return data}
   function compare(remote){cloud.enabled=false;cloud.remote=remote;el('v6-local-count').textContent=countCopy(snapshot());el('v6-cloud-count').textContent=remote.snapshot?countCopy(remote.snapshot):'No cloud copy yet.';el('v6-cloud-date').textContent=remote.updatedAt?`Last saved ${new Date(remote.updatedAt).toLocaleString('en-GB',{timeZone:'Asia/Colombo'})} (Sri Lanka)`:'Your browser evidence can become the first saved copy.';el('v6-use-cloud').disabled=!remote.snapshot;el('v6-cloud-dialog').showModal();status('Choose a copy to continue','Your evidence has not been overwritten.','error');el('v6-connect').hidden=false;el('v6-sync-now').hidden=true}
   async function connect(){if(cloud.busy||shareSafeMode)return;cloud.busy=true;try{const remote=await fetchCloud();if(remote)compare(remote)}catch(e){status('Cloud saving unavailable',e.message,'error')}finally{cloud.busy=false}}
-  function adopt(data){PowerhouseEvidence.validateBackup(data,allTopics().map(t=>t.key),SUBJECTS,Object.keys(ATTEMPT_TYPE_NAMES),Object.keys(ERROR_NAMES),todayISO(),SYLLABUS_PLAN.map(r=>r.id));suppress=true;try { snapshotState('pre-cloud-restore');PowerhouseCoreStore.save(data);state=loadState();if(data.evidenceCycle){evidenceCycle=PowerhouseEvidence.normalizeCycle(data.evidenceCycle,SUBJECTS,CYCLE_STEPS.length);saveCycle()}refreshAll();renderCycle();if(state.profileSetupComplete)el('welcome-dialog').close(); } finally { suppress=false; }}
+  function adopt(data, label = 'pre-cloud-restore') {
+    PowerhouseEvidence.validateBackup(data, allTopics().map(t => t.key), SUBJECTS, Object.keys(ATTEMPT_TYPE_NAMES), Object.keys(ERROR_NAMES), todayISO(), SYLLABUS_PLAN.map(r => r.id));
+    preserveCurrentLedger(label);
+    suppress = true;
+    try {
+      PowerhouseCoreStore.save(data);
+      state = loadState();
+      if (data.evidenceCycle) {
+        evidenceCycle = PowerhouseEvidence.normalizeCycle(data.evidenceCycle, SUBJECTS, CYCLE_STEPS.length);
+        saveCycle();
+      }
+      refreshAll();
+      renderCycle();
+      if (state.profileSetupComplete) el('welcome-dialog').close();
+    } finally {
+      suppress = false;
+    }
+  }
   function remember(){writePref({accountKey:cloud.accountKey,revision:cloud.revision,savedFingerprint:fingerprint(snapshot())});}
   function connected(){el('v6-connect').hidden=true;el('v6-sync-now').hidden=false;status('Evidence saved to your account','Cloud copy is private to your signed-in account.','saved')}
   function useCloud(){if(!cloud.remote?.snapshot)return;try{adopt(cloud.remote.snapshot);cloud.revision=cloud.remote.revision;cloud.enabled=true;cloud.pending=false;remember();el('v6-cloud-dialog').close();connected();toast('Cloud evidence restored. Previous browser copy is in recovery snapshots.')}catch{status('Restore failed','Your cloud copy is intact. Export a backup and retry.','error')}}

@@ -3,7 +3,7 @@
   "files": [
     {
       "path": "public/al-performance-command-centre.html",
-      "sha256": "3d6c299d5cfe3f64be5c1c146bc03d89c0e1025d0d844cb4b4ddca45a0de4e8e",
+      "sha256": "423283d747cc48b813d141e0d124f6a0e2dbc0369109977b51cb5fe4a5fd77d8",
       "mode": "100644"
     },
     {
@@ -33,7 +33,7 @@
     },
     {
       "path": "public/data-safety/powerhouse-backup-import.js",
-      "sha256": "a21b6bd1bcc3ed4c6fd029c5947782b72c039b0b512015c77b871e75c7056588",
+      "sha256": "0e05e81195aa4ba8dc33542a97ae1db02a1f93eb5c488aa5a1f45fbe673f7662",
       "mode": "100644"
     },
     {
@@ -53,17 +53,17 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "81494a5a04bbd9d529dbaaa6e489998f2d38e5f4227e30bcdbe5a60072211e65",
+      "sha256": "02252fd28d67199d35d563f60fc8116a792a75caf6d50fd0bcccd830521a05c5",
       "mode": "100644"
     },
     {
       "path": "public/powerhouse/app.js",
-      "sha256": "f1b1357c61cc810f38de68649be8b4705905d0f2a3d637b3c55ea165df2ab53d",
+      "sha256": "82ef7d095f391c9f8e1b3a029e9573ce5275a7e91ea598d50e36311c72de96f3",
       "mode": "100644"
     },
     {
       "path": "public/sw.js",
-      "sha256": "4f40ef914cdd42dbc5c3f4842a3a4c434b2b21d54311fa0dc710adea56f61126",
+      "sha256": "f5da7ba565c35be375b43dfb1daf67a5910fd25e267045568649dfd5d54fa9d0",
       "mode": "100644"
     },
     {
@@ -78,7 +78,7 @@
     },
     {
       "path": "tests/main-import-confirm-dom.test.mjs",
-      "sha256": "16968573670b44191d115b4c3c0e46a00c375c29f569593cdd1bde042bb28680",
+      "sha256": "c9ba25bd59918a588eeefa7d4a34aae90436d46c96a4c42bbb5c0125f342197b",
       "mode": "100644"
     }
   ]

@@ -86,16 +86,18 @@ test('clearing a link in V22 stays cleared after another save and reload', async
   await expect(page.locator('#repair-due-badge')).toHaveText('1');
 });
 
-async function refuseCoreWrites(page) {
-  await page.evaluate(() => {
+const recoveryKey = 'al_performance_powerhouse_v4_recovery';
+
+async function refuseWrites(page, prefix = 'al_performance_powerhouse_v4__trinity_claim_v1:') {
+  await page.evaluate(blocked => {
     const write = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
-      if (key.startsWith('al_performance_powerhouse_v4__trinity_claim_v1:')) {
+      if (key.startsWith(blocked)) {
         throw new DOMException('Simulated quota failure', 'QuotaExceededError');
       }
       return write.call(this, key, value);
     };
-  });
+  }, prefix);
 }
 
 test('a refused Command Centre save keeps the form open and the last committed evidence intact', async ({ page }) => {
@@ -110,7 +112,7 @@ test('a refused Command Centre save keeps the form open and the last committed e
   await page.locator('#marks-earned').fill('5');
   await page.locator('#marks-total').fill('5');
   await page.locator('#attempt-minutes').fill('3');
-  await refuseCoreWrites(page);
+  await refuseWrites(page);
   await page.locator('#attempt-form button[type="submit"]').click();
   await expect(page.locator('#trinity-data-status')).toHaveAttribute('data-paused', 'true');
   await expect(page.locator('#attempt-dialog')).toBeVisible();
@@ -129,7 +131,7 @@ for (const path of ['/index.html', commandCentre]) {
     await saveAttempt(page, { ...transfer, sourceId });
     if (path === commandCentre) await openLedger(page, path);
     const before = await coreRecord(page);
-    await refuseCoreWrites(page);
+    await refuseWrites(page);
     page.once('dialog', dialog => dialog.accept());
     await page.locator(`[data-delete-attempt="${sourceId}"]`).click();
     await expect(page.locator('#trinity-data-status')).toHaveAttribute('data-paused', 'true');
@@ -196,7 +198,7 @@ test('a refused backup replacement keeps the Command Centre recovery download in
   await openLedger(page, commandCentre);
   const before = await coreRecord(page);
   const empty = Buffer.from(JSON.stringify({ ...before, attempts: [], retests: [] }));
-  await refuseCoreWrites(page);
+  await refuseWrites(page);
   await page.locator('#data-btn').click();
   await reviewBackup(page, empty, true);
   await expect(page.locator('#data-dialog .backup-import-status')).toContainText('could not be saved');
@@ -205,4 +207,84 @@ test('a refused backup replacement keeps the Command Centre recovery download in
   const recovery = JSON.parse(await downloadLedger(page));
   expect(recovery.inMemoryDraft.attempts).toEqual(before.attempts);
   expect(recovery.inMemoryDraft.retests).toEqual(before.retests);
+});
+
+async function requestReset(page) {
+  page.once('dialog', dialog => dialog.accept('RESET'));
+  await page.locator('#reset-data').click();
+}
+
+for (const path of ['/index.html', commandCentre]) {
+  test(`a blocked recovery snapshot stops import and reset but permits export on ${path}`, async ({ page }) => {
+    await startPrivateWorkbench(page);
+    await saveAttempt(page, original);
+    if (path === commandCentre) await openLedger(page, path);
+    const before = await coreRecord(page);
+    const empty = Buffer.from(JSON.stringify({ ...before, attempts: [], retests: [] }));
+    await refuseWrites(page, recoveryKey);
+    await page.locator('#data-btn').click();
+    const status = page.locator('#data-dialog .backup-import-status');
+    await reviewBackup(page, empty, true);
+    await expect(status).toContainText('Could not save a recovery snapshot');
+    expect(await coreRecord(page)).toEqual(before);
+    await requestReset(page);
+    await expect(status).toContainText('Reset stopped');
+    expect(await coreRecord(page)).toEqual(before);
+    const exported = JSON.parse(await downloadLedger(page));
+    expect(exported.attempts).toEqual(before.attempts);
+    expect(exported.retests).toEqual(before.retests);
+  });
+}
+
+test('a refused reset keeps the live Command Centre ledger in the paused download', async ({ page }) => {
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  await openLedger(page, commandCentre);
+  const before = await coreRecord(page);
+  await refuseWrites(page);
+  await page.locator('#data-btn').click();
+  await requestReset(page);
+  await expect(page.locator('#data-dialog .backup-import-status')).toContainText('Reset could not be saved');
+  const recovery = JSON.parse(await downloadLedger(page));
+  expect(recovery.inMemoryDraft.attempts).toEqual(before.attempts);
+  expect(recovery.inMemoryDraft.retests).toEqual(before.retests);
+  expect(await coreRecord(page)).toEqual(before);
+});
+
+test('V22 can undo a reset with exact proof links and the original evidence cycle', async ({ page }) => {
+  test.setTimeout(60_000);
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const sourceId = (await coreRecord(page)).attempts[0].id;
+  await saveAttempt(page, { ...transfer, sourceId });
+  const before = await coreRecord(page);
+  await page.locator('#app-tabs [data-panel="command"]').click();
+  await page.locator('#cycle-subject').selectOption('physics');
+  await page.locator('#data-btn').click();
+  await requestReset(page);
+  await expect(page.locator('#welcome-dialog')).toBeVisible();
+  expect((await coreRecord(page)).attempts).toEqual([]);
+
+  await startPrivateWorkbench(page);
+  await page.locator('#app-tabs [data-panel="command"]').click();
+  await page.locator('#cycle-subject').selectOption('biology');
+  await page.locator('#data-btn').click();
+  await expect(page.locator('#v6-recovery-select option:checked')).toContainText('pre-reset');
+  await refuseWrites(page, recoveryKey);
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#v6-restore-recovery').click();
+  await expect(page.locator('#data-dialog .backup-import-status')).toContainText('Could not restore');
+  expect((await coreRecord(page)).attempts).toEqual([]);
+
+  // A fresh page removes the simulated quota error. The same snapshot is still available.
+  await page.reload();
+  await page.locator('#data-btn').click();
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#v6-restore-recovery').click();
+  await expect(page.locator('#data-dialog')).toBeHidden();
+  await page.reload();
+  const restored = await coreRecord(page);
+  expect(restored.attempts).toEqual(before.attempts);
+  expect(restored.retests).toEqual(before.retests);
+  await expect(page.locator('#cycle-subject')).toHaveValue('physics');
 });

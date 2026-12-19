@@ -13,14 +13,14 @@ const backup=name=>' \n'+JSON.stringify({version:8,profile:{name},attempts:[],re
 
 async function mount(){
  const {parseHTML}=await import(pathToFileURL(packagePath).href);
- const {window}=parseHTML('<html><body><button id="share-safe-btn">Share</button><button id="data-btn">Data</button><button id="export-data">Export</button><button id="weekly-report">Review</button><input id="profile-name"><input id="import-file" type="file"><dialog id="data-dialog"></dialog><dialog id="welcome-dialog"></dialog><main></main></body></html>');
+ const {window}=parseHTML('<html><body><button id="reset-data">Reset</button><button id="share-safe-btn">Share</button><button id="data-btn">Data</button><button id="export-data">Export</button><button id="weekly-report">Review</button><input id="profile-name"><input id="import-file" type="file"><dialog id="data-dialog"></dialog><dialog id="welcome-dialog"></dialog><main></main></body></html>');
  const initial={version:8,productVersion:'V6',profile:{name:'Original',year:'2027'},attempts:[],retests:[],ratings:{},dailyTargets:{physics:1},dailyEntries:[],courseCorrection:{dailyAudits:{},rabbitHoleEvents:[],planningOverrides:[],rescueRuns:[]}};
  const legacy=' '+JSON.stringify(initial)+' ',memory=new Map([[KEY,legacy]]),jobs=[],blobs=[],readers=[],messages=[];
  let writes=0,snapshots=0,confirms=0,confirmAction=()=>true;
  const api={getItem:key=>memory.get(key)??null,setItem(key,value){writes++;memory.set(key,String(value));},removeItem(key){writes++;memory.delete(key);},keys:()=>[...memory.keys()]};
  const localStorage=new Proxy({}, {get:(_target,key)=>api[key],ownKeys:()=>[...memory.keys()],getOwnPropertyDescriptor:()=>({configurable:true,enumerable:true})});
  const location={search:'',reload(){throw Error('Main import must not reload');}};
- const context=vm.createContext({window,document:window.document,localStorage,location,URLSearchParams,Blob,Event:window.Event,CustomEvent:window.CustomEvent,MutationObserver:window.MutationObserver,crypto:{randomUUID:()=> 'fixture-'+writes+'-'+jobs.length},APP_KEY:KEY,CYCLE_KEY:CYCLE,shareSafeMode:false,state:JSON.parse(legacy),evidenceCycle:{subject:'physics',step:0,done:[]},CYCLE_STEPS:[{},{}],OLD_V6_DAILY_TARGETS:{legacy:true},DEFAULT_DAILY_TARGETS:{physics:1},setTimeout(fn,delay){jobs.push({fn,delay});return jobs.length;},URL:{createObjectURL(blob){blobs.push(blob);return 'blob:main-fixture';},revokeObjectURL(){}},confirm(){confirms++;return confirmAction();},toggleShareSafe(){context.shareSafeMode=!context.shareSafeMode;},allTopics:()=>[{key:'physics|0|0'}],SUBJECTS:['physics','chemistry','biology'],ATTEMPT_TYPE_NAMES:{'topic-question':'Topic question'},ERROR_NAMES:{},todayISO:()=> '2026-10-29',SYLLABUS_PLAN:[],toast:message=>messages.push(message),defaultState:()=>structuredClone(initial),normalizeDailyTargets:value=>value,snapshotState(){snapshots++;},refreshAll(){},saveCycle(){localStorage.setItem(CYCLE,JSON.stringify(context.evidenceCycle));},renderCycle(){},FileReader:class{constructor(){readers.push(this);}readAsText(file){this.file=file;}},$:id=>window.document.getElementById(id)});
+ const context=vm.createContext({window,document:window.document,localStorage,location,URLSearchParams,Blob,Event:window.Event,CustomEvent:window.CustomEvent,MutationObserver:window.MutationObserver,crypto:{randomUUID:()=> 'fixture-'+writes+'-'+jobs.length},APP_KEY:KEY,CYCLE_KEY:CYCLE,shareSafeMode:false,state:JSON.parse(legacy),evidenceCycle:{subject:'physics',step:0,done:[]},CYCLE_STEPS:[{},{}],OLD_V6_DAILY_TARGETS:{legacy:true},DEFAULT_DAILY_TARGETS:{physics:1},setTimeout(fn,delay){jobs.push({fn,delay});return jobs.length;},URL:{createObjectURL(blob){blobs.push(blob);return 'blob:main-fixture';},revokeObjectURL(){}},confirm(){confirms++;return confirmAction();},toggleShareSafe(){context.shareSafeMode=!context.shareSafeMode;},allTopics:()=>[{key:'physics|0|0'}],SUBJECTS:['physics','chemistry','biology'],ATTEMPT_TYPE_NAMES:{'topic-question':'Topic question'},ERROR_NAMES:{},todayISO:()=> '2026-10-29',SYLLABUS_PLAN:[],toast:message=>messages.push(message),defaultState:()=>structuredClone(initial),normalizeDailyTargets:value=>value,snapshotState(){snapshots++;return true;},refreshAll(){},saveCycle(){localStorage.setItem(CYCLE,JSON.stringify(context.evidenceCycle));},renderCycle(){},FileReader:class{constructor(){readers.push(this);}readAsText(file){this.file=file;}},$:id=>window.document.getElementById(id)});
  vm.runInContext(readFileSync('public/evidence-rules.js','utf8'),context);
  vm.runInContext(readFileSync('public/data-safety/safe-store.js','utf8'),context);
  context.PowerhouseCoreStore=context.TrinityStore.open(localStorage,KEY,{isolated:true,validate:context.TrinityStore.core});
@@ -179,4 +179,22 @@ domTest('mixed legacy subjects stay together in the archive and a full archive n
   assert.deepEqual(q.snapshot(), full);
   assert.match(q.messages.at(-1), /archive is full/);
   assert.equal(q.document.getElementById('trinity-export-incoming').hidden, false);
+});
+
+domTest('reset refuses a changed ledger or share-safe view after the native prompt', async () => {
+  for (const change of ['tab', 'share', 'edit']) {
+    const q = await mount();
+    q.document.getElementById('data-dialog').open = true;
+    q.context.prompt = () => 'RESET';
+    q.document.getElementById('reset-data').click();
+    if (change === 'tab') q.otherSave('Newer');
+    if (change === 'share') q.location.search = '?share=1';
+    if (change === 'edit') q.context.state.profile.name = 'Edited';
+    const latest = q.snapshot();
+    q.flush();
+    await tick();
+    assert.equal(q.snapshots, 0, change);
+    assert.deepEqual(q.snapshot(), latest, change);
+    assert.equal(q.context.state.profile.name, change === 'edit' ? 'Edited' : 'Original');
+  }
 });

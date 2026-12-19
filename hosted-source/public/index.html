@@ -1341,9 +1341,11 @@ function snapshotState(label = 'manual') {
     if (!localStorage.getItem(RECOVERY_KEY) && localStorage.getItem(PREVIOUS_POWERHOUSE_RECOVERY_KEY)) localStorage.setItem(RECOVERY_KEY, localStorage.getItem(PREVIOUS_POWERHOUSE_RECOVERY_KEY));
     if (!localStorage.getItem(RECOVERY_KEY) && localStorage.getItem(PREVIOUS_RECOVERY_KEY)) localStorage.setItem(RECOVERY_KEY, localStorage.getItem(PREVIOUS_RECOVERY_KEY));
     const snapshots = JSON.parse(localStorage.getItem(RECOVERY_KEY) || '[]');
-    snapshots.unshift({ id: uid(), at: new Date().toISOString(), label, state: JSON.parse(JSON.stringify(state)) });
-    localStorage.setItem(RECOVERY_KEY, JSON.stringify(snapshots.slice(0, 10)));
-  } catch (_) {}
+    snapshots.unshift({ id: uid(), at: new Date().toISOString(), label, state: { ...state, evidenceCycle } });
+    const next = JSON.stringify(snapshots.slice(0, 10));
+    localStorage.setItem(RECOVERY_KEY, next);
+    return localStorage.getItem(RECOVERY_KEY) === next;
+  } catch { return false; }
 }
 
 function recoveryCount() {
@@ -2676,13 +2678,6 @@ function initEvents() {
   $('weekly-report').addEventListener('click', exportWeeklyReport);
   $('export-data').addEventListener('click', exportData);
   $('import-data').addEventListener('click', () => $('import-file').click());
-  $('reset-data').addEventListener('click', () => {
-    const typed = prompt('This resets ratings, syllabus progress, attempts, retests, daily output and V6 execution-guard history. A recovery snapshot is created first. Type RESET to continue.');
-    if (typed !== 'RESET') { toast('Reset cancelled.'); return; }
-    snapshotState('pre-reset');
-    state = defaultState(); state.ratings = {}; saveState(); refreshAll(); $('data-dialog').close();
-    toast('All local progress was reset. A recovery snapshot was kept.'); setTimeout(showWelcome, 80);
-  });
 }
 
 SUBJECTS.forEach(buildSubjectPanel);
