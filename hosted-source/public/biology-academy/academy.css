@@ -67,16 +67,25 @@ summary { cursor: pointer; font-weight: 650; padding-block: .55rem; }
 
 .paper-tools { display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: center; margin-block: 1rem; }
 .paper-tools select { width: auto; max-width: 100%; }
+.print-range { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; }
+.print-range input { width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--accent); }
 .academy-paper { display: none; }
 @media print {
-  @page { margin: 15mm; }
+  @page { margin: 13mm 15mm; }
   :root, body { background: white; color: black; color-scheme: light; }
   .academy-printable > :not(.academy-paper) { display: none !important; }
-  .academy-paper { display: block; font: 11pt/1.35 Georgia, serif; }
-  .academy-paper h1 { font-size: 20pt; letter-spacing: 0; }
-  .academy-paper h2 { font-size: 13pt; margin-block: 4mm 1.5mm; break-after: avoid; }
-  .academy-paper p, .academy-paper li { margin-block: 0 1.3mm; orphans: 2; widows: 2; }
-  .academy-paper ul, .academy-paper ol { margin-block: 1.5mm; }
-  .academy-paper .answer-space { min-height: 14mm; border-bottom: 1px solid #777; }
-  .academy-paper .extended { min-height: 25mm; }
+  .academy-paper { display: block; font: 11pt/1.32 Georgia, serif; }
+  .sheet + .sheet { break-before: page; }
+  .sheet header { display: flex; justify-content: space-between; border-bottom: 1.5pt solid #17533f; }
+  .sheet header, .sheet > p { font: 600 9.5pt/1.4 system-ui, sans-serif; color: #264b40; }
+  .sheet h1 { margin-block: 3mm 1.5mm; font: bold 19pt/1.15 system-ui, sans-serif; letter-spacing: -.02em; }
+  .sheet h2 { font: bold 12pt/1.3 system-ui, sans-serif; margin-block: 4mm 1mm; break-after: avoid; color: #17533f; }
+  .sheet p, .sheet li { margin-block: 0 1mm; orphans: 2; widows: 2; }
+  .sheet ul, .sheet ol { margin-block: 1mm; }
+  .sheet li::marker { font-weight: bold; }
+  .sheet.guide { font-size: 10.5pt; line-height: 1.26; }
+  .guide h2 { margin-top: 3mm; }
+  .guide li { margin-bottom: .75mm; }
+  .answer-space { break-inside: avoid; }
+  .answer-space > div { height: 8mm; border-bottom: .5pt solid #83958f; }
 }

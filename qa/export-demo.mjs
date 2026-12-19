@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseHTML } from 'linkedom';
 
@@ -61,3 +63,18 @@ for (const link of academy.document.querySelectorAll('[data-academy-destination]
 academy.document.querySelector('.kicker').textContent = 'Sri Lankan G.C.E. A/L · Offline edition';
 academy.document.querySelector('.reference p').textContent += ' The syllabus and hosted workbench links require internet access.';
 writeOfflinePage(academy, 'biology-academy.html');
+
+// CI rebuilds demo/ and rejects any difference from the committed files.
+const script = fileURLToPath(new URL('../scripts/package-offline.py', import.meta.url));
+const commands = process.platform === 'win32' ? [['py', '-3'], ['python'], ['python3']] : [['python3']];
+function buildKit() {
+  for (const [command, ...args] of commands) {
+    const run = spawnSync(command, [...args, script], { stdio: 'inherit' });
+    if (run.error?.code === 'ENOENT') continue;
+    if (run.error) throw run.error;
+    if (run.status !== 0) throw Error('Could not build the offline study kit');
+    return;
+  }
+  throw Error('Install Python 3 to package the offline study kit.');
+}
+buildKit();
