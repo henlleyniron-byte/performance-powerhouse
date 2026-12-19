@@ -1,10 +1,35 @@
 # Performance Powerhouse
 
-A local-first study workbench for Sri Lankan G.C.E. A/L Physics, Chemistry and Biology. Record where a marked attempt went wrong, write a correction, then check the same skill on a fresh question and again after a delay.
+Practise Sri Lankan G.C.E. A/L Physics, Chemistry and Biology. Find the first step that cost you a mark, correct it, then try the same skill on a different question a few days later.
 
-**[Offline Physics demo](demo/repair-loop.html)** · **[Offline Biology Academy](demo/biology-academy.html)** · [Open the hosted workbench](https://al-performance-powerhouse.phenlleyniron.chatgpt.site/) · [Contribute](CONTRIBUTING.md)
+**[Download the offline study kit](demo/powerhouse-study-kit.zip?raw=true)** · [Give feedback](docs/TRY-THE-KIT.md) · [Open the hosted workbench](https://al-performance-powerhouse.phenlleyniron.chatgpt.site/) · [Contribute](CONTRIBUTING.md)
 
-Choose either offline file, select **Download raw file** on GitHub, and open the saved HTML in a browser. Physics walks you through a repaired mistake and two retests. Biology includes ten English-medium tracks with predictions, closed-book questions, written responses and marking points. For paper practice, the Biology Academy can print a blank question sheet separately from its marking guide. Each file works on its own.
+Extract the ZIP and open **START-HERE.html** in a browser. Keep the four HTML files together. The study activities work without an account or internet connection. Links to the full dashboard and external references need internet access.
+
+## Try a question here
+
+A trolley travels **12 cm in 30 ms**. What is its average speed in metres per second? Write both conversions before you check.
+
+<details>
+<summary>Show the worked answer</summary>
+
+12 cm = 0.12 m and 30 ms = 0.030 s. Divide the distance by the time to get **4.0 m/s**.
+
+If you got 0.004 m/s, check the denominator. Dividing 0.12 by 30 gives **metres per millisecond**. Write the unit on each line, then try the new timing problem in the kit.
+
+</details>
+
+## Choose your next task
+
+| Subject | What you can do offline |
+| --- | --- |
+| [Physics](demo/START-HERE.html) | Work through three original problems on Days 0, 3 and 7. Check the worked solutions or [try the interactive retest example](demo/repair-loop.html). |
+| [Biology Academy](demo/biology-academy.html) | Try a prediction, MCQ, written response and fresh question. Print a single track or **all ten tracks** on A4. Choose **Blank question sheet** first and **Marking guide** afterwards. |
+| [Chemistry](demo/chemistry-2019-paper-index.html) | Find all 50 MCQs by page and topic in your own August 2019 English-medium Paper I (new syllabus). Q11 and Q14 are under review. The index contains no exam text or answers. |
+
+For one file, open its link and choose **Download raw file** on GitHub. Use a current browser. If a print preview hides the Chemistry entries or Physics solutions, expand the sections before printing. Biology drafts clear on reload.
+
+**Teachers and contributors** can [try one activity in five minutes](docs/TRY-THE-KIT.md) and suggest one correction. Please use fictional examples and keep student details private. The practice questions are original and have not been independently moderated.
 
 ![A fictional Physics mistake scored 2 out of 5. The fresh transfer is recorded and the delayed retest is still open.](preview/repair-loop.webp)
 

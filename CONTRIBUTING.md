@@ -30,7 +30,13 @@ python3 scripts/preview-v22.py
 
 Visit the URL printed in the terminal. The preview serves V22’s public assets at their original paths. It serves the community page from `hosted-source/public/community-share.html`. The [source guide](docs/V22_SOURCE.md) distinguishes the original import from later changes, including Biology Academy. Run the legacy root app separately with `python3 -m http.server --bind 127.0.0.1 8080`.
 
-The two downloadable HTML files in `demo/` are generated from the Community Share and Biology Academy pages. After editing either page, its styles or its scripts, run `npm run demo --prefix qa` with QA dependencies installed and commit the regenerated files.
+### Update the offline study kit
+
+[Try one task](docs/TRY-THE-KIT.md) to see the learner workflow. For a Biology correction, include the track and a reference. For a Chemistry locator, include the question number and printed page. Keep personal details and copyrighted paper text out of reports.
+
+Edit `demo/START-HERE.html` and `demo/chemistry-2019-paper-index.html` directly. Edit the Community Share and Biology Academy pages in `hosted-source/public/` and keep the [mirrored Biology assets](docs/BIOLOGY-ACADEMY.md#maintenance) in sync. With the QA dependencies installed, run `npm run demo --prefix qa` from the repository root. This rebuilds both generated HTML files and invokes `scripts/package-offline.py` to package the four public pages and the licence.
+
+Extract `demo/powerhouse-study-kit.zip`, open `START-HERE.html` offline and try a task. Commit the changed sources, generated pages and ZIP together. The public workflow rebuilds the kit and compares the bytes against Git.
 
 ### Test V22
 
@@ -43,6 +49,8 @@ python3 scripts/verify-v22-source.py --archive
 npm test
 npm run unit --prefix qa
 ```
+
+After installing or building the hosted app, run `python3 scripts/verify-v22-source.py --checkout` in that working tree. The plain command above expects a clean hosted-source directory.
 
 The V22 test command runs the CommonJS and ES module suites, including the DOM tests. It copies the manifest-listed files to a temporary directory and supplies a fictional, allowed-host URL in two positive test fixtures whose original links were redacted. The tests parse the URL locally. Some corpus tests require private resources and report a skip in a public clone.
 

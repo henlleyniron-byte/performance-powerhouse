@@ -69,9 +69,10 @@
     return { group, controls };
   }
 
-  function attemptCard(title, name, prompt, options, showResult, buttonText) {
+  function attemptCard(title, name, prompt, options, showResult, buttonText, hint) {
     const section = card(title);
     const { group, controls } = radioGroup(name, prompt, options);
+    if (hint) group.querySelector('legend').after(element('p', hint, 'quiet'));
     const button = element('button', buttonText);
     button.type = 'button';
     const status = element('div', undefined, 'callout');
@@ -112,6 +113,12 @@
     return section;
   }
 
+  function scenarioChoices(scenario, marking = false) {
+    // A measurement needed to answer a question belongs on both copies.
+    return scenario.options.map(({ label, observation }) =>
+      marking || scenario.paperEvidence ? label + ' — ' + observation : label);
+  }
+
   function buildLesson(module) {
     const view = element('div', undefined, 'lesson-content');
     const heading = element('h2', module.title);
@@ -122,11 +129,17 @@
     concepts.append(element('summary', 'Review key ideas'), list(module.concepts));
     overview.append(heading, element('p', mapping, 'quiet'), element('p', module.objective), concepts);
     const scenario = module.scenario;
-    const model = attemptCard('Predict and check', module.id + '-model', scenario.prompt,
-      scenario.options.map(({ label }) => label), (chosen, status, reveal) => {
-        status.textContent = scenario.options[chosen].observation;
-        reveal.replaceChildren(element('p', scenario.prediction), element('p', scenario.explanation));
-      }, 'Check prediction');
+    const model = attemptCard('Predict and check', module.id + '-model',
+      scenario.prompt + ' ' + scenario.prediction, scenarioChoices(scenario), (chosen, status, reveal) => {
+        if (scenario.paperEvidence) {
+          status.textContent = scenario.explanation;
+        } else {
+          status.textContent = scenario.options[chosen].observation;
+          reveal.replaceChildren(element('p', scenario.explanation));
+        }
+      }, 'Check prediction', scenario.paperEvidence
+        ? 'Read all three measurements. Select the test that isolates the limiting factor, then check your reasoning.'
+        : 'Predict first. Select one case at a time to see its result and compare your reasoning.');
     const question = module.mcq;
     const mcq = attemptCard('Closed-book MCQ', module.id + '-mcq', question.prompt,
       question.options, (chosen, status, reveal) => {
@@ -164,9 +177,17 @@
     option.value = value;
     printKind.append(option);
   }
+  const includeAll = element('input');
+  includeAll.type = 'checkbox';
+  includeAll.autocomplete = 'off';
+  const allTracks = element('label', undefined, 'print-range');
+  allTracks.append(includeAll, 'All ' + modules.length + ' tracks');
   const printButton = element('button', 'Print current track');
   printButton.type = 'button';
-  printTools.append(printLabel, printKind, printButton);
+  includeAll.addEventListener('change', () => {
+    printButton.textContent = includeAll.checked ? 'Print all tracks' : 'Print current track';
+  });
+  printTools.append(printLabel, printKind, allTracks, printButton);
   lesson.before(printTools);
   const paper = element('article', undefined, 'academy-paper');
   document.body.append(paper);
@@ -178,17 +199,22 @@
     return section;
   }
 
-  function preparePaper() {
-    const track = modules.find(entry => entry.id === activeId);
-    paper.replaceChildren();
-    if (!track) return;
-    const marking = printKind.value === 'answers';
+  function answerLines(count) {
+    const space = element('div', undefined, 'answer-space');
+    for (let i = 0; i < count; i++) space.append(element('div'));
+    return space;
+  }
+
+  function trackSheet(track, marking) {
+    const sheet = element('section', undefined, marking ? 'sheet guide' : 'sheet');
     const kind = marking ? 'Marking guide' : 'Blank question sheet';
-    paper.append(element('p', 'Performance Powerhouse · Biology Academy · ' + kind),
-      element('h1', track.title), element('p', 'Syllabus units ' + track.units.join(', ')));
+    const header = element('header');
+    const number = modules.indexOf(track) + 1;
+    header.append(element('p', 'Biology Academy · ' + kind),
+      element('p', 'Track ' + number + ' of ' + modules.length));
+    sheet.append(header, element('h1', track.title), element('p', 'Syllabus units ' + track.units.join(', ')));
     const model = paperSection('Prediction', track.scenario.prompt);
-    model.append(list(track.scenario.options.map(option => marking
-      ? option.label + ' — ' + option.observation : option.label)));
+    model.append(list(scenarioChoices(track.scenario, marking)));
     model.append(element('p', track.scenario.prediction));
     const mcq = paperSection('Closed-book MCQ', track.mcq.prompt);
     const options = list(track.mcq.options, 'ol');
@@ -206,11 +232,18 @@
       structured.append(list(track.structured.points));
       transfer.append(element('p', track.transfer.answer));
     } else {
-      model.append(element('div', undefined, 'answer-space'));
-      structured.append(element('div', undefined, 'answer-space extended'));
-      transfer.append(element('div', undefined, 'answer-space'));
+      model.append(answerLines(2));
+      structured.append(answerLines(4));
+      transfer.append(answerLines(3));
     }
-    paper.append(model, mcq, structured, transfer);
+    sheet.append(model, mcq, structured, transfer);
+    return sheet;
+  }
+
+  function preparePaper() {
+    const selected = includeAll.checked ? modules : modules.filter(track => track.id === activeId);
+    const marking = printKind.value === 'answers';
+    paper.replaceChildren(...selected.map(track => trackSheet(track, marking)));
   }
 
   window.addEventListener('beforeprint', preparePaper);

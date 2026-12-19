@@ -74,18 +74,27 @@ summary { cursor: pointer; font-weight: 650; padding-block: .55rem; }
 
 .paper-tools { display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: center; margin-block: 1rem; }
 .paper-tools select { width: auto; max-width: 100%; }
+.print-range { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; }
+.print-range input { width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--accent); }
 .academy-paper { display: none; }
 @media print {
-  @page { margin: 15mm; }
+  @page { margin: 13mm 15mm; }
   :root, body { background: white; color: black; color-scheme: light; }
   .academy-printable > :not(.academy-paper) { display: none !important; }
-  .academy-paper { display: block; font: 11pt/1.35 Georgia, serif; }
-  .academy-paper h1 { font-size: 20pt; letter-spacing: 0; }
-  .academy-paper h2 { font-size: 13pt; margin-block: 4mm 1.5mm; break-after: avoid; }
-  .academy-paper p, .academy-paper li { margin-block: 0 1.3mm; orphans: 2; widows: 2; }
-  .academy-paper ul, .academy-paper ol { margin-block: 1.5mm; }
-  .academy-paper .answer-space { min-height: 14mm; border-bottom: 1px solid #777; }
-  .academy-paper .extended { min-height: 25mm; }
+  .academy-paper { display: block; font: 11pt/1.32 Georgia, serif; }
+  .sheet + .sheet { break-before: page; }
+  .sheet header { display: flex; justify-content: space-between; border-bottom: 1.5pt solid #17533f; }
+  .sheet header, .sheet > p { font: 600 9.5pt/1.4 system-ui, sans-serif; color: #264b40; }
+  .sheet h1 { margin-block: 3mm 1.5mm; font: bold 19pt/1.15 system-ui, sans-serif; letter-spacing: -.02em; }
+  .sheet h2 { font: bold 12pt/1.3 system-ui, sans-serif; margin-block: 4mm 1mm; break-after: avoid; color: #17533f; }
+  .sheet p, .sheet li { margin-block: 0 1mm; orphans: 2; widows: 2; }
+  .sheet ul, .sheet ol { margin-block: 1mm; }
+  .sheet li::marker { font-weight: bold; }
+  .sheet.guide { font-size: 10.5pt; line-height: 1.26; }
+  .guide h2 { margin-top: 3mm; }
+  .guide li { margin-bottom: .75mm; }
+  .answer-space { break-inside: avoid; }
+  .answer-space > div { height: 8mm; border-bottom: .5pt solid #83958f; }
 }
 </style>
 
@@ -147,7 +156,7 @@ globalThis.PowerhouseBiologyAcademy = {
         "A codon is a triplet on mRNA. A tRNA anticodon pairs with a codon during translation, and a stop codon signals termination.",
       ],
       scenario: {
-        prompt: "A teaching diagram shows three arrows. For each arrow, predict what is made and what is read.",
+        prompt: "For each process listed below, identify what serves as the template and what product is made.",
         options: [
           { label: "Replication", observation: "DNA is made using DNA as the template. Each daughter double helix contains one parental strand and one new strand." },
           { label: "Transcription", observation: "RNA is made using one DNA strand as the template for that transcript." },
@@ -351,6 +360,7 @@ globalThis.PowerhouseBiologyAcademy = {
           { label: "Increase carbon dioxide alone", observation: "Relative uptake rises from 4 to 6 units." },
           { label: "Increase light and carbon dioxide", observation: "Relative uptake rises from 4 to 6 units for the fixed conditions modeled here." },
         ],
+        paperEvidence: true,
         prediction: "Which factor is supported as limiting at the original plateau under these conditions?",
         explanation: "Increasing carbon dioxide alone raised uptake while increasing light alone did not. The finding applies to this range and these fixed conditions.",
       },
@@ -707,9 +717,10 @@ globalThis.PowerhouseBiologyAcademy = {
     return { group, controls };
   }
 
-  function attemptCard(title, name, prompt, options, showResult, buttonText) {
+  function attemptCard(title, name, prompt, options, showResult, buttonText, hint) {
     const section = card(title);
     const { group, controls } = radioGroup(name, prompt, options);
+    if (hint) group.querySelector('legend').after(element('p', hint, 'quiet'));
     const button = element('button', buttonText);
     button.type = 'button';
     const status = element('div', undefined, 'callout');
@@ -750,6 +761,12 @@ globalThis.PowerhouseBiologyAcademy = {
     return section;
   }
 
+  function scenarioChoices(scenario, marking = false) {
+    // A measurement needed to answer a question belongs on both copies.
+    return scenario.options.map(({ label, observation }) =>
+      marking || scenario.paperEvidence ? label + ' — ' + observation : label);
+  }
+
   function buildLesson(module) {
     const view = element('div', undefined, 'lesson-content');
     const heading = element('h2', module.title);
@@ -760,11 +777,17 @@ globalThis.PowerhouseBiologyAcademy = {
     concepts.append(element('summary', 'Review key ideas'), list(module.concepts));
     overview.append(heading, element('p', mapping, 'quiet'), element('p', module.objective), concepts);
     const scenario = module.scenario;
-    const model = attemptCard('Predict and check', module.id + '-model', scenario.prompt,
-      scenario.options.map(({ label }) => label), (chosen, status, reveal) => {
-        status.textContent = scenario.options[chosen].observation;
-        reveal.replaceChildren(element('p', scenario.prediction), element('p', scenario.explanation));
-      }, 'Check prediction');
+    const model = attemptCard('Predict and check', module.id + '-model',
+      scenario.prompt + ' ' + scenario.prediction, scenarioChoices(scenario), (chosen, status, reveal) => {
+        if (scenario.paperEvidence) {
+          status.textContent = scenario.explanation;
+        } else {
+          status.textContent = scenario.options[chosen].observation;
+          reveal.replaceChildren(element('p', scenario.explanation));
+        }
+      }, 'Check prediction', scenario.paperEvidence
+        ? 'Read all three measurements. Select the test that isolates the limiting factor, then check your reasoning.'
+        : 'Predict first. Select one case at a time to see its result and compare your reasoning.');
     const question = module.mcq;
     const mcq = attemptCard('Closed-book MCQ', module.id + '-mcq', question.prompt,
       question.options, (chosen, status, reveal) => {
@@ -802,9 +825,17 @@ globalThis.PowerhouseBiologyAcademy = {
     option.value = value;
     printKind.append(option);
   }
+  const includeAll = element('input');
+  includeAll.type = 'checkbox';
+  includeAll.autocomplete = 'off';
+  const allTracks = element('label', undefined, 'print-range');
+  allTracks.append(includeAll, 'All ' + modules.length + ' tracks');
   const printButton = element('button', 'Print current track');
   printButton.type = 'button';
-  printTools.append(printLabel, printKind, printButton);
+  includeAll.addEventListener('change', () => {
+    printButton.textContent = includeAll.checked ? 'Print all tracks' : 'Print current track';
+  });
+  printTools.append(printLabel, printKind, allTracks, printButton);
   lesson.before(printTools);
   const paper = element('article', undefined, 'academy-paper');
   document.body.append(paper);
@@ -816,17 +847,22 @@ globalThis.PowerhouseBiologyAcademy = {
     return section;
   }
 
-  function preparePaper() {
-    const track = modules.find(entry => entry.id === activeId);
-    paper.replaceChildren();
-    if (!track) return;
-    const marking = printKind.value === 'answers';
+  function answerLines(count) {
+    const space = element('div', undefined, 'answer-space');
+    for (let i = 0; i < count; i++) space.append(element('div'));
+    return space;
+  }
+
+  function trackSheet(track, marking) {
+    const sheet = element('section', undefined, marking ? 'sheet guide' : 'sheet');
     const kind = marking ? 'Marking guide' : 'Blank question sheet';
-    paper.append(element('p', 'Performance Powerhouse · Biology Academy · ' + kind),
-      element('h1', track.title), element('p', 'Syllabus units ' + track.units.join(', ')));
+    const header = element('header');
+    const number = modules.indexOf(track) + 1;
+    header.append(element('p', 'Biology Academy · ' + kind),
+      element('p', 'Track ' + number + ' of ' + modules.length));
+    sheet.append(header, element('h1', track.title), element('p', 'Syllabus units ' + track.units.join(', ')));
     const model = paperSection('Prediction', track.scenario.prompt);
-    model.append(list(track.scenario.options.map(option => marking
-      ? option.label + ' — ' + option.observation : option.label)));
+    model.append(list(scenarioChoices(track.scenario, marking)));
     model.append(element('p', track.scenario.prediction));
     const mcq = paperSection('Closed-book MCQ', track.mcq.prompt);
     const options = list(track.mcq.options, 'ol');
@@ -844,11 +880,18 @@ globalThis.PowerhouseBiologyAcademy = {
       structured.append(list(track.structured.points));
       transfer.append(element('p', track.transfer.answer));
     } else {
-      model.append(element('div', undefined, 'answer-space'));
-      structured.append(element('div', undefined, 'answer-space extended'));
-      transfer.append(element('div', undefined, 'answer-space'));
+      model.append(answerLines(2));
+      structured.append(answerLines(4));
+      transfer.append(answerLines(3));
     }
-    paper.append(model, mcq, structured, transfer);
+    sheet.append(model, mcq, structured, transfer);
+    return sheet;
+  }
+
+  function preparePaper() {
+    const selected = includeAll.checked ? modules : modules.filter(track => track.id === activeId);
+    const marking = printKind.value === 'answers';
+    paper.replaceChildren(...selected.map(track => trackSheet(track, marking)));
   }
 
   window.addEventListener('beforeprint', preparePaper);
