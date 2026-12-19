@@ -88,7 +88,9 @@ globalThis.PowerhouseEvidence = Object.freeze({
     const existing = new Map();
     const result = previous.map((row, index) => {
       if (affected && !affected.has(row.sourceAttemptId)) return row;
-      existing.set(row.sourceAttemptId + '|' + row.stage, { row, index });
+      const key = row.sourceAttemptId + '|' + row.stage;
+      if (!existing.has(key)) existing.set(key, []);
+      existing.get(key).push({ row, index });
       return null;
     });
     const queues = new Map();
@@ -103,17 +105,23 @@ globalThis.PowerhouseEvidence = Object.freeze({
         if (affected && !affected.has(attempt.id)) continue;
         if (attempt.earned === attempt.total && !attempt.error && !Number(attempt.guesses || 0)
             && (attempt.trustedEarned == null || attempt.trustedEarned === attempt.total)) continue;
-        const stages = [1, 2].map(stage => {
-          const prior = existing.get(attempt.id + '|' + stage);
-          const row = {
-            ...prior?.row, id: prior?.row.id || makeId(),
-            sourceAttemptId: attempt.id, topicKey: attempt.topicKey, stage,
-            due: this.addDays(attempt.date, stage === 1 ? 3 : 7), completedAt: null
-          };
-          delete row.completedByAttemptId;
-          result[prior?.index ?? result.length] = row;
-          return row;
-        });
+        const stages = [];
+        for (const stage of [1, 2]) {
+          // Some backups contain more than one check for a stage. Keep their
+          // individual IDs and dates so eligibleRetest can choose the earliest.
+          const slots = existing.get(attempt.id + '|' + stage) || [{ row: {}, index: result.length }];
+          const due = this.addDays(attempt.date, stage === 1 ? 3 : 7);
+          for (const { row, index } of slots) {
+            const check = {
+              ...row, id: row.id || makeId(), sourceAttemptId: attempt.id, topicKey: attempt.topicKey,
+              stage, due: slots.length > 1 && row.due > due ? row.due : due, completedAt: null
+            };
+            delete check.completedByAttemptId;
+            result[index] = check;
+            stages.push(check);
+          }
+        }
+        stages.sort((a, b) => a.due.localeCompare(b.due));
         queues.set(attempt.id, { stages, evidence: [attempt] });
         continue;
       }
@@ -128,9 +136,20 @@ globalThis.PowerhouseEvidence = Object.freeze({
       if (!match) continue;
       match.completedAt = attempt.date;
       match.completedByAttemptId = attempt.id;
-      if (match.stage === 1) {
+      if (match.stage === 1 && queue.evidence.length === 1) {
         queue.evidence.push(proof);
-        queue.stages[1].due = this.addDays(attempt.date, 4);
+        const earliest = this.addDays(attempt.date, 4);
+        for (const row of queue.stages) {
+          if (row.stage === 2 && row.due < earliest) row.due = earliest;
+        }
+      }
+    }
+    // Retain legacy dates as history without using them as proof during replay.
+    for (const slots of existing.values()) {
+      for (const { row, index } of slots) {
+        if (row.completedAt && !row.completedByAttemptId && result[index] && !result[index].completedAt) {
+          result[index].completedAt = row.completedAt;
+        }
       }
     }
     // Empty slots belong to originals that were deleted or corrected to full credit.

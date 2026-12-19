@@ -107,3 +107,21 @@ test('partial audit credit still queues checks and unsupported proof cannot clos
     assert.deepEqual(rules.actionableRetests(result), [retests[0]]);
   }
 });
+
+test('a failed check preserves date-only history and a pass closes just the earliest matching row', () => {
+  const original = { ...source, type: 'topic-question', earned: 0, total: 5, error: 'K' };
+  const previous = [
+    { ...retests[0], id: 'later', due: '2026-10-06' },
+    { ...retests[0], completedAt: '2026-10-04' },
+    retests[1],
+  ];
+  const makeId = () => assert.fail('No scheduled IDs should change');
+  const failed = { ...proof, earned: 2, error: 'M' };
+  const retained = rules.rebuildRetests([original, failed], previous, makeId, failed);
+  assert.deepEqual(retained, previous);
+  assert.deepEqual(rules.actionableRetests(retained).map(row => row.id), ['1', 'later']);
+  const result = rules.rebuildRetests([original, proof], retained, makeId, proof);
+  assert.deepEqual(result.map(row => row.id), ['later', '1', '2']);
+  assert.deepEqual(result.filter(rules.hasProof).map(row => row.id), ['1']);
+  assert.equal(result[2].due, '2026-10-12');
+});

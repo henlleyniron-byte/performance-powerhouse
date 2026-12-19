@@ -2227,8 +2227,8 @@ function toggleShareSafe() {
   document.body.classList.toggle('share-safe', shareSafeMode);
   $('share-safe-btn')?.classList.toggle('on', shareSafeMode);
   $('share-safe-btn')?.setAttribute('aria-pressed', String(shareSafeMode));
-  if (shareSafeMode && $('attempt-dialog').open) $('attempt-dialog').close();
   toast(shareSafeMode ? 'Share-safe mode ON. Personal performance is obscured.' : 'Share-safe mode OFF.');
+  if (shareSafeMode && $('attempt-dialog').open) $('attempt-dialog').close();
 }
 
 function diagnosisHint(subject) {

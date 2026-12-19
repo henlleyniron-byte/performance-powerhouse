@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { coreRecord, saveAttempt, startPrivateWorkbench } from './workbench.mjs';
 
@@ -85,6 +86,18 @@ test('clearing a link in V22 stays cleared after another save and reload', async
   await expect(page.locator('#repair-due-badge')).toHaveText('1');
 });
 
+async function refuseCoreWrites(page) {
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith('al_performance_powerhouse_v4__trinity_claim_v1:')) {
+        throw new DOMException('Simulated quota failure', 'QuotaExceededError');
+      }
+      return write.call(this, key, value);
+    };
+  });
+}
+
 test('a refused Command Centre save keeps the form open and the last committed evidence intact', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -97,15 +110,7 @@ test('a refused Command Centre save keeps the form open and the last committed e
   await page.locator('#marks-earned').fill('5');
   await page.locator('#marks-total').fill('5');
   await page.locator('#attempt-minutes').fill('3');
-  await page.evaluate(() => {
-    const write = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (key, value) {
-      if (key.startsWith('al_performance_powerhouse_v4__trinity_claim_v1:')) {
-        throw new DOMException('Simulated quota failure', 'QuotaExceededError');
-      }
-      return write.call(this, key, value);
-    };
-  });
+  await refuseCoreWrites(page);
   await page.locator('#attempt-form button[type="submit"]').click();
   await expect(page.locator('#trinity-data-status')).toHaveAttribute('data-paused', 'true');
   await expect(page.locator('#attempt-dialog')).toBeVisible();
@@ -115,3 +120,27 @@ test('a refused Command Centre save keeps the form open and the last committed e
   await page.reload();
   expect(await coreRecord(page)).toEqual(before);
 });
+
+for (const path of ['/index.html', commandCentre]) {
+  test(`a refused deletion preserves the saved and in-memory recovery copies on ${path}`, async ({ page }) => {
+    await startPrivateWorkbench(page);
+    await saveAttempt(page, original);
+    const sourceId = (await coreRecord(page)).attempts[0].id;
+    await saveAttempt(page, { ...transfer, sourceId });
+    if (path === commandCentre) await openLedger(page, path);
+    const before = await coreRecord(page);
+    await refuseCoreWrites(page);
+    page.once('dialog', dialog => dialog.accept());
+    await page.locator(`[data-delete-attempt="${sourceId}"]`).click();
+    await expect(page.locator('#trinity-data-status')).toHaveAttribute('data-paused', 'true');
+    expect(await coreRecord(page)).toEqual(before);
+
+    // The paused export includes the live state. A reload alone would mask a failed rollback.
+    await page.locator('#data-btn').click();
+    const downloading = page.waitForEvent('download');
+    await page.locator('#export-data').click();
+    const recovery = JSON.parse(await readFile(await (await downloading).path(), 'utf8'));
+    expect(recovery.inMemoryDraft.attempts).toEqual(before.attempts);
+    expect(recovery.inMemoryDraft.retests).toEqual(before.retests);
+  });
+}

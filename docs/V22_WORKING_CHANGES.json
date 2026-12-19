@@ -3,7 +3,7 @@
   "files": [
     {
       "path": "public/al-performance-command-centre.html",
-      "sha256": "114ae957a015d2074ec106f037dc63d88250be8eaba8f345c4ae8b8dca7bb49f",
+      "sha256": "1d92ad299b13b2ba441b95381f99ec4cea3d42f3cbe1b9503acff332d3b95a6c",
       "mode": "100644"
     },
     {
@@ -43,7 +43,7 @@
     },
     {
       "path": "public/evidence-rules.js",
-      "sha256": "67b1f02925c3bb72859fe33fddd1da1007c784f7b18302023bdb44cf9d4841ba",
+      "sha256": "3919b1c9b71461d6be22548b16f2ba94566fc5b7eb9f941abb127663adac1233",
       "mode": "100644"
     },
     {
@@ -68,7 +68,7 @@
     },
     {
       "path": "tests/evidence-rules.test.mjs",
-      "sha256": "674316e992722b48b929a5aa79103e703250db467e38e0b606dd6501e3461068",
+      "sha256": "04b1dc7b86828bacbf6b7a14e10731f2d9717ba5e068b01cd7bcc05c414cf449",
       "mode": "100644"
     }
   ]
