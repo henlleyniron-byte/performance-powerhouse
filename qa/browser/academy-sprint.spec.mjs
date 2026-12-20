@@ -114,6 +114,28 @@ test('offline sprint withdraws the grade and feedback when a marked choice chang
   expect(requests).toEqual([]);
 });
 
+test('following a missed sprint question to the molecular lab fits a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto(new URL('../../demo/biology-academy.html#inheritance', import.meta.url).href);
+  const sprint = page.locator('#bioatlas-exam-sprint');
+  await sprint.locator('summary').click();
+  const item = sprint.locator('.sprint-item').filter({ hasText: 'DNA template strand' });
+  await item.getByRole('radio').first().check();
+  await sprint.getByRole('button', { name: 'Grade Exam Sprint' }).click();
+  await item.getByRole('button', { name: /Investigate in interactive lab/ }).click();
+  await expect(page).toHaveURL(/#molecular-biology$/);
+
+  const transcript = page.locator('.seq-display .seq-mrna');
+  await expect(transcript).toContainText('AUG GGC UAA');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.locator('[data-lab-input="dna-sequence"]').fill('TAC ' + 'CCG '.repeat(12) + 'ATT');
+  await expect(transcript).toContainText('AUG ' + 'GGC '.repeat(12) + 'UAA');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  for (const panel of ['.seq-display', '.lab-mut-output']) {
+    expect(await page.locator(panel).evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+});
+
 test('a blank, a genuine zero and an edited sprint stay distinct across shared views', async ({ page }) => {
   await page.goto('/biology-academy/');
   const sprint = page.locator('#bioatlas-exam-sprint');

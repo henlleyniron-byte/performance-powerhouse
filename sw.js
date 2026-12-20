@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'powerhouse-';
-const CACHE = `${CACHE_PREFIX}static-academy-bc3f75d1b5176106`;
+const CACHE = `${CACHE_PREFIX}static-academy-eb87db70c077c805`;
 const ASSETS = [
   './',
   './index.html',
