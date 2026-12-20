@@ -2,13 +2,143 @@
   "archive_commit": "383c4f8dcb0cfe0adf6aad61be15596c7955c844",
   "files": [
     {
+      "path": ".gitattributes",
+      "sha256": "dd3e6534fdc369206275b6a20d1ba386574dd4160285db8cdad39fcce9cfc4cb",
+      "mode": "100644"
+    },
+    {
+      "path": "app/api/biology-practice/access-policy.ts",
+      "sha256": "f9c56fb336d66f49def8120a0667552b1d837ff30383ef7eefc081b06224ebbb",
+      "mode": "100644"
+    },
+    {
+      "path": "app/api/biology-practice/access/route.ts",
+      "sha256": "ab3c8caab4f0426df59c283522ee100d8eeeb74fd0a61e72e70e20bd7f3667ce",
+      "mode": "100644"
+    },
+    {
+      "path": "app/api/biology-practice/route.ts",
+      "sha256": "5d9700ae333cb532780de337abeaab877474ccb6857ee2df69dce05276690ed0",
+      "mode": "100644"
+    },
+    {
+      "path": "app/api/biology-practice/store.ts",
+      "sha256": "30268b54d5f01f5cf7351059ff3e465ddc9a876d299680feac2391292b8e1d50",
+      "mode": "100644"
+    },
+    {
+      "path": "app/api/paper-release/route.ts",
+      "sha256": "3f270616e10e4571d463dc16ec9bfd51f317411ec5153554edccb8b589f0334f",
+      "mode": "100644"
+    },
+    {
+      "path": "app/api/powerhouse/route.ts",
+      "sha256": "31dc309313dff6efa76bc34e7724ae556157d72bcd407be8651fc140b14337a6",
+      "mode": "100644"
+    },
+    {
+      "path": "app/api/request-security.ts",
+      "sha256": "5d8725af1455b1d8094a31b1203a8050b99daa627b5ce09698ccf086a9b7b654",
+      "mode": "100644"
+    },
+    {
+      "path": "app/api/study-tracker/route.ts",
+      "sha256": "f82ec2e282bf62aec8a5781f8c19699d55b4154ff247905d8aed3652ac8101cc",
+      "mode": "100644"
+    },
+    {
+      "path": "app/biology-practice/Journal.tsx",
+      "sha256": "022c5217e1298ef362019c0fb0ea75a8607c5328551614cd8d4cfea49e853e26",
+      "mode": "100644"
+    },
+    {
+      "path": "app/biology-practice/journal.module.css",
+      "sha256": "abbb6703ac808b3ec89b10ef08003390c5047f3350e95dd5f3efdd4d6945a841",
+      "mode": "100644"
+    },
+    {
+      "path": "app/biology-practice/model.d.mts",
+      "sha256": "ffa07bacaed2ac1bb06c46997ac6f5726c6d73d6f718630da85f74a17255cbb5",
+      "mode": "100644"
+    },
+    {
+      "path": "app/biology-practice/model.mjs",
+      "sha256": "5aff60ab02db03f53144673838fe326bc6e9b66e6debbcab176df6b6e431739c",
+      "mode": "100644"
+    },
+    {
+      "path": "app/biology-practice/page.tsx",
+      "sha256": "21763d5a1e3407f3b29168d0f6be97897bb56fcd3758ae0b72f1d7c9d565e4b6",
+      "mode": "100644"
+    },
+    {
+      "path": "app/globals.css",
+      "sha256": "631edd7f3061d77917468eed0b9f9e5953a6a4f725647e7a39492cb26ca45302",
+      "mode": "100644"
+    },
+    {
+      "path": "app/layout.tsx",
+      "sha256": "6aba18843e178e9baea33360598b1eb952d6aeacf72d06994cde5546d4bcaf0d",
+      "mode": "100644"
+    },
+    {
+      "path": "app/page.tsx",
+      "sha256": "ce8c4a9f7a6996a7cb9e7b6255434749ccdce9228568d304dca5f388214a46f6",
+      "mode": "100644"
+    },
+    {
+      "path": "db/schema.ts",
+      "sha256": "ab29e58624057515246a5812e01d3bfe609ff27572c226e3ab9f0262e0c81c91",
+      "mode": "100644"
+    },
+    {
+      "path": "docs/PAPER-OBSERVATORY.md",
+      "sha256": "a21732b42ae62d2fda6efa6271b5b09ccc4b3cd584da98e50e9a1049469bef67",
+      "mode": "100644"
+    },
+    {
+      "path": "docs/RELEASE-V28-POWERHOUSE.md",
+      "sha256": "68f324761cdee17bfbc01bfc94666356d3be799b30020b16eba3cdd41eb25995",
+      "mode": "100644"
+    },
+    {
+      "path": "drizzle/0002_biology_practice_revisions.sql",
+      "sha256": "7e00ca5ed1f9105f1aea5c209fb83dfac164873a5668edf4d71368e47fe97f34",
+      "mode": "100644"
+    },
+    {
+      "path": "drizzle/meta/0002_snapshot.json",
+      "sha256": "031eec84e754a1e94f272083aff5a9ea34bb524b7443283314871035dcb78de9",
+      "mode": "100644"
+    },
+    {
+      "path": "drizzle/meta/_journal.json",
+      "sha256": "5c9028716b00c2fc9209da75b61e2c5315ee5702ef591fa04fa993bde5b87cf5",
+      "mode": "100644"
+    },
+    {
+      "path": "package.json",
+      "sha256": "b0d26e7799672ef9fac5d3fa19bf7cf65c77b5857df8957c0bedb62e04649ab9",
+      "mode": "100644"
+    },
+    {
+      "path": "public/al-performance-command-centre.html",
+      "sha256": "6208a1eaaee38a9f19a5c607e993079f894076746ef4e3d934b9f190e0327f8b",
+      "mode": "100644"
+    },
+    {
+      "path": "public/apple-touch-icon.png",
+      "sha256": "67baf0050f1521975f018de9a17f608b1d213a8fce3432ad6faa898a603e8833",
+      "mode": "100644"
+    },
+    {
       "path": "public/biology-academy/academy.css",
-      "sha256": "cb93c0bf657d4e4f3c23d336524564b7f6065c13b2ba46185849528aaece47ab",
+      "sha256": "e76710008454e76651c27a2d5518af491b0c876703b0f455ba4ed0c32216bbbc",
       "mode": "100644"
     },
     {
       "path": "public/biology-academy/academy.js",
-      "sha256": "692f50ee52a7027718d13219e4723bd810dca70f7c0f4fbadd934cf9949ebaa1",
+      "sha256": "c242c0d93363f26b9faf1a95c83b9cfe782f93a56ef9bb5782c55b755ef7ec7d",
       "mode": "100644"
     },
     {
@@ -18,42 +148,632 @@
     },
     {
       "path": "public/biology-academy/index.html",
-      "sha256": "d7170554cd2c3e22e1723743a3ddd2d1e67b51206c55c0e96657933ea0ee2df2",
+      "sha256": "e083609b60b265e2958680b21aeaaa8a4dfdd1c00f5d83c260d1f1a5f80ca113",
+      "mode": "100644"
+    },
+    {
+      "path": "public/biology-academy/journal-entry.js",
+      "sha256": "f06d7dac38cbdc23f31d14ae414d2062798fe58c77fc58157b8e7954b3ab3cad",
+      "mode": "100644"
+    },
+    {
+      "path": "public/biology-academy/labs.js",
+      "sha256": "e5718837367ed4028068978f268fc7e8f0fe7f34938944eafd2c9a05a741b162",
+      "mode": "100644"
+    },
+    {
+      "path": "public/biology-academy/sim-engine.js",
+      "sha256": "efd5fe7f5c080408e2509179fdb39eb429aa09eae93e31bee6896ee240b92eac",
+      "mode": "100644"
+    },
+    {
+      "path": "public/biology-intelligence/index.html",
+      "sha256": "7322ec6eaa21a5ff619c8906997701fb9f1489301bcbff5cad1e35fd5c28de50",
+      "mode": "100644"
+    },
+    {
+      "path": "public/biology-intelligence/source-audit.json",
+      "sha256": "5f0867d93b2bf181be3bc36390cce952238e4e973d6b69e1f2801d926dbdcffc",
+      "mode": "100644"
+    },
+    {
+      "path": "public/chemistry-intelligence/index.html",
+      "sha256": "18a6c8e09d9a2544a5227ffb0bf878a6faa1601ec31b77aa691fd8fc04ebf2e5",
       "mode": "100644"
     },
     {
       "path": "public/community-share.html",
-      "sha256": "5f23a705d061b3f2008736a748ecc0b71636dfb5ec03da3693a2339ef1e73e24",
+      "sha256": "df2082f01e8c1be11d822e7f265343c5abf8da75bdc42132be1e603e6d245614",
+      "mode": "100644"
+    },
+    {
+      "path": "public/data-safety/powerhouse-backup-import.js",
+      "sha256": "f785ed15f8bd8f3e2aefcd4aee0e662b8c2f982ab8500cd5805d7b28993d982a",
+      "mode": "100644"
+    },
+    {
+      "path": "public/data-safety/powerhouse-core-ui.js",
+      "sha256": "93b2c4a96b3cb706b29a8da454f48e01ae6fc0ab0dd3b6efffc3862ae4322238",
       "mode": "100644"
     },
     {
       "path": "public/data-safety/powerhouse-evidence-v14.js",
-      "sha256": "cd7963ff825fd95a8bb2af2ae90246a1f5d2f0e440747c366885d9d7cfa7be70",
+      "sha256": "d7cc168036c692d0e6e865e6f069d0ca3e60ca6d31d878ad0180b1ca2bfe153e",
+      "mode": "100644"
+    },
+    {
+      "path": "public/data-safety/powerhouse-record-review.js",
+      "sha256": "1ba67f79539b154af38e8f9197414a495eeaaec055127bd8ec792f2bb53342d3",
+      "mode": "100644"
+    },
+    {
+      "path": "public/data-safety/powerhouse-v14.css",
+      "sha256": "277f10c843d296f391c4675abb5b75fed7161105566bfec11a4c05ceaee31f90",
+      "mode": "100644"
+    },
+    {
+      "path": "public/data-safety/safe-store.js",
+      "sha256": "01db7d8a5ab5356bd225bcc15f2af39aafd94a51df0555ef86ce757cef188b18",
       "mode": "100644"
     },
     {
       "path": "public/evidence-rules.js",
-      "sha256": "2e3656a954c7f506ec70ef1572846b0d8e24c26e938fb2f7eaf40a27b2419022",
+      "sha256": "3919b1c9b71461d6be22548b16f2ba94566fc5b7eb9f941abb127663adac1233",
+      "mode": "100644"
+    },
+    {
+      "path": "public/favicon.ico",
+      "sha256": "5461dab9e455e00996ebf8ebe7a7f9ce51c95b2c4122b883d377028b50e27cad",
+      "mode": "100644"
+    },
+    {
+      "path": "public/favicon.svg",
+      "sha256": "ae6dfac863c0f4d16e677f70e94698f63dff76191363ffb4e15584ef65fa8255",
+      "mode": "100644"
+    },
+    {
+      "path": "public/icon-192.png",
+      "sha256": "fd59e8abb69e3300dea1a4aa073fc33ba288fef8436b390a9505a4142aae4720",
+      "mode": "100644"
+    },
+    {
+      "path": "public/icon-512.png",
+      "sha256": "8667d2d103d926d55f9d466e3cdb93040f8c5a27b3710f877667ba2bda523cbf",
       "mode": "100644"
     },
     {
       "path": "public/index.html",
-      "sha256": "112be198b3d3b36284f164c5dfdb4040f04e23d2669f1d4126a78223eff10aa3",
+      "sha256": "729ac99a3b18b0968f43a90173c1caffae3fee6a7504bb01b3a0c27c80f0e62b",
+      "mode": "100644"
+    },
+    {
+      "path": "public/manifest.webmanifest",
+      "sha256": "2601ee9f891fc40c52c25e00b43c772232384c5fca6250b796988499f6064365",
+      "mode": "100644"
+    },
+    {
+      "path": "public/paper-analysis/app.js",
+      "sha256": "8d9828d9dc5c774bcf2a173a12b1fbd0ca840b99940f006a58cd2de029f986d0",
+      "mode": "100644"
+    },
+    {
+      "path": "public/paper-analysis/historical.json",
+      "sha256": "53bc7ef155ca4264600a05e3d324aca5f67926432b82a0e44c2f8f916f698a59",
+      "mode": "100644"
+    },
+    {
+      "path": "public/paper-analysis/index.html",
+      "sha256": "72b9858bc57b4d331d3d6e0838acdb4c68fb915478b7ebc28a1ff3a4c161c08a",
+      "mode": "100644"
+    },
+    {
+      "path": "public/paper-analysis/index.html.txt",
+      "sha256": "72b9858bc57b4d331d3d6e0838acdb4c68fb915478b7ebc28a1ff3a4c161c08a",
+      "mode": "100644"
+    },
+    {
+      "path": "public/paper-analysis/model.js",
+      "sha256": "e896687d736d6fbd4425da2b1fe821cf32aeada620dcf1e6b364e4e1f25c80fd",
+      "mode": "100644"
+    },
+    {
+      "path": "public/paper-analysis/seed.json",
+      "sha256": "4311595f7cfc7c3e094d56e4be893c25e6b2fc5dc53ae64fcec70af3de4317cb",
+      "mode": "100644"
+    },
+    {
+      "path": "public/paper-analysis/styles.css",
+      "sha256": "912c3c019aa1f8285016e9b404150d1ff03320341b0da58dcdf7711295bf9ea6",
+      "mode": "100644"
+    },
+    {
+      "path": "public/physics-intelligence/app.js",
+      "sha256": "7bf1ea8a3f24f075206296123965402c5f2915e961b77394538e17e626cd895f",
+      "mode": "100644"
+    },
+    {
+      "path": "public/physics-intelligence/favicon.svg",
+      "sha256": "ae6dfac863c0f4d16e677f70e94698f63dff76191363ffb4e15584ef65fa8255",
+      "mode": "100644"
+    },
+    {
+      "path": "public/physics-intelligence/index.html",
+      "sha256": "d64f645060b963e5b0343e15ebf9b35f9cda084f8a6b32c1ed112ec02aa71cea",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/app.js",
+      "sha256": "034e1ccab0594dce52e5e05fcd46777fe56a9815e4c796b833df2e72c96274e1",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/command-plan-ui.js",
+      "sha256": "6c6bc01671c4c6c4757ca82f4db8318bc090c81ef91087b9d18726861ab1d635",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/command-workspace-v13.js",
+      "sha256": "495be17842357c829f0762a6b00afd3b6aa467fc70f9efcf5bb0782481117fb0",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/execution-v10.js",
+      "sha256": "2e584efd194eb7b6959b4147c25a0a336ad48223e102267b5b04e1ce15b1564d",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/launchpad-ui.js",
+      "sha256": "01db6fe13b1f706e666c3da73c0cec991ce70d5fdddbbab06f4e75fc05ee6735",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/model.js",
+      "sha256": "40be29efd9c0b7c5d384894645fb6fccb5139f5b32b5f8652a885b59ef2dba10",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/planning-ui.js",
+      "sha256": "b666eda82984eb8aa9c531af633bba523544cc0457bb4fe9fdc0ab9747c845b6",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/practice-desk.css",
+      "sha256": "3d6e708cefb9353cbe4d054a016bfdf886f57005bc9974903c5032a8692deb60",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/recall-model.mjs",
+      "sha256": "cbe82401467340450755bb48b448e2feacefdb46ae91c51c90a7a10d6706390f",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/recall-ui.mjs",
+      "sha256": "d38cf7ee64f468398421b483407bb141d4f01eb8dc0f4442c1425f843ace8769",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/recall.css",
+      "sha256": "cbc2fae1928f378cd510cf3236ae8de8514b16d8dffbc6315124c4d4c6a51b1d",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/repair-board-ui.js",
+      "sha256": "54685cc126e78ceb6435b0d3a25746a5e7c8aa78d283a164f211be8048b41652",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/repair-board.css",
+      "sha256": "a10e0b934df592bb3a5a63d9b027d21e09095ee334f6a5972933cfd8a54cb292",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/styles.css",
+      "sha256": "36c5ba0a8e4224c2bceb8aad2701d9109f5f694a1b52fbfaaa002be1e1aa92cd",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/verification-ui.js",
+      "sha256": "fbe0715728c3f4aefe84167b7219f23fd8c0dd265992521da72f37cb8e0cc2b3",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/verification.js",
+      "sha256": "bc3d7ead0f75e0187ea5bed2dcf3097a42cef7f8461bfb375f043f07ae124c71",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/workspace-v12.js",
+      "sha256": "f67ce2b44ce2311ef1d7fee1d60e0c70f4a95fc205465eba2012bed0145ee55e",
+      "mode": "100644"
+    },
+    {
+      "path": "public/practical-lab/app.js",
+      "sha256": "8cad89b2b0b633131383c15a1ec6d2f0acb4990ffdc70787a905a668d2be2224",
+      "mode": "100644"
+    },
+    {
+      "path": "public/practical-lab/clinic/app.js",
+      "sha256": "e9aabd511430588756e53f521ac9ab680046271b2323e529e0d5f70533b61db8",
+      "mode": "100644"
+    },
+    {
+      "path": "public/practical-lab/clinic/downloads/V5_SHA256SUMS.txt",
+      "sha256": "4cadfcc5b99e4823d14b1afd0784521c69cc80b933ff643c6a4b9bd96671a366",
+      "mode": "100644"
+    },
+    {
+      "path": "public/practical-lab/clinic/downloads/V5_Source_and_QA_Report.md",
+      "sha256": "46920d633254de53475ebe673c706f84f254d65bfe9435a2536f68dda7608dfe",
+      "mode": "100644"
+    },
+    {
+      "path": "public/practical-lab/clinic/index.html",
+      "sha256": "eed68c3c4ab0693adb6d7f801a2fd6e331d01304b00befbefcb9d9d3f2a4ab1e",
+      "mode": "100644"
+    },
+    {
+      "path": "public/practical-lab/host.js",
+      "sha256": "64cf141de806377a8dbb7cfc48f43adcd82876fabb471a10c68b806ecfcd9d5d",
+      "mode": "100644"
+    },
+    {
+      "path": "public/practical-lab/index.html",
+      "sha256": "2c40914b1d3882bf4c9de17fb1bc1f50b6594583d8553fefc1e4b9b4fbf9a147",
+      "mode": "100644"
+    },
+    {
+      "path": "public/resource-desk/index.html",
+      "sha256": "db501d9795bef686fa6d3e7da7afc1b7e4ec5838290649661555e03a4420bda3",
+      "mode": "100644"
+    },
+    {
+      "path": "public/science-intelligence/app.js",
+      "sha256": "7f8c3f27b044acb9b4aac666d341d1ab21502cb5b6a78b64d94e4ace1aa24774",
+      "mode": "100644"
+    },
+    {
+      "path": "public/science-intelligence/index.html",
+      "sha256": "006f6e08f9d388a12916d7dfccd923479f07881c7362515d006270efaa0c973e",
+      "mode": "100644"
+    },
+    {
+      "path": "public/science-intelligence/model.js",
+      "sha256": "119c2af14b1609574667b8fe29f9707ad65b18ea94698d895d248558cb8cdad8",
+      "mode": "100644"
+    },
+    {
+      "path": "public/science-intelligence/styles.css",
+      "sha256": "aa930996487d94a52dfd30f4c431f197c87db181dee2fd0e254e21b1564d97f4",
+      "mode": "100644"
+    },
+    {
+      "path": "public/study-library/app.js",
+      "sha256": "333e5dfa3ee6db335e61eccc5a536cc365814870060cd0f158fa989b7f6face0",
+      "mode": "100644"
+    },
+    {
+      "path": "public/study-library/index.html",
+      "sha256": "3bfd4313ee94bf9a0e1c2fce906e9e5c52f9a23977a273c04eba1b296b5df076",
+      "mode": "100644"
+    },
+    {
+      "path": "public/study-library/model.js",
+      "sha256": "5eb1928b930bfbb305d56f33fac1bc6fa3ad7d023dae9f2dad5770919ed284bf",
+      "mode": "100644"
+    },
+    {
+      "path": "public/study-library/recovery.html",
+      "sha256": "70d00c2408b14469eb3d34baabac71c1b65456b2964ce54f74de434684a3e892",
+      "mode": "100644"
+    },
+    {
+      "path": "public/study-library/recovery.js",
+      "sha256": "553ddd29b33ef3097de1a7f92a664cca1a3338086bc4ee4e7a44ed1eec79b84a",
+      "mode": "100644"
+    },
+    {
+      "path": "public/study-library/science-model.js",
+      "sha256": "119c2af14b1609574667b8fe29f9707ad65b18ea94698d895d248558cb8cdad8",
+      "mode": "100644"
+    },
+    {
+      "path": "public/study-tracker/app.js",
+      "sha256": "ce7956f2fe796f622e6b278cd4c01bb4d7af1515f7e8285d7bcc9576fe2f8145",
+      "mode": "100644"
+    },
+    {
+      "path": "public/study-tracker/index.html",
+      "sha256": "94ae051d3bc6a858d63f69151fcffb3d42cd51b08b65818bcba10c169afb3110",
+      "mode": "100644"
+    },
+    {
+      "path": "public/subject-intelligence/advanced-ui.js",
+      "sha256": "b61f89eab2ff21eecdc953fe945d1c69ffddac7829692aa0c6318aa7a1f45a29",
+      "mode": "100644"
+    },
+    {
+      "path": "public/subject-intelligence/app.js",
+      "sha256": "bd5f20d13f525eadda2dfeace7086728fe0237009e28e4480ecff29efc2bfb53",
+      "mode": "100644"
+    },
+    {
+      "path": "public/subscription-lab/app.js",
+      "sha256": "1e7ef8b371eb67011b0b048924cecf28a088ab269a0b6707cc24fbda4b8c3179",
+      "mode": "100644"
+    },
+    {
+      "path": "public/subscription-lab/index.html",
+      "sha256": "aa986aef30dfb47aa6f413e05a883bab8ebb84a2a6531056268ad8952655560f",
+      "mode": "100644"
+    },
+    {
+      "path": "public/subscription-playbook/app.js",
+      "sha256": "b9d88c2ca78f4452af4f31904e671e6aced54ecb3203478b44398169b817daf5",
+      "mode": "100644"
+    },
+    {
+      "path": "public/subscription-playbook/index.html",
+      "sha256": "cc59e0977ec792a31ce0ba6bd43e1a936315973d38f5dbe377d4e3e2cd5ca0eb",
       "mode": "100644"
     },
     {
       "path": "public/sw.js",
-      "sha256": "0215853ad882e03d277886edf1ff2121e493e8950103fc80f1d8a3b3449a4356",
+      "sha256": "66754f9eef5d8e783acd70c190183dea2c73055b80adf00e6ce9fefa93d21ce9",
+      "mode": "100644"
+    },
+    {
+      "path": "public/ui-theme/theme.js",
+      "sha256": "91e89739bc9f917cd78ce2546aea7f26e2c6dc800c5b1a451ed732a08557a631",
+      "mode": "100644"
+    },
+    {
+      "path": "public/workflow-studio/app.js",
+      "sha256": "3e3d5969e12c029d186e14e3b641e16e4c295c9312fcb88cd8af371bc34f88d8",
+      "mode": "100644"
+    },
+    {
+      "path": "public/workflow-studio/home.js",
+      "sha256": "fea662b855f858c00efb54683e4c4bf9f8d7932736575324b1ab9828f8da321c",
+      "mode": "100644"
+    },
+    {
+      "path": "public/workflow-studio/index.html",
+      "sha256": "56f75d9e22148ade2c22d6e3358cf5aec3cf6dca28167010eaa014f596042876",
       "mode": "100644"
     },
     {
       "path": "public/workspace-shell/shell.js",
-      "sha256": "4e66324a01b094167816c879fca26bfeabe19ff02383f919c4873285b62a92ec",
+      "sha256": "19661ee32d726d401a0d9e54b02db18d66234c655e85a4327e5a23b01ec129c1",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/attempt-draft-pending-restore.test.mjs",
+      "sha256": "c1445e6d5d07cb646e92a66ae730da7a44c7a14d60409e9dcc354f0a5d32b20f",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/biology-academy-labs.test.mjs",
+      "sha256": "2418b1fe14cecce1f2813331df1e9013e0fb6bc7c31f62b8e98a204acfb47baa",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/biology-academy.test.mjs",
+      "sha256": "b73525e6b96ce1797d6d8d1a047832ae0fa2c09f71c0121376537bc550c89638",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/biology-practice-model.test.mjs",
+      "sha256": "f481931ae3011d06ce6fcaa25bdd5062de8e5fa8c98f1ac40dfeca6669e7bbd9",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/biology-practice-storage.test.mjs",
+      "sha256": "ef5748fba62478de53bbbca2a8cf4ebbcfb4bb0ee549c7b3f26ede854902389d",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/chemistry-2019-index.test.mjs",
+      "sha256": "d7ff3e7324cdf202e9c27b490fc72be728b9b109d59f27ce65ccaeaf17d81cbc",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/core-recovery-confirm-dom.test.mjs",
+      "sha256": "f59a2803afa774d0d1329cd9393b51b97efb7ca05c152b46ffb7770625ea7474",
       "mode": "100644"
     },
     {
       "path": "tests/evidence-rules.test.mjs",
-      "sha256": "197d1fe268412dc223be45e5982ad07c51fa7f4b1854509fef85eb87613af7c9",
+      "sha256": "04b1dc7b86828bacbf6b7a14e10731f2d9717ba5e068b01cd7bcc05c414cf449",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/historical-unit-index.test.mjs",
+      "sha256": "0f51d6935be8114525c065a43dc2965118fda2ac55af44f4e6a3f55bd97b42c8",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/legacy-planning-import-dom.test.mjs",
+      "sha256": "e63147a280d415b9fc395665eba37a2e82cc9dc1e450ba46e7946c833cf21b66",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/legacy-raw-export.test.mjs",
+      "sha256": "bb3b3c9f5ac17aa273c794736a58f21b495feb43f5be11d2f8577cc4c475bf86",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/main-import-confirm-dom.test.mjs",
+      "sha256": "56a70eea773ca2751c3d0f2aa441391223a346ab514f4b678e8cf5b174a8f5f5",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/paper-analysis.test.cjs",
+      "sha256": "8f7fa9aef456b0c31d86167c76104e55c025038e2919e49b5395e0f58bdb3fc4",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/paper-chemistry-2019.test.cjs",
+      "sha256": "ecca79c50c0ca95ad343c62b73957421623a898c2738fb127f4bb07b313aabe1",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/paper-offline-cache.test.mjs",
+      "sha256": "e59283aeb2adaa0405c25698f45880a9fd9e96a2183d34c82876b2f07822c520",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/paper-physics-2019.test.cjs",
+      "sha256": "0157f7e5c6920c09501aa3ee48ab8cf2d69602db3a882384248cbd1be9c90099",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/paper-position-map.test.cjs",
+      "sha256": "cff774a98756036406f157753eb504456d090dfd92356368dbec63ff886aa5f5",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/paper-practice-dom.test.cjs",
+      "sha256": "dcfa361fcc0ff75341fc04e68d78ffeeac4a81edddc9d3240577fe105e7c9f4c",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/paper-stage36.test.cjs",
+      "sha256": "c746324cc2c60503a1a8e74ca328f8783fd1ba9358cc6793af96560ca073a409",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/paper-stage37.test.cjs",
+      "sha256": "9577516356803ce3b469c2cc7806300068d326ae1382c4da59ee36eecf00f5d2",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/paper-stage38.test.cjs",
+      "sha256": "cfad1da2b01c91f3cfe312d7a6a7cde09da8f7e4ac0b460e62abd18b46f7a83a",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/paper-stage39.test.cjs",
+      "sha256": "7fb08c7ef610d2a6c395dc7c69b4d545fd2d2680773f595b32db93b6ab0e3548",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/paper-timed-practice.test.cjs",
+      "sha256": "33d26dab9f66fc9e40d4a26a18e0d308fe62dc91f4c5ccaca6a49a5e6a3ae507",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/paper-unit-history.test.cjs",
+      "sha256": "749e1f881e21c7d3a1f482b24571e4493681375436162f40e828248f57b5eb1f",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/paper-worksheet.test.cjs",
+      "sha256": "97973b46616a1d0e4b04df3f47c3c03fa8fe123b91d2f61b2367175664d45cef",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/physics-share-mode.test.mjs",
+      "sha256": "cc1dc44722aba8e5ba0e431877429f28200ddcb4bce07410aa6f974880d77db8",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/powerhouse-model.test.mjs",
+      "sha256": "3f8bdfd2fe9a5b5923a322618886a9fe53eb86733416a7fd4580a91f2c80ac10",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/practical-lab.test.mjs",
+      "sha256": "6229e1fd52b7cbe50c3af8df27e5d61ea57b716d93eaf32208efb16db04dd95d",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/practical-v5-ui.test.mjs",
+      "sha256": "5b1caca28aaff2d0f624ff28c3423d1c157c80eb5a98f04890a901423abc83aa",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/practical-v5.test.mjs",
+      "sha256": "ffad4808fc2818aad8794160e152be8984e8f0a8f0a68dffdaec5a699f50b180",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/recall-cards.test.mjs",
+      "sha256": "a7e42a6694ee981b1b11c264b6003bc9a0220aded88b09ad5666c8d751f9b76e",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/recovery-history-preservation.test.mjs",
+      "sha256": "a7d4a936aca26bf5bd90a1a98a4552f69fddf6176ed52ebc19a888b646051def",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/rendered-html.test.mjs",
+      "sha256": "0e207a5839117f123519ba5a1fd40c7da05dcb6318c4a6fe017c027557843850",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/repair-board-dom.test.mjs",
+      "sha256": "f34d27ce1fa68b5ee374246f288eea199a91e6e533645df2c569dfddbefc2e36",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/repair-board-privacy-dom.test.mjs",
+      "sha256": "b8fa0b0e6bd70c8bb2dcc8f0e2b41df3d85dbf7bb2da738ed2063f2cb6a8d01f",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/repair-session.test.cjs",
+      "sha256": "fd892bfcfb5193f56d021d1f057956fd28485852511284bd09c330c628384532",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/request-security.test.mjs",
+      "sha256": "bf2a4be57840c696fcb0d1793f8b5d4553b49ca7391dac762c0e3cd02a5397fc",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/science-intelligence.test.mjs",
+      "sha256": "b34cf0107927f0212d0faf9069422f505f667e057bce97abc11841153218be52",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/share-safe-dashboard.test.mjs",
+      "sha256": "344c0046f05a61f5320196ff2e7d5aecf2ebd7a98d4859ab349c0b56c24bcff7",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/study-library-storage.test.mjs",
+      "sha256": "c25ac30deadfa59505d0a7bbae4c04ec6491c3f0f40d470c7fea64e6aba6f8fb",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/subject-advanced.test.mjs",
+      "sha256": "b1d719566d462d7a88f9af827f5441e4809fb2d8377a227c7e58863a2e923755",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/subject-intelligence.test.mjs",
+      "sha256": "42fca71319fbbb598abeee9b241779cd8bb22cfb1d8ce0f244c4a66c4065995c",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/trinity-v61-regressions.test.mjs",
+      "sha256": "9027248269f8bb66b00828c4bcbda4230f64c70e62ba111b7833a0fa2be5c527",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/verification-draft-dom.test.mjs",
+      "sha256": "ea1e19535d8b883d4cd7e13aa522f5a3dd0263ead4b880792d8165970d598882",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/verification-integrity.test.mjs",
+      "sha256": "a4c9816b40513d7543056f743e1e100251d25274d1e8578aac935980928b400a",
+      "mode": "100644"
+    },
+    {
+      "path": "worker/index.ts",
+      "sha256": "d81d9c171aab33cc07e80e56576523fc0c64ca4b6ad35223bcecea9b4a677827",
       "mode": "100644"
     }
   ]

@@ -1,0 +1,30 @@
+#recall-dialog { width: min(760px, calc(100% - 24px)); max-height: 90dvh; }
+#recall-dialog [hidden] { display: none !important; }
+#recall-body, .recall-form, #recall-study { display: grid; gap: 1rem; }
+#recall-dialog .dialog-body { display: grid; gap: 1rem; }
+.recall-toolbar, .recall-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.recall-toolbar { justify-content: space-between; }
+.recall-form label, .recall-toolbar label { display: grid; gap: .35rem; }
+.recall-form textarea { resize: vertical; }
+.recall-form :is(input, select, textarea), .recall-toolbar select {
+  padding: .5rem .65rem; color: inherit; background: var(--card, var(--panel, Canvas));
+  border: 1px solid var(--border, GrayText); border-radius: .5rem; font: inherit;
+}
+#recall-dialog details, #recall-study {
+  padding: .85rem; border: 1px solid var(--border, GrayText); border-radius: .65rem;
+}
+#recall-dialog details > summary { cursor: pointer; font-weight: 700; }
+#recall-dialog details[open] > summary { margin-bottom: .75rem; }
+#recall-list { list-style: none; margin: 0; padding: 0; }
+#recall-list li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .65rem; padding-block: .7rem; }
+#recall-list li + li { border-top: 1px solid var(--border, GrayText); }
+#recall-list li > div:first-child { flex: 1 1 16rem; min-width: 0; }
+#recall-list li span { display: block; font-size: .875rem; }
+#recall-list strong, #recall-prompt, #recall-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+#recall-context, #recall-reference-text { font-size: .875rem; }
+#recall-answer { border-inline-start: 3px solid var(--gold, currentColor); padding-inline-start: .85rem; }
+#recall-status:empty { display: none; }
+#recall-import { max-width: 100%; }
+.share-safe #recall-open, .share-safe #command-paper-timer, .share-safe #physics-structured-timer, #recall-due:empty { display: none; }
+.timer-splits { margin-block: .8rem; }
+.timer-splits ol { padding-inline-start: 1.5rem; }

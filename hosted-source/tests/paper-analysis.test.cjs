@@ -20,4 +20,15 @@ test('complete question numbering with held classifications cannot establish zer
 test('oversized topic cardinality fails before creating a massive heatmap',()=>{const p=paper(2020,100);p.questions.forEach((q,i)=>q.unit='Different label '+i);assert.throws(()=>M.validate(dataset([p])),/60distinct primary-unit/);});
 test('canonical compact JSON is round-trippable and UTF8byte limits include nonASCII bytes',()=>{const d=dataset();d.notes='Unicode 🧪 — retained';const raw=JSON.stringify(d);assert.equal(M.utf8Bytes(raw),Buffer.byteLength(raw));assert.equal(JSON.stringify(M.parse(raw)),raw);assert.throws(()=>M.parse('界'.repeat(Math.floor(M.MAX_BYTES/3)+1)),/8 MB/);});
 test('valid empty aggregate retains unknown observed share rather than NaN or invented percentages',()=>{const p=paper();p.source.basis='aggregate';p.source.review='provisional';p.questions=[];p.unitCounts={Mechanics:0};const a=M.analyse(M.validate(dataset([p])),{subject:'physics',from:2020,to:2020});assert.equal(a.total,0);assert.equal(a.ranking[0].observedShare,null);assert.equal(a.coverage[0].complete,0);});
-test('bundled seed preserves inherited totals and keeps single-analyst Biology provisional with a held boundary',()=>{const d=M.validate(require('../public/paper-analysis/seed.json'));assert.equal(d.papers.filter(p=>p.subject==='physics').reduce((n,p)=>n+M.observed(p),0),1410);assert.equal(d.papers.filter(p=>p.subject==='chemistry').reduce((n,p)=>n+M.observed(p),0),50);assert.ok(d.papers.filter(p=>p.subject!=='biology').every(p=>p.source.review==='inherited'));const bio=d.papers.find(p=>p.subject==='biology');assert.equal(bio.source.review,'provisional');assert.equal(bio.questions.length,50);assert.equal(bio.questions.find(q=>q.number===42).unit,'Unclassified / boundary review');assert.equal(M.analyse(d,{reviewedOnly:true}).total,0);});
+test('bundled seed preserves the inherited and provisional sources separately',()=>{
+ const d=M.validate(require('../public/paper-analysis/seed.json'));
+ const physics=d.papers.filter(p=>p.subject==='physics');
+ assert.equal(physics.reduce((n,p)=>n+M.observed(p),0),1410);
+ assert.ok(physics.every(p=>p.source.review==='inherited'));
+ const chemistry=d.papers.filter(p=>p.subject==='chemistry').sort((a,b)=>a.examYear-b.examYear);
+ assert.deepEqual(Array.from(chemistry,p=>[p.examYear,M.observed(p),p.source.review]),[[2019,50,'provisional'],[2025,50,'inherited']]);
+ const bio=d.papers.find(p=>p.subject==='biology');
+ assert.equal(bio.source.review,'provisional');assert.equal(bio.questions.length,50);
+ assert.equal(bio.questions.find(q=>q.number===42).unit,'Unclassified / boundary review');
+ for(const subject of Object.keys(M.SUBJECTS))assert.equal(M.analyse(d,{subject,reviewedOnly:true}).total,0);
+});

@@ -64,9 +64,120 @@
   function clozes(r){return r.text.split(/\r?\n/).filter(line=>line.includes('{{')&&line.includes('}}')).map((line,i)=>({id:r.id+':'+i,question:line.replace(/\{\{([^}]+)\}\}/g,'[ … ]'),answer:line.replace(/\{\{([^}]+)\}\}/g,'$1'),source_id:r.id}));}
   function csv(rows){const cell=x=>{let s=x==null?'NOT AUDITED':String(x);if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};return rows.map(r=>r.map(cell).join(',')).join('\r\n');}
   function heatmapCsv(h){return csv([['Unit','Topic',...h.years,'Source version','Status'],...h.rows.map(r=>[r.code,r.name,...r.counts,h.title,h.status])]);}
-  async function openDB(factory=globalThis.indexedDB){if(!factory)fail('Browser saving is unavailable. Export your file before leaving.');return new Promise((resolve,reject)=>{const q=factory.open(DB,1);q.onupgradeneeded=()=>q.result.createObjectStore('library');q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);q.onblocked=()=>reject(new Error('Close other Study Library tabs before opening browser storage.'));});}
-  async function readSaved(factory){const db=await openDB(factory);try{return await new Promise((resolve,reject)=>{const tx=db.transaction('library','readonly');let value=null;const q=tx.objectStore('library').get('owner-import');q.onsuccess=()=>{value=q.result||null;};tx.oncomplete=()=>resolve(value);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Browser read failed.'));});}finally{db.close();}}
-  async function save(p,expectedRevision,factory){validate(p);const db=await openDB(factory);try{return await new Promise((resolve,reject)=>{const tx=db.transaction('library','readwrite'),s=tx.objectStore('library');let reason=null,revision=globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();const q=s.get('owner-import');q.onsuccess=()=>{if((q.result?.revision||null)!==expectedRevision){reason=new Error('A saved copy changed or has not been loaded. Load the saved copy first; keep your new file available to reimport.');tx.abort();return;}s.put({revision,package:p},'owner-import');};tx.oncomplete=()=>resolve(revision);tx.onerror=()=>reject(reason||tx.error);tx.onabort=()=>reject(reason||tx.error||new Error('Browser save failed. Your imported file is still in this tab.'));});}finally{db.close();}}
-  async function forget(factory){const db=await openDB(factory);try{await new Promise((resolve,reject)=>{const tx=db.transaction('library','readwrite');tx.objectStore('library').delete('owner-import');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Removal failed.'));});}finally{db.close();}}
+  const preservedMessage='The saved library uses an unreadable or unsupported format. Its original data has been preserved on this browser.';
+  const protectedVersion=2;
+  function openDB(factory=globalThis.indexedDB,upgradeWrite){
+    if(!factory)fail('Browser saving is unavailable. Export your file before leaving.');
+    return new Promise((resolve,reject)=>{
+      const request=upgradeWrite?factory.open(DB,protectedVersion):factory.open(DB);
+      let blocked=false,empty=false,upgraded=false,reason;
+      request.onblocked=()=>{
+        blocked=true;
+        reject(new Error('Another tab is holding the saved library open. Close that tab and retry. This request will not save later.'));
+      };
+      request.onupgradeneeded=event=>{
+        const tx=request.transaction;
+        if(blocked){tx.abort();return;}
+        if(!upgradeWrite){empty=event.oldVersion===0;tx.abort();return;}
+        try{
+          if(event.oldVersion===0)request.result.createObjectStore('library');
+          else if(event.oldVersion!==1||!request.result.objectStoreNames.contains('library'))fail(preservedMessage);
+          upgraded=true;
+          upgradeWrite(tx,error=>{reason=error;});
+        }catch(error){reason=error;tx.abort();}
+      };
+      request.onerror=()=>{
+        if(empty&&!blocked){resolve(null);return;}
+        reject(reason||(request.error?.name==='VersionError'?new Error(preservedMessage):request.error));
+      };
+      request.onsuccess=()=>{
+        const db=request.result;
+        if(blocked){db.close();return;}
+        if(![1,protectedVersion].includes(db.version)||!db.objectStoreNames.contains('library')){
+          db.close();reject(new Error(preservedMessage));return;
+        }
+        db.onversionchange=()=>db.close();
+        resolve({db,upgraded});
+      };
+    });
+  }
+  async function readSaved(factory){
+    const connection=await openDB(factory);
+    if(!connection)return null;
+    const {db}=connection;
+    try {
+      return await new Promise((resolve,reject)=>{
+        const tx=db.transaction('library','readonly');
+        const request=tx.objectStore('library').openCursor('owner-import');
+        let value=null;
+        request.onsuccess=()=>{
+          if(request.result){
+            value=request.result.value;
+            if(!value)reject(new Error(preservedMessage));
+          }
+        };
+        tx.oncomplete=()=>resolve(value);
+        tx.onerror=()=>reject(tx.error);
+        tx.onabort=()=>reject(tx.error||new Error('Browser read failed.'));
+      });
+    } finally {db.close();}
+  }
+
+  function checkedRevision(entry){
+    if(!entry||typeof entry.revision!=='string'||!entry.revision.trim()||
+       !Object.hasOwn(entry,'package')||Object.keys(entry).length!==2)fail(preservedMessage);
+    try {validate(entry.package);} catch {fail(preservedMessage);}
+    return entry.revision;
+  }
+
+  function guardedWrite(tx,expectedRevision,write,onFailure){
+    const store=tx.objectStore('library');
+    if(tx.db.objectStoreNames.length!==1||store.keyPath!==null||store.autoIncrement||store.indexNames.length){
+      onFailure(new Error(preservedMessage));tx.abort();return;
+    }
+    const migratingKeys=tx.mode==='versionchange'?store.count():null;
+    const request=store.openCursor('owner-import');
+    request.onsuccess=()=>{
+      try{
+        // The version fence applies to every key. Keep an unrecognized legacy layout available to its original readers.
+        if(migratingKeys&&migratingKeys.result!==(request.result?1:0))fail(preservedMessage);
+        const current=request.result?checkedRevision(request.result.value):null;
+        if(current!==expectedRevision)fail('A saved copy changed or has not been loaded. Load the saved copy first; keep your new file available to reimport.');
+        write(store);
+      }catch(error){onFailure(error);tx.abort();}
+    };
+  }
+  async function changeSaved(expectedRevision,factory,write,protect=false){
+    const mutate=(tx,onFailure)=>guardedWrite(tx,expectedRevision,write,onFailure);
+    const connection=await openDB(factory,protect?mutate:undefined);
+    if(!connection){
+      if(expectedRevision!==null)fail('The saved copy changed. Load it again before making changes.');
+      return;
+    }
+    const {db,upgraded}=connection;
+    try {
+      // The first protected write and version change commit in the same transaction.
+      if(upgraded)return;
+      return await new Promise((resolve,reject)=>{
+        const tx=db.transaction('library','readwrite');
+        let reason;
+        mutate(tx,error=>{reason=error;});
+        tx.oncomplete=()=>resolve();
+        tx.onerror=()=>reject(reason||tx.error);
+        tx.onabort=()=>reject(reason||tx.error||new Error('Browser storage change failed.'));
+      });
+    } finally {db.close();}
+  }
+
+  async function save(p,expectedRevision,factory){
+    validate(p);
+    const revision=globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();
+    await changeSaved(expectedRevision,factory,store=>store.put({revision,package:p},'owner-import'),true);
+    return revision;
+  }
+
+  async function forget(expectedRevision,factory){
+    await changeSaved(expectedRevision,factory,store=>store.delete('owner-import'));
+  }
   globalThis.StudyLibrary={DB,parse,validate,safeUrl,content,matches,search,excerpt,compare,references,clozes,csv,heatmapCsv,readSaved,save,forget};
 })();

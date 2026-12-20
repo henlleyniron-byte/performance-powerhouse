@@ -4,8 +4,8 @@ V18 adds `/paper-analysis/` as an independent, buildless MCQ analysis page. The 
 
 ## What the seed establishes
 
-- Physics: 26 inherited annual primary-unit aggregates, 2000–2025, with 1,410 observed MCQs. The denominator is 60 per paper for 2000–2010 and 50 for 2011–2025. These are previously published aggregates, not a newly inspected question ledger. The page does not invent question IDs for them.
-- Chemistry: 50 inherited question references for 2025. Original papers and marking schemes were not re-reviewed for these inherited labels during this change.
+- Physics covers 26 annual sittings from 2000–2025 and 1,410 MCQs. The denominator is 60 in 2000–2010 and 50 in 2011–2025. Physics 2019 now provides all 50 original question numbers using the published Physics Intelligence inventory. That sitting keeps its previous identity, primary-unit counts and inherited review grade. The other 25 sittings provide counts only.
+- Chemistry includes 50 inherited question references for 2025 and 50 English-medium question and printed-page references for the August 2019 New Syllabus sitting. The 2019 editorial index supplies 48 provisional primary units. Q11 on printed page 2 and Q14 on printed page 3 remain held. The source fingerprint identifies the published index. Practice packets exclude both unresolved positions.
 - Biology: 50 provisional, single-analyst classifications for the English 2019 new-syllabus paper, visually inspected against original question pages and mapped using the primary NIE 2017 syllabus. Q42 remains in an explicit boundary-review bucket. This is not an official unit allocation or verified answer key.
 
 Physics/Chemistry 1980 onward and Biology 2019 onward are the requested scope, not a completed archive. Missing years remain unknown. Original private Drive/Notion documents, OCR, student records and answer keys are not bundled. Source hashes, locators, review labels and limitations are included in the inspectable seed.
@@ -19,6 +19,18 @@ Heatmaps count each observed question once under its primary unit; secondary-uni
 Limits are 500 papers, 200 rows per paper, 40,000 total rows, 60 distinct primary-unit labels per subject and 8 MiB of UTF-8 input/canonical JSON. Per-paper counts and year groups are cached for bounded rendering. These limits describe accepted inputs, not guaranteed responsiveness on every device.
 
 ## Import, export and privacy
+
+The unit history groups sittings by subject, medium and the exact supplied syllabus or format label. A named unit's lower count is its observed assignments. With a declared paper size, its upper count adds all held and unmapped positions. A registered unit can have a confirmed zero in a fully assigned paper. A label missing from both the mapping and the paper's register stays unassessable. With unknown paper size, a known observation remains a lower bound. Frequency of appearance counts confirmed presence, confirmed absence and uncertain sittings separately.
+
+Pooled shares divide the sum of the available lower and upper counts by the sum of their actual paper sizes. The number of included sittings is displayed. The change between endpoint years includes every sitting in both endpoint years in that group. Its bounds subtract the opposite endpoint of each range. The view withholds a change when either endpoint is unassessable, the grouping label is explicitly unverified, or there is only one year. These are descriptive ranges conditional on the supplied labels.
+
+Each row with exact question references can prepare practice from that one sitting. The rest of the heatmap stays in its current date range. Packet exports retain the v1 shape, narrow the declared selection to the chosen paper and preserve each reference's original paper ID. The normal all-sittings packet remains available. This view uses no new storage and writes no attempts, marks or revision records.
+
+Selecting a counted heatmap cell opens its available source evidence. In a private view, **Practise exact questions from this cell** narrows the existing packet controls to that year and primary unit. It keeps the selected medium, variant, review status and packet limit. Aggregate-only cells and unresolved units have no practice action.
+
+The v1 import format identifies an exam year and has no field for official versus mock papers. For inventories declaring the 2026 examination year, the site checks its own clock against midnight on 1 July 2027 in Sri Lanka before displaying any supplied labels. An offline, unavailable or ambiguous response keeps the inventory closed. This request contains no paper data or user credentials. Older inventories work offline after the public Observatory files have been installed by the site's service worker.
+
+Share-safe applies to repeated query parameters, history navigation and outgoing workspace links. Leaving a document clears its rendered private inventory while retaining the original file in that page's memory for a private return.
 
 File imports are validated and previewed before explicit replacement. Invalid/unsupported data leaves the opened dataset untouched. Exact-original export uses the original File/Blob, preserving a UTF-8 BOM and original bytes. Current JSON is compact and round-trips through the same validator within its declared budget. CSV cells with formula prefixes are escaped; JSON retains literal text.
 

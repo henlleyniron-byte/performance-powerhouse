@@ -71,13 +71,110 @@ globalThis.PowerhouseEvidence = Object.freeze({
     }
     return links;
   },
+  rebuildRetests(attempts, previous, makeId, change = null) {
+    const historical = this.completedLinks(previous);
+    // A proof can move from one original to another or be explicitly unlinked.
+    // Rebuild both ends of that edit and leave unrelated backup rows untouched.
+    const affected = change && new Set([change.id]);
+    if (change?.sourceAttemptId && ['fresh-transfer', 'delayed-retest'].includes(change.type)) {
+      affected.add(change.sourceAttemptId);
+    }
+    if (change) {
+      for (const row of previous) {
+        if (row.completedByAttemptId === change.id) affected.add(row.sourceAttemptId);
+      }
+    }
+    const sourceFor = a => a.sourceAttemptId || (a.id !== change?.id && historical[a.id]);
+    const existing = new Map();
+    const result = previous.map((row, index) => {
+      if (affected && !affected.has(row.sourceAttemptId)) return row;
+      const key = row.sourceAttemptId + '|' + row.stage;
+      if (!existing.has(key)) existing.set(key, []);
+      existing.get(key).push({ row, index });
+      return null;
+    });
+    const queues = new Map();
+    // Process each proof against its own original and at most two stages. A late
+    // transfer can move the delayed check, so replay in the order work was done.
+    const ordered = attempts
+      .filter(a => !affected || affected.has(a.id) || affected.has(sourceFor(a)))
+      .sort((a, b) => a.date.localeCompare(b.date) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+    for (const attempt of ordered) {
+      if (attempt.type === 'reattempt') continue;
+      if (attempt.type !== 'fresh-transfer' && attempt.type !== 'delayed-retest') {
+        if (affected && !affected.has(attempt.id)) continue;
+        if (attempt.earned === attempt.total && !attempt.error && !Number(attempt.guesses || 0)
+            && (attempt.trustedEarned == null || attempt.trustedEarned === attempt.total)) continue;
+        const stages = [];
+        for (const stage of [1, 2]) {
+          // Some backups contain more than one check for a stage. Keep their
+          // individual IDs and dates so eligibleRetest can choose the earliest.
+          const slots = existing.get(attempt.id + '|' + stage) || [{ row: {}, index: result.length }];
+          const due = this.addDays(attempt.date, stage === 1 ? 3 : 7);
+          for (const { row, index } of slots) {
+            const check = {
+              ...row, id: row.id || makeId(), sourceAttemptId: attempt.id, topicKey: attempt.topicKey,
+              stage, due: slots.length > 1 && row.due > due ? row.due : due, completedAt: null
+            };
+            delete check.completedByAttemptId;
+            result[index] = check;
+            stages.push(check);
+          }
+        }
+        stages.sort((a, b) => a.due.localeCompare(b.due));
+        queues.set(attempt.id, { stages, evidence: [attempt] });
+        continue;
+      }
+
+      // Older records sometimes stored the exact link only on the retest.
+      // Never undo a deliberate unlink in the editor or infer a link by topic.
+      const sourceId = sourceFor(attempt);
+      const queue = queues.get(sourceId);
+      if (!queue) continue;
+      const proof = attempt.sourceAttemptId ? attempt : { ...attempt, sourceAttemptId: sourceId };
+      const match = this.eligibleRetest(proof, queue.stages, queue.evidence);
+      if (!match) continue;
+      match.completedAt = attempt.date;
+      match.completedByAttemptId = attempt.id;
+      if (match.stage === 1 && queue.evidence.length === 1) {
+        queue.evidence.push(proof);
+        const earliest = this.addDays(attempt.date, 4);
+        for (const row of queue.stages) {
+          if (row.stage === 2 && row.due < earliest) row.due = earliest;
+        }
+      }
+    }
+    // Retain legacy dates as history without using them as proof during replay.
+    for (const slots of existing.values()) {
+      for (const { row, index } of slots) {
+        if (row.completedAt && !row.completedByAttemptId && result[index] && !result[index].completedAt) {
+          result[index].completedAt = row.completedAt;
+        }
+      }
+    }
+    // Empty slots belong to originals that were deleted or corrected to full credit.
+    return result.filter(Boolean);
+  },
+  hasProof(row) {
+    return Boolean(row.completedAt && row.completedByAttemptId);
+  },
+  actionableRetests(retests) {
+    const transfers = new Set();
+    for (const row of retests) {
+      if (row.stage === 1 && this.hasProof(row)) transfers.add(row.sourceAttemptId);
+    }
+    // Legacy entries with just a date still need an exact, independent proof.
+    return retests.filter(row => !this.hasProof(row) &&
+      (row.stage === 1 || (row.stage === 2 && transfers.has(row.sourceAttemptId))))
+      .sort((a, b) => a.due.localeCompare(b.due));
+  },
   eligibleRetest(attempt, retests, attempts) {
     const stage = attempt.type === 'fresh-transfer' ? 1 : attempt.type === 'delayed-retest' ? 2 : 0;
-    if (!stage || !attempt.unaided || !attempt.novelQuestion || !(attempt.total > 0) || attempt.earned !== attempt.total || attempt.error || Number(attempt.guesses || 0) > 0 || (attempt.trustedEarned != null && attempt.trustedEarned !== attempt.total)) return null;
+    if (!stage || attempt.unaided !== true || attempt.novelQuestion !== true || !(attempt.total > 0) || attempt.earned !== attempt.total || attempt.error || Number(attempt.guesses ?? 0) !== 0 || (attempt.trustedEarned != null && attempt.trustedEarned !== attempt.total)) return null;
     const reference = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
     const question = reference(attempt.question);
     const source = attempts.find(item => item.id === attempt.sourceAttemptId);
-    if (!source || !(source.date < attempt.date) || reference(source.question) === question) return null;
+    if (!source || source.topicKey !== attempt.topicKey || !question || !(source.date < attempt.date) || reference(source.question) === question) return null;
 
     if (stage === 2) {
       const transfer = retests.find(item => item.sourceAttemptId === source.id && item.stage === 1);

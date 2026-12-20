@@ -1,4 +1,4 @@
-(()=>{
+(globalThis.powerhouseMountPrivate || (mount => mount()))(() => {
  const P=PowerhousePlanning,KEY='alpp_calendar_projection_v1',el=id=>document.getElementById(id),esc=escapeHTML;
  let calendar=null,baseline=null,blocked=false,notice='Import a private Calendar snapshot to display existing reservations. This desk does not create events or log scores.',selected=todayISO(),budget=180;
  try{baseline=localStorage.getItem(KEY);if(baseline)calendar=P.validateCalendar(JSON.parse(baseline));}catch{blocked=true;notice='The stored timetable could not be read. Export the stored original before replacing it.';}
@@ -29,4 +29,4 @@
  render();const previous=window.PowerhouseUpgrade?.onRender;if(window.PowerhouseUpgrade)window.PowerhouseUpgrade.onRender=function(){previous?.apply(this,arguments);render();};
  setInterval(()=>{if(!host.contains(document.activeElement))render();},60000);
  window.addEventListener('storage',e=>{if(e.key===KEY){blocked=true;notice='Another tab changed this timetable. Reload before importing another snapshot.';render();}});
-})();
+});

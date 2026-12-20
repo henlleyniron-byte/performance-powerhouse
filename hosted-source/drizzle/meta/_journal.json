@@ -15,6 +15,13 @@
       "when": 1791386650092,
       "tag": "0001_lush_major_mapleleaf",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795896696205,
+      "tag": "0002_biology_practice_revisions",
+      "breakpoints": true
     }
   ]
 }

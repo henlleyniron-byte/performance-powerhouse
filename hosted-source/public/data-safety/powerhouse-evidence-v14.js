@@ -1,11 +1,29 @@
-(()=>{'use strict';const el=id=>document.getElementById(id),form=el('attempt-form'),KEY='alpp_attempt_draft_v14';
+(globalThis.powerhouseMountPrivate || (mount => mount()))(() => {'use strict';const el=id=>document.getElementById(id),form=el('attempt-form'),KEY='alpp_attempt_draft_v14';
  const validate=value=>{if(value.schema!=='powerhouse-attempt-draft-v1'||!value.fields||typeof value.fields!=='object'||Array.isArray(value.fields))throw Error('Unsupported attempt draft.');for(const v of Object.values(value.fields))if(!['string','boolean'].includes(typeof v))throw Error('Unreadable draft field.');};
  const draft=TrinityStore.open({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value),keys:()=>Object.keys(localStorage),removeItem:key=>localStorage.removeItem(key)},KEY,{validate});let pending=null,timer=null;
  const notice=document.createElement('aside');notice.className='v14-draft-notice';notice.setAttribute('aria-label','Unsubmitted attempt recovery');notice.innerHTML='<p id="v14-draft-status" role="status"></p><button type="button" id="v14-draft-restore">Restore unsubmitted attempt fields</button><button type="button" id="v14-draft-export">Export draft original</button>';el('panel-attempts').prepend(notice);
- const sharedView=()=>{try{return shareSafeMode||document.body.classList.contains('share-safe')||new URL(location.href).searchParams.get('share')==='1';}catch{return true;}};
+ const sharedView=()=>{try{return shareSafeMode||document.body.classList.contains('share-safe')||new URL(location.href).searchParams.getAll('share').includes('1');}catch{return true;}};
  const privateActive=()=>!sharedView()&&form.isConnected&&notice.isConnected;
  const latestDraft=()=>pending||(draft.value?.status==='submitted'?null:draft.value);
- function render(){const shared=sharedView();notice.hidden=shared||(!draft.raw&&!pending)||(!pending&&draft.value?.status==='submitted');if(shared){el('v14-draft-restore').disabled=true;return;}const paused=draft.readOnly;el('v14-draft-status').textContent=draft.problem||'An unsubmitted attempt draft is available. Restoring fields does not add marks or retest credit.';el('v14-draft-restore').disabled=paused||!latestDraft();}
+ function recoveryStatus(){
+  if(!privateActive())return null;
+  if(draft.readOnly)return 'review';
+  return latestDraft()?'restore':null;
+ }
+ let lastStatus=null;
+ function render(){
+  if(!notice.isConnected)return;
+  const status=recoveryStatus();
+  notice.hidden=!status;
+  el('v14-draft-restore').disabled=status!=='restore';
+  el('v14-draft-export').disabled=!pending&&!draft.raw;
+  el('v14-draft-export').textContent=pending?'Export this tab’s pending draft':'Export draft original';
+  el('v14-draft-status').textContent=status?(draft.problem||'An unsubmitted attempt draft is available. Restoring fields does not add marks or retest credit.'):'';
+  if(status!==lastStatus){
+   lastStatus=status;
+   window.dispatchEvent(new Event('powerhouse-attempt-recovery-changed'));
+  }
+ }
  const collect=()=>({schema:'powerhouse-attempt-draft-v1',savedAt:new Date().toISOString(),fields:Object.fromEntries([...form.querySelectorAll('input[id],textarea[id],select[id]')].filter(input=>!['submit','button'].includes(input.type)).map(input=>[input.id,input.type==='checkbox'?input.checked:input.value]))});
  function flush(){clearTimeout(timer);timer=null;if(!pending||!privateActive())return;try{draft.save(pending);pending=null;}catch(error){el('v14-draft-status').textContent=error.message;}render();}
  function rememberFields() {
@@ -16,7 +34,6 @@
   render();
  }
  form.addEventListener('input', rememberFields);
- // Changes to subject, topic or type can also clear a dependent source selection.
  form.addEventListener('change', rememberFields);
  window.addEventListener('pagehide', flush);
  window.addEventListener('beforeunload', flush);
@@ -90,12 +107,21 @@
    if (input.type === 'checkbox') input.checked = fields[input.id] ?? false;
    else input.value = fields[input.id] ?? '';
   }
+  if (typeof refreshDiagnosisHint === 'function') refreshDiagnosisHint();
   if (el('fs-source')) form.dispatchEvent(new Event('powerhouse-draft-restored'));
   status.textContent = 'Latest available draft fields restored without saving. Verify missing selections, date, question and marks before submitting.';
  };
  el('v14-draft-export').onclick=()=>{if(!privateActive())return;const a=document.createElement('a'),raw=pending?JSON.stringify(pending):draft.raw,url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.href=url;a.download='powerhouse-unsubmitted-attempt.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  // A work brief may prepare fields, but it must never reset another unsubmitted attempt.
- window.PowerhouseAttemptDraft=Object.freeze({openLinked(id,type){
+ window.PowerhouseAttemptDraft=Object.freeze({recoveryStatus,openRecovery(){
+  if(!recoveryStatus())return;
+  navigate('attempts');
+  render();
+  const restore=el('v14-draft-restore'),exportButton=el('v14-draft-export');
+  if(!restore.disabled)restore.focus();
+  else if(!exportButton.disabled)exportButton.focus();
+  else el('data-btn')?.focus();
+ },openLinked(id,type){
   if(!privateActive())return {ok:false,message:'Return to the private view to log completed work.'};
   if(PowerhouseCoreStore.readOnly)return {ok:false,message:'Core saving is paused. Preserve the current copies before logging new work.'};
   if(!['reattempt','fresh-transfer','delayed-retest'].includes(type))return {ok:false,message:'Open the verification desk to inspect this stage.'};
@@ -110,11 +136,14 @@
   }
   openAttemptDialog(source.topicKey||'',type);el('attempt-subject').value=source.subject;fillTopicSelect(source.subject,source.topicKey||'');
   if(el('v6-source-id'))el('v6-source-id').value=id;
+  form.dispatchEvent(new Event('powerhouse-draft-restored'));
   el('attempt-question').value='';el('attempt-unaided').checked=false;el('attempt-novel').checked=false;
   el('attempt-dialog').querySelector('h2').textContent='Log completed '+(type==='reattempt'?'closed-book reattempt':type==='fresh-transfer'?'fresh transfer':'delayed check');
   el('attempt-question').focus();return {ok:true,message:'Exact source and check type prepared. Enter only actual completed work; no marks or confirmations were filled.'};
  }});
  document.addEventListener('click',event=>{const button=event.target.closest('[data-v14-chain]');if(!button)return;navigate('repairs');const picker=el('v7-original');if(picker&&[...picker.options].some(option=>option.value===button.dataset.v14Chain)){picker.value=button.dataset.v14Chain;picker.dispatchEvent(new Event('change'));el('v7-verification').scrollIntoView({block:'start'});}else toast('The source attempt is unavailable. Inspect its original backup.');});
  const requested=new URL(location.href).searchParams.get('attempt');if(requested){PowerhouseUpgrade.showEvidence({record:requested,search:'',range:'all',subject:'all',type:'all',error:'all'});}
- el('share-safe-btn').addEventListener('click',render);render();
-})();
+ document.addEventListener('powerhouse-share-state',render);
+ window.addEventListener('storage',event=>{if(event.key===null||event.key===KEY||event.key===draft.checkpointKey||event.key?.startsWith(KEY+'__trinity_claim_v1:'))render();});
+ render();
+});

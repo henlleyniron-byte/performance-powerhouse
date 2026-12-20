@@ -1,0 +1,116 @@
+/* The daily entry point uses the existing ledger, repairs and recovery tools. */
+#panel-command .practice-desk {
+  --desk-text: #f2f7f5;
+  --desk-muted: #c0d1d0;
+  --desk-accent: #a5e5cd;
+  --desk-line: #3c5759;
+  --desk-surface: #193236;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(17rem, 1fr);
+  gap: 1.5rem clamp(1.5rem, 4vw, 4rem);
+  padding: clamp(1.15rem, 3vw, 2.5rem);
+  background: linear-gradient(110deg, #122a30, #102226 76%);
+  border: 1px solid var(--desk-line);
+  border-radius: 18px;
+  color: var(--desk-text);
+}
+#panel-command .practice-desk h2 {
+  color: var(--desk-text);
+  font: 500 clamp(2.25rem, 4.5vw, 4rem)/1.03 Georgia, 'Times New Roman', serif;
+  letter-spacing: -.045em;
+  margin: 0 0 .55rem;
+}
+#panel-command .practice-intro > p {
+  max-width: 39ch;
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--desk-muted);
+}
+.practice-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+#panel-command .practice-actions > * {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: .65rem 1rem; border-radius: 8px;
+  font: 650 .94rem/1.3 system-ui, sans-serif; text-decoration: none;
+}
+#panel-command .practice-actions .primary-btn {
+  color: #102722; background: var(--desk-accent); border: 1px solid var(--desk-accent);
+}
+#panel-command .practice-actions .secondary-btn {
+  color: var(--desk-text); background: var(--desk-surface); border: 1px solid var(--desk-line);
+}
+#panel-command .practice-next {
+  min-height: 44px; padding: .4rem 0; background: transparent; color: var(--desk-accent);
+  text-align: left; border: 0; font: 600 .9rem/1.4 system-ui, sans-serif;
+  text-decoration: underline; text-underline-offset: .22em; cursor: pointer;
+}
+#panel-command .practice-evidence {
+  min-width: 0; border: 0; border-inline-start: 1px solid var(--desk-line);
+  padding: 0 0 0 clamp(1.1rem, 2.8vw, 2.1rem);
+}
+#panel-command .practice-evidence h3 {
+  margin: 0; color: var(--desk-muted); font: 650 .93rem/1.4 system-ui, sans-serif;
+}
+#panel-command #v12-home-state { display: block; color: var(--desk-muted); }
+.practice-recovery { display: none; }
+body.trinity-core-paused:not(.share-safe) #panel-command .practice-evidence { display: none; }
+body.trinity-core-paused:not(.share-safe) #panel-command .practice-recovery {
+  display: block; align-self: center; margin: 0; color: var(--desk-muted); font-size: 1rem;
+}
+#panel-command .practice-total { margin: .3rem 0 .65rem; color: var(--desk-muted); font-size: .94rem; }
+#panel-command .practice-total b { color: var(--desk-text); font: 560 1.75rem/1.1 system-ui, sans-serif; }
+.practice-week {
+  display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: .28rem;
+  list-style: none; margin: 0; padding: 0; font-variant-numeric: tabular-nums;
+}
+.practice-week li {
+  display: grid; gap: .2rem; padding: .35rem .1rem; min-width: 0;
+  text-align: center; background: var(--desk-surface); border-radius: 5px;
+}
+.practice-week time { color: var(--desk-muted); font: 500 .78rem/1.4 system-ui, sans-serif; }
+.practice-week b { color: var(--desk-text); font: 650 1rem/1.3 system-ui, sans-serif; overflow-wrap: anywhere; }
+.practice-week [data-active="true"] { box-shadow: inset 0 -3px var(--desk-accent); }
+#panel-command .practice-tools { grid-column: 1/-1; border-top: 1px solid var(--desk-line); }
+#panel-command .practice-tools summary {
+  min-height: 44px; padding: .75rem 0 .1rem; color: var(--desk-text);
+  font: 600 .94rem/1.4 system-ui, sans-serif; cursor: pointer;
+}
+#panel-command .practice-tools .v12-actions { margin: .4rem 0 0; }
+#panel-command .practice-desk :focus-visible, #welcome-dialog :focus-visible {
+  outline: 3px solid currentColor; outline-offset: 3px;
+}
+#trinity-data-status[data-paused="false"] {
+  padding: .65rem 1rem; margin-bottom: .85rem; display: flex;
+  flex-wrap: wrap; gap: .25rem 1.4rem; align-items: center; justify-content: space-between;
+}
+#trinity-data-status[hidden] { display: none; }
+#trinity-data-status[data-paused="false"] > div > .eyebrow { display: none; }
+#trinity-data-status[data-paused="false"] h2 { margin: 0; font-size: 1rem; }
+#trinity-data-status[data-paused="false"] #trinity-data-message { margin: .15rem 0; font-size: .875rem; line-height: 1.4; }
+#trinity-data-status[data-paused="false"] details { margin: 0; }
+#trinity-data-status[data-paused="false"] details[open] { flex-basis: 100%; }
+#welcome-dialog .welcome-intro { margin: 0 0 1.15rem; color: var(--muted); font-size: 1rem; line-height: 1.55; }
+#welcome-dialog #welcome-title { font: 550 clamp(1.55rem,4vw,2rem)/1.15 Georgia,serif; }
+#welcome-dialog :is(input,button) { min-height: 44px; }
+#welcome-dialog label { font-size: .9rem; }
+html[data-theme="light"] #panel-command .practice-desk {
+  --desk-text: #152c2a; --desk-muted: #365850; --desk-accent: #116049;
+  --desk-surface: #e3f0e9; --desk-line: #9bb8ab; background: #f1f8f4;
+}
+html[data-theme="light"] #panel-command .practice-actions .primary-btn { color: #fff; }
+@media (max-width: 720px) {
+  #panel-command .practice-desk { grid-template-columns: minmax(0,1fr); gap: .65rem; }
+  #panel-command .practice-evidence { border: 0; border-top: 1px solid var(--desk-line); padding: .7rem 0 0; }
+  #panel-command .practice-desk .practice-tools { grid-column: auto; }
+  #panel-command .practice-tools .v12-actions > * { flex: 1 1 9rem; }
+  #trinity-data-status[data-paused="false"] { display: block; padding: .6rem .85rem; }
+  #trinity-data-status[data-paused="false"] details > summary { min-height: 36px; padding-block: .45rem; }
+  body:has(#panel-command) .fs-bar { min-height: 44px; padding-block: 0; }
+}
+@media (max-width: 370px) {
+  .practice-actions { display: grid; }
+  .practice-week { gap: .12rem; }
+}
+@media print {
+  #panel-command .practice-tools, #panel-command .practice-actions, #panel-command .practice-next { display: none; }
+}

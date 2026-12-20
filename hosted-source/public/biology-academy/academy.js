@@ -1,23 +1,70 @@
 (() => {
   'use strict';
   const catalogue = globalThis.PowerhouseBiologyAcademy;
+  const simEngine = globalThis.BioAtlasSimEngine;
+  const labUi = globalThis.BioAtlasLabs;
   const unitFilter = document.getElementById('unit');
   const tracks = document.getElementById('tracks');
   const count = document.getElementById('count');
   const lesson = document.getElementById('lesson');
+  let syncPracticeMode;
+
+  function isSharedView() {
+    try {
+      if (new URL(location.href).searchParams.getAll('share').includes('1') ||
+          document.body?.classList.contains('share-safe')) return true;
+      let frame = window;
+      while (frame.parent && frame.parent !== frame) {
+        frame = frame.parent;
+        if (frame.location.origin !== location.origin ||
+            new URL(frame.location.href).searchParams.getAll('share').includes('1') ||
+            frame.document.body?.classList.contains('share-safe')) return true;
+      }
+      return false;
+    } catch {
+      return true;
+    }
+  }
 
   function syncDestinations() {
-    const shared = new URL(location.href).searchParams.get('share') === '1';
+    const shared = isSharedView();
+    syncPracticeMode?.(shared);
     for (const link of document.querySelectorAll('[data-academy-destination]')) {
       const destination = new URL(link.dataset.academyDestination, location.href);
       if (shared) destination.searchParams.set('share', '1');
+      else destination.searchParams.delete('share');
       link.href = destination.href;
+    }
+    for (const node of document.querySelectorAll('[data-academy-private-handoff]')) {
+      node.hidden = shared;
     }
   }
 
   syncDestinations();
-  for (const name of ['popstate', 'pageshow']) window.addEventListener(name, syncDestinations);
+  for (const name of ['popstate', 'pageshow', 'powerhouse-share-state']) window.addEventListener(name, syncDestinations);
+  for (const method of ['pushState', 'replaceState']) {
+    const original = history[method];
+    if (typeof original !== 'function') continue;
+    history[method] = function (...args) {
+      const result = original.apply(this, args);
+      syncDestinations();
+      return result;
+    };
+  }
   for (const name of ['click', 'auxclick', 'contextmenu']) document.addEventListener(name, syncDestinations, true);
+  if (typeof MutationObserver === 'function' && document.body) {
+    new MutationObserver(syncDestinations).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    let frame = window;
+    try {
+      while (frame.parent && frame.parent !== frame) {
+        frame = frame.parent;
+        if (frame.location.origin !== location.origin) break;
+        frame.addEventListener('popstate', syncDestinations);
+        frame.addEventListener('powerhouse-share-state', syncDestinations);
+        if (frame.document.body) new MutationObserver(syncDestinations).observe(frame.document.body, { attributes: true, attributeFilter: ['class'] });
+      }
+    } catch { /* isSharedView keeps inaccessible frames in shared mode. */ }
+  }
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -39,7 +86,9 @@
 
   const { units, modules } = catalogue;
   const unitNames = new Map(units.map(({ id, title }) => [id, title]));
-  const lessonViews = new Map();
+  const privatePractice = { lessons: new Map(), sprint: null };
+  let showingShared = isSharedView();
+  let practice = showingShared ? { lessons: new Map(), sprint: null } : privatePractice;
   let activeId;
 
   for (const { id, title } of units) {
@@ -109,10 +158,26 @@
     const details = element('details');
     details.append(element('summary', answerLabel), Array.isArray(answer) ? list(answer) : element('p', answer));
     section.append(label, input, details);
-    return section;
+    return { section, input, details };
   }
 
-  function buildLesson(module) {
+  function handleCrossLabHandoff(targetId, handoffState) {
+    const target = modules.find((entry) => entry.id === targetId);
+    if (!target) return;
+    if (handoffState && Object.keys(handoffState).length) {
+      const previous = practice.lessons.get(target.id);
+      if (previous) {
+        const nextLab = labUi?.buildLab(target.id, { onHandoff: handleCrossLabHandoff, initialState: handoffState, isSharedFn: isSharedView });
+        if (nextLab) previous.view.querySelector('.lab-card')?.replaceWith(nextLab);
+      } else {
+        practice.lessons.set(target.id, buildLesson(target, handoffState));
+      }
+    }
+    if (unitFilter.value && !target.units.includes(unitFilter.value)) unitFilter.value = '';
+    openTrack(target, true);
+  }
+
+  function buildLesson(module, handoffState = {}) {
     const view = element('div', undefined, 'lesson-content');
     const heading = element('h2', module.title);
     heading.tabIndex = -1;
@@ -121,12 +186,16 @@
     const concepts = element('details');
     concepts.append(element('summary', 'Review key ideas'), list(module.concepts));
     overview.append(heading, element('p', mapping, 'quiet'), element('p', module.objective), concepts);
+
     const scenario = module.scenario;
-    const model = attemptCard('Predict and check', module.id + '-model', scenario.prompt,
+    const model = attemptCard('1. Predict and check', module.id + '-model', scenario.prompt,
       scenario.options.map(({ label }) => label), (chosen, status, reveal) => {
         status.textContent = scenario.options[chosen].observation;
         reveal.replaceChildren(element('p', scenario.prediction), element('p', scenario.explanation));
       }, 'Check prediction');
+
+    const interactiveLab = labUi ? labUi.buildLab(module.id, { onHandoff: handleCrossLabHandoff, initialState: handoffState, isSharedFn: isSharedView }) : null;
+
     const question = module.mcq;
     const mcq = attemptCard('Closed-book MCQ', module.id + '-mcq', question.prompt,
       question.options, (chosen, status, reveal) => {
@@ -143,17 +212,116 @@
       options[0].focus();
     });
     mcq.append(retry);
-    const structured = writtenCard('Structured response', module.id + '-structured', module.structured.prompt,
+
+    const structuredWrap = writtenCard('Structured response', module.id + '-structured', module.structured.prompt,
       'Compare with the marking points', module.structured.points);
-    const transfer = writtenCard('Fresh transfer', module.id + '-transfer', module.transfer.prompt,
+    const structured = structuredWrap.section;
+
+    // Interactive rubric self-audit: distinguishes unmarked (null) from a deliberate 0/N score.
+    let recordedSelfMark = null;
+    const rubricPanel = element('div', undefined, 'rubric-audit');
+    rubricPanel.setAttribute('data-academy-private-handoff', '1');
+    rubricPanel.append(element('p', 'Strict self-marking (in-tab only — never stored automatically): tick only the marking points your written response clearly earned.', 'quiet'));
+    const rubricChecks = module.structured.points.map((pt, idx) => {
+      const lbl = element('label', undefined, 'rubric-item');
+      const cb = element('input');
+      cb.type = 'checkbox';
+      cb.setAttribute('data-rubric-point', String(idx));
+      lbl.append(cb, element('span', pt));
+      rubricPanel.append(lbl);
+      return cb;
+    });
+    const firstLostLabel = element('label', 'First lost mark / first point where your answer broke (optional)');
+    firstLostLabel.htmlFor = module.id + '-first-lost';
+    const firstLostInput = element('input');
+    firstLostInput.type = 'text';
+    firstLostInput.id = module.id + '-first-lost';
+    firstLostInput.autocomplete = 'off';
+    firstLostInput.placeholder = 'e.g. Omitted antiparallel 5′->3′ direction or missed term';
+    firstLostInput.className = 'lab-text-input';
+    const markActions = element('div', undefined, 'actions');
+    const recordMarkBtn = element('button', 'Record self-mark (tab-only)');
+    recordMarkBtn.type = 'button';
+    recordMarkBtn.setAttribute('data-record-self-mark', '1');
+    const clearMarkBtn = element('button', 'Clear to unmarked');
+    clearMarkBtn.type = 'button';
+    const markStatus = element('p', 'Self-mark: not recorded (blank — distinct from 0).', 'callout');
+    markStatus.setAttribute('role', 'status');
+    markStatus.setAttribute('data-self-mark-status', '1');
+
+    recordMarkBtn.addEventListener('click', () => {
+      const earned = rubricChecks.filter((c) => c.checked).length;
+      const total = rubricChecks.length;
+      recordedSelfMark = { earned, total };
+      markStatus.textContent = `Self-mark recorded in tab: ${earned}/${total}${earned === 0 ? ' (genuine zero recorded)' : ''}.`;
+    });
+    clearMarkBtn.addEventListener('click', () => {
+      recordedSelfMark = null;
+      for (const cb of rubricChecks) cb.checked = false;
+      firstLostInput.value = '';
+      markStatus.textContent = 'Self-mark: not recorded (blank — distinct from 0).';
+    });
+    markActions.append(recordMarkBtn, clearMarkBtn);
+    rubricPanel.append(firstLostLabel, firstLostInput, markActions, markStatus);
+    // One disclosure per answer. Shared sessions keep the read-only list and
+    // never attach private marking controls to the page.
+    if (!isSharedView()) {
+      structuredWrap.details.querySelector('ul').replaceWith(rubricPanel);
+    }
+
+    function invalidateMark() {
+      if (recordedSelfMark === null) return;
+      recordedSelfMark = null;
+      markStatus.textContent = 'Response or checklist changed. Review the points and record the mark again.';
+    }
+    structuredWrap.input.addEventListener('input', invalidateMark);
+    for (const check of rubricChecks) check.addEventListener('change', invalidateMark);
+
+    const transferWrap = writtenCard('Fresh transfer', module.id + '-transfer', module.transfer.prompt,
       'Check the transfer answer', module.transfer.answer);
-    transfer.append(element('p', 'For a delayed retest, note the track name and revisit it in a later study session.', 'quiet'));
-    view.append(overview, model, mcq, structured, transfer);
+    const transfer = transferWrap.section;
+    const handoffWrap = element('div', undefined, 'actions');
+    handoffWrap.setAttribute('data-academy-private-handoff', '1');
+    const copyBriefBtn = element('button', 'Copy private journal handoff brief');
+    copyBriefBtn.type = 'button';
+    const briefStatus = element('span', '', 'quiet');
+    briefStatus.setAttribute('role', 'status');
+    copyBriefBtn.addEventListener('click', async () => {
+      if (isSharedView()) {
+        briefStatus.textContent = 'Hidden in Share-safe view.';
+        return;
+      }
+      const scoreLine = recordedSelfMark === null ? 'NOT MARKED (blank)' : `${recordedSelfMark.earned}/${recordedSelfMark.total}`;
+      const brief = [
+        `Biology Academy Track: ${module.title} (Unit ${module.units.join(', ')})`,
+        `Self-mark: ${scoreLine}`,
+        `First lost mark: ${firstLostInput.value.trim() || 'Not recorded'}`,
+        `Structured prompt: ${module.structured.prompt}`,
+        `Fresh transfer prompt: ${module.transfer.prompt}`,
+        'Next step: Log in /biology-practice (owner-only), complete closed-book rewrite, then schedule a 24–72h delayed retest.',
+      ].join('\n');
+      try {
+        await navigator.clipboard.writeText(brief);
+        briefStatus.textContent = 'Private brief copied — paste into Biology exam work journal.';
+      } catch {
+        briefStatus.textContent = 'Clipboard unavailable; copy your track name and first lost mark manually.';
+      }
+    });
+    handoffWrap.append(copyBriefBtn, briefStatus);
+    const reminder = element('p', 'Try another question closed-book 24–72 hours after the repair.', 'quiet');
+    const journalReminder = element('span', ' Keep the result in your private Biology exam work journal.');
+    journalReminder.setAttribute('data-academy-private-handoff', '1');
+    reminder.append(journalReminder);
+    transfer.append(handoffWrap, reminder);
+
+    if (interactiveLab) view.append(overview, model, interactiveLab, mcq, structured, transfer);
+    else view.append(overview, model, mcq, structured, transfer);
+    syncDestinations();
     return { view, heading };
   }
 
   // Paper copies are generated from the public question bank. They never read
-  // the learner's textareas, selected radio buttons, or another track's work.
+  // the learner's textareas, selected radio buttons, rubric checks, or another track's work.
   const printTools = element('div', undefined, 'paper-tools');
   const printLabel = element('label', 'Paper copy');
   printLabel.htmlFor = 'paper-kind';
@@ -219,6 +387,180 @@
     window.print();
   });
 
+  function renderExamSprint() {
+    if (!simEngine || !Array.isArray(simEngine.EXAM_SPRINT_BANK) || !simEngine.EXAM_SPRINT_BANK.length) return;
+    const sprintWrap = element('section', undefined, 'card sprint-card');
+    sprintWrap.id = 'bioatlas-exam-sprint';
+    const sprintDetails = element('details', undefined, 'sprint-details');
+    const summary = element('summary', 'Rapid 10-Lab A/L Exam Sprint (10 NIE Invariants · Optional 10:00 Timer)');
+    sprintDetails.append(summary);
+
+    const intro = element('p', 'Test all 10 BioAtlas LK laboratory invariants in one closed-book pass. Blank answers remain unmarked (distinct from 0/10); every missed item links straight to its interactive simulator.', 'quiet');
+    const bar = element('div', undefined, 'lab-timeline');
+    let remainingSec = 600;
+    let timerId = null;
+    const timerOut = element('strong', '10:00', 'sprint-timer');
+    timerOut.setAttribute('aria-live', 'off');
+    const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    const startBtn = element('button', '▶ Start 10:00 Timer', 'lab-chip');
+    startBtn.type = 'button';
+    const resetTimerBtn = element('button', 'Reset Timer', 'lab-chip');
+    resetTimerBtn.type = 'button';
+
+    function stopTimer() {
+      if (timerId !== null) { clearInterval(timerId); timerId = null; }
+      startBtn.textContent = '▶ Start 10:00 Timer';
+      startBtn.classList.remove('lab-chip-active');
+    }
+    startBtn.addEventListener('click', () => {
+      if (timerId !== null) { stopTimer(); return; }
+      startBtn.textContent = '⏸ Pause Timer';
+      startBtn.classList.add('lab-chip-active');
+      timerId = setInterval(() => {
+        if (!sprintWrap.isConnected) { stopTimer(); return; }
+        remainingSec = Math.max(0, remainingSec - 1);
+        timerOut.textContent = fmt(remainingSec);
+        if (remainingSec === 0) stopTimer();
+      }, 1000);
+    });
+    resetTimerBtn.addEventListener('click', () => {
+      stopTimer();
+      remainingSec = 600;
+      timerOut.textContent = fmt(remainingSec);
+    });
+    bar.append(startBtn, resetTimerBtn, timerOut);
+
+    const form = element('div', undefined, 'sprint-list');
+    const answers = {};
+    const radioMap = new Map();
+    const explainMap = new Map();
+
+    simEngine.EXAM_SPRINT_BANK.forEach((q, idx) => {
+      const item = element('fieldset', undefined, 'sprint-item');
+      item.append(element('legend', `Q${idx + 1} (${q.unit}): ${q.prompt}`));
+      const inputs = q.options.map((opt, oIdx) => {
+        const lbl = element('label', undefined, 'choice');
+        const inp = element('input');
+        inp.type = 'radio';
+        inp.name = 'bio-sprint-' + q.id;
+        inp.value = String(oIdx);
+        inp.addEventListener('change', () => { answers[q.id] = oIdx; });
+        lbl.append(inp, element('span', opt));
+        item.append(lbl);
+        return inp;
+      });
+      const fb = element('div', undefined, 'callout sprint-feedback');
+      fb.hidden = true;
+      item.append(fb);
+      radioMap.set(q.id, inputs);
+      explainMap.set(q.id, fb);
+      form.append(item);
+    });
+
+    const actions = element('div', undefined, 'actions');
+    const gradeBtn = element('button', 'Grade Exam Sprint', 'lab-chip lab-chip-active');
+    gradeBtn.type = 'button';
+    gradeBtn.setAttribute('data-grade-sprint', '1');
+    const clearBtn = element('button', 'Clear Sprint', 'lab-chip');
+    clearBtn.type = 'button';
+    const summaryBox = element('div', undefined, 'callout');
+    summaryBox.setAttribute('role', 'status');
+    summaryBox.setAttribute('data-sprint-summary', '1');
+    summaryBox.textContent = 'Sprint score: not recorded (blank — distinct from 0/10).';
+
+    gradeBtn.addEventListener('click', () => {
+      stopTimer();
+      const res = simEngine.scoreExamSprint(answers);
+      if (res.correct === null) {
+        summaryBox.textContent = 'Sprint score: not recorded (0 answered — blank is distinct from 0/10).';
+        return;
+      }
+      summaryBox.textContent = `Sprint score: ${res.correct}/${res.total} (${res.pct}% · ${res.answered} answered, ${res.unanswered} blank)${res.correct === 0 ? ' — genuine zero recorded.' : '.'}`;
+      for (const d of res.details) {
+        const fb = explainMap.get(d.id);
+        if (!fb) continue;
+        fb.hidden = false;
+        fb.replaceChildren(
+          element('p', `${d.answered ? (d.isCorrect ? '✓ Correct — ' : '✗ Review — ') : '○ Unanswered — '}${d.explanation}`)
+        );
+        if (!d.isCorrect) {
+          const jump = element('button', 'Investigate in interactive lab →', 'lab-chip');
+          jump.type = 'button';
+          jump.addEventListener('click', () => {
+            handleCrossLabHandoff(d.labId, {});
+            sprintDetails.open = false;
+          });
+          fb.append(jump);
+        }
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      stopTimer();
+      for (const k of Object.keys(answers)) delete answers[k];
+      for (const inputs of radioMap.values()) for (const i of inputs) i.checked = false;
+      for (const fb of explainMap.values()) { fb.hidden = true; fb.replaceChildren(); }
+      summaryBox.textContent = 'Sprint score: not recorded (blank — distinct from 0/10).';
+    });
+
+    actions.append(gradeBtn, clearBtn);
+    sprintDetails.append(intro, bar, form, actions, summaryBox);
+    sprintWrap.append(sprintDetails);
+    return sprintWrap;
+  }
+
+  function renderReferenceExtras() {
+    if (!simEngine) return;
+    const refSection = document.querySelector('.reference');
+    if (!refSection) return;
+
+    const graphDetails = element('details', undefined, 'lab-assumptions');
+    graphDetails.append(element('summary', 'Cross-Lab Concept Graph (7 connected mechanisms)'));
+    const jGrid = element('div', undefined, 'concept-journeys');
+    for (const j of simEngine.CROSS_LAB_JOURNEYS) {
+      const item = element('div', undefined, 'journey-card');
+      item.append(element('strong', j.title), element('p', j.summary));
+      const btns = element('div', undefined, 'actions');
+      const startBtn = element('button', 'Open starting lab', 'lab-chip');
+      startBtn.type = 'button';
+      startBtn.addEventListener('click', () => handleCrossLabHandoff(j.from, {}));
+      const endBtn = element('button', 'Jump to connected lab →', 'lab-chip');
+      endBtn.type = 'button';
+      endBtn.addEventListener('click', () => handleCrossLabHandoff(j.to, {}));
+      btns.append(startBtn, endBtn);
+      item.append(btns);
+      jGrid.append(item);
+    }
+    graphDetails.append(jGrid);
+
+    const covDetails = element('details', undefined, 'lab-assumptions');
+    const totalPeriods = simEngine.CURRICULUM_MATRIX.reduce((s, r) => s + r.periods, 0);
+    covDetails.append(element('summary', `NIE 2017 syllabus map (${totalPeriods} allocated teaching periods)`));
+    covDetails.append(element('p', 'The period counts are the NIE teaching allocations. The labs offer selected practice from each unit.', 'quiet'));
+    const tbl = element('table', undefined, 'lab-table');
+    const th = element('thead'); const thr = element('tr');
+    for (const h of ['Unit', 'NIE 2017 Title', 'Periods', 'Status', 'Interactive Coverage']) thr.append(element('th', h));
+    th.append(thr);
+    const tb = element('tbody');
+    for (const row of simEngine.CURRICULUM_MATRIX) {
+      const tr = element('tr');
+      tr.append(elCell(row.unit), elCell(row.title), elCell(String(row.periods)), elCell(row.status), elCell(row.coverageNote));
+      tb.append(tr);
+    }
+    tbl.append(th, tb);
+    covDetails.append(tbl, element('h3', 'Unit 05 topics sampled in the labs'));
+    const annexList = element('ul');
+    for (const item of simEngine.UNIT05_ANNEX) {
+      annexList.append(element('li', `[${item.status}] ${item.competency}: ${item.summary}`));
+    }
+    covDetails.append(annexList);
+    refSection.append(graphDetails, covDetails);
+  }
+
+  function elCell(text) {
+    return element('td', text);
+  }
+
   function renderTracks() {
     const visible = modules.filter((track) => !unitFilter.value || track.units.includes(unitFilter.value));
     count.textContent = visible.length + (visible.length === 1 ? ' track' : ' tracks');
@@ -237,11 +579,12 @@
   }
 
   function renderLesson(module, focus) {
-    if (!lessonViews.has(module.id)) lessonViews.set(module.id, buildLesson(module));
-    const { view, heading } = lessonViews.get(module.id);
+    if (!practice.lessons.has(module.id)) practice.lessons.set(module.id, buildLesson(module));
+    const { view, heading } = practice.lessons.get(module.id);
     activeId = module.id;
     if (lesson.firstElementChild !== view) lesson.replaceChildren(view);
     renderTracks();
+    syncDestinations();
     if (focus) heading.focus();
   }
 
@@ -272,5 +615,20 @@
     }
   });
   window.addEventListener('hashchange', selectFromHash);
+  function mountSprint() {
+    if (!practice.sprint) practice.sprint = renderExamSprint();
+    if (practice.sprint) printTools.before(practice.sprint);
+  }
+  syncPracticeMode = (shared) => {
+    if (shared === showingShared) return;
+    showingShared = shared;
+    practice.sprint?.remove();
+    practice = shared ? { lessons: new Map(), sprint: null } : privatePractice;
+    mountSprint();
+    const track = modules.find(entry => entry.id === activeId);
+    if (track) renderLesson(track, false);
+  };
+  mountSprint();
+  renderReferenceExtras();
   selectFromHash();
 })();

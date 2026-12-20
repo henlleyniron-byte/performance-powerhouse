@@ -19,5 +19,12 @@
     if(a.earned<a.total&&!a.error)return 'Choose the dominant error family for the lost marks.';
     return '';
   }
-  root.PowerhouseModel=Object.freeze({day,shift,summary,validateAttempt});
+  function parseMarks(earnedRaw,totalRaw) {
+    const earnedText=String(earnedRaw??'').trim(), totalText=String(totalRaw??'').trim();
+    if(!earnedText||!totalText)return {earned:null,total:null,error:'Marking is unavailable. Enter marks only after strict marking; no zero was recorded.'};
+    const earned=Number(earnedText), total=Number(totalText);
+    if(!Number.isFinite(earned)||!Number.isFinite(total)||total<=0||earned<0)return {earned:null,total:null,error:'Enter valid earned and available marks.'};
+    return {earned,total,error:''};
+  }
+  root.PowerhouseModel=Object.freeze({day,shift,summary,validateAttempt,parseMarks});
 })(globalThis);

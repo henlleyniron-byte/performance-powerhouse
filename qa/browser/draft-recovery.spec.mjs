@@ -70,10 +70,11 @@ test('opening a shared view hides draft actions and retains the private draft', 
   await expect.poll(async () => (await savedDraft(page))?.fields['attempt-question']).toBe('Fictional private draft');
   await page.goto('/index.html?share=1');
   await expect(page.locator('body')).toHaveClass(/share-safe/);
-  await page.locator('#app-tabs [data-panel="attempts"]').click();
+  await expect(page.locator('#app-tabs, #identity-line, #attempt-dialog')).toHaveCount(0);
   await expect(page.locator('#v14-draft-export')).toBeHidden();
   await expect(page.locator('#v14-draft-restore')).toBeHidden();
-  await expect(page.locator('#identity-line')).not.toContainText('Example Learner');
+  await expect(page.locator('body')).not.toContainText('Example Learner');
+  expect(await savedDraft(page)).toBeNull();
   await page.goto('/index.html');
   await page.locator('#app-tabs [data-panel="attempts"]').click();
   await page.getByRole('button', { name: 'Restore unsubmitted attempt fields' }).click();
@@ -97,7 +98,6 @@ test('private draft actions captured before sharing refuse both shared entry pat
       await share.click();
       await expect(page.locator('body')).toHaveClass(/share-safe/);
     } else {
-      await share.click();
       await expect(page.locator('body')).not.toHaveClass(/share-safe/);
       // The URL can change before a page handler updates the visibility flag.
       await page.evaluate(() => history.replaceState(null, '', '?share=1'));
@@ -110,12 +110,16 @@ test('private draft actions captured before sharing refuse both shared entry pat
       try {
         saved.restore();
         saved.exportOriginal();
-        return { editorOpen: document.getElementById('attempt-dialog').open, blobs, changed: localStorage.getItem(key) !== before };
+        return { editorOpen: Boolean(document.getElementById('attempt-dialog')?.open), blobs, changed: localStorage.getItem(key) !== before };
       } finally {
         URL.createObjectURL = create;
       }
     }, draftKey);
     expect(effects).toEqual({ editorOpen: false, blobs: 0, changed: false });
+    expect(await savedDraft(page)).toBeNull();
+    await expect(page.locator('#attempt-dialog')).toHaveCount(0);
+    await page.locator('#share-safe-return').click();
+    await expect(page.locator('body')).not.toHaveClass(/share-safe/);
     expect((await savedDraft(page)).fields).toEqual(original.fields);
   }
   await actions.dispose();

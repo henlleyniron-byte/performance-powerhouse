@@ -45,3 +45,73 @@ test('unsupported phases, malformed packet boundaries and mismatched exact selec
 test('new worksheets preserve original dataset, v1 packet JSON and legacy Markdown bytes',()=>{
  const d=data(),raw=JSON.stringify(d),p=M.practicePacket(M.parse(raw),filters,settings),json=JSON.stringify(p),md=M.packetMarkdown(p);freeze(p);for(const phase of ['attempt','review']){M.packetWorksheetHTML(p,phase);M.packetWorksheetMarkdown(p,phase);}assert.equal(JSON.stringify(d),raw);assert.equal(JSON.stringify(p),json);assert.equal(M.packetMarkdown(p),md);assert.equal(p.schema,'al-paper-practice-packet-v1');assert(!Object.hasOwn(p,'worksheet'));assert(!Object.hasOwn(p,'answers'));assert(!Object.hasOwn(p,'marks'));
 });
+
+function practiceRounds(){
+ const exam=paper('paper-a',1999,4);
+ exam.questions[1].locator='Page 4 <reprint> & notes\n# source detail';
+ const source=data([exam]),filter={...filters,from:1999,to:1999},controls={...settings,unit:exam.unitRegister[0]};
+ const round=numbers=>M.practicePacket(source,filter,controls,exam.id,numbers);
+ return [round([3,1]),round([4,2])];
+}
+
+test('two-round plans retain exact disjoint printed references and blank exam-work fields in both formats',()=>{
+ const [initial,reserve]=practiceRounds();freeze(initial);freeze(reserve);
+ const html=M.practicePlanHTML(initial,reserve),md=M.practicePlanMarkdown(initial,reserve);
+ for(const output of [html,md]){
+  assert.deepEqual(Array.from(output.matchAll(/Original Q(\d+)/g),match=>Number(match[1])),[1,3,2,4]);
+  const headings=['Initial attempt','Mark and repair','Reserve attempt','Delayed retest'].map(s=>output.indexOf(s));
+  assert.ok(headings[0]>=0&&headings.every((n,i)=>!i||n>headings[i-1]));
+  for(const phrase of ['paper-a','Actual earned / available marks','first lost mark','Closed-book rewrite','24–72 hours','provisional / provisional'])assert.ok(output.includes(phrase));
+  for(const cue of ['SECRET_UNIT_CUE','SECRET_TOPIC_CUE','SECRET_ANSWER_LIKE_RATIONALE'])assert.ok(!output.includes(cue));
+ }
+ assert.ok(html.includes('Page 4 &lt;reprint&gt; &amp; notes&#10;# source detail'));
+ assert.ok(md.includes('    Page 4 <reprint> & notes\n    # source detail'));
+ assert.doesNotMatch(html,/<(?:script|iframe|input|form|img|link)\b/i);
+});
+
+test('two-round exports reject empty, overlapping, differently scoped or nonhistorical packets',()=>{
+ const [initial,reserve]=practiceRounds();
+ for(const render of [M.practicePlanHTML,M.practicePlanMarkdown,M.markingSheetHTML,M.markingSheetMarkdown]){
+  for(const edit of [
+   p=>{p.questions=[];},
+   p=>{p.questions[0].number=initial.questions[0].number;},
+   p=>{p.datasetTitle+=' (other revision)';},
+   p=>{for(const q of p.questions)q.source.locator+=' (different source)';},
+   p=>{for(const q of p.questions)q.paperId='resit';},
+   p=>{p.selection.unit=null;},
+   p=>{p.selection.review='provisional';}
+  ]){
+   const different=clone(reserve);edit(different);assert.throws(()=>render(initial,different));
+  }
+  assert.throws(()=>render(packet(),packet()),/historical/);
+ }
+});
+
+test('marking companion keeps both exact sets and provides only blank mark, guess, repair and retest fields',()=>{
+ const [initial,reserve]=practiceRounds();freeze(initial);freeze(reserve);
+ const html=M.markingSheetHTML(initial,reserve),md=M.markingSheetMarkdown(initial,reserve);
+ for(const output of [html,md]){
+  const sections=['Initial marking','Closed-book repair','Reserve marking and transfer','Delayed retest'];
+  const starts=sections.map(section=>output.indexOf(section));
+  assert.ok(starts[0]>=0&&starts.every((start,i)=>i===0||start>starts[i-1]));
+  const [first,repair,later,retest]=starts.map((start,i)=>output.slice(start,starts[i+1]));
+  for(const [round,numbers] of [[first,[1,3]],[later,[2,4]]]){
+   assert.deepEqual(Array.from(round.matchAll(/Original Q(\d+)/g),match=>Number(match[1])),numbers);
+   for(const label of ['Earned / available marks','Unsupported guess','First lost mark or missing marking point']){
+    assert.equal(round.split(label).length-1,numbers.length);
+   }
+  }
+  assert.match(repair,/Closed-book rewrite or reattempt result/);
+  assert.match(repair,/Observed error family/);
+  assert.match(later,/Actual unaided transfer result/);
+  assert.match(retest,/24–72 hours/);
+  assert.match(retest,/Planned date \/ time/);
+  assert.match(retest,/Actual date \/ time/);
+  for(const cue of ['SECRET_UNIT_CUE','SECRET_TOPIC_CUE','SECRET_ANSWER_LIKE_RATIONALE'])assert.ok(!output.includes(cue));
+ }
+ assert.equal(html.match(/<dt>Earned \/ available marks<\/dt><dd>________ \/ ________<\/dd>/g).length,4);
+ assert.equal(md.match(/\*\*Earned \/ available marks\*\*\n\n    ________ \/ ________/g).length,4);
+ assert.ok(html.includes('Page 4 &lt;reprint&gt; &amp; notes&#10;# source detail'));
+ assert.ok(md.includes('    Page 4 <reprint> & notes\n    # source detail'));
+ assert.doesNotMatch(html,/<(?:script|iframe|input|form|img|link)\b/i);
+});

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Recover your saved Study Library</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./recovery.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Recover your saved Study Library</h1>
+    <p>Use this page in the same browser profile on the original site. Choose Export to download the saved library as private JSON. You can import that file into a compatible Study Library after a site rollback.</p>
+    <p>The file may contain private study material. Save it in a private folder on your own device.</p>
+    <button type="button" disabled id="recover">Export saved private JSON</button>
+    <p role="status" id="message">No saved data has been read.</p>
+    <a id="back" href="./">Return to Study Library</a>
+  </main>
+</body>
+</html>

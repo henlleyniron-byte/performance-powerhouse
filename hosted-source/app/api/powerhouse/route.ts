@@ -1,10 +1,8 @@
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "../../chatgpt-auth";
+import { privateJson as response, readBoundedJson, validateJsonWrite } from "../request-security";
 
 const MAX_BYTES = 2_000_000;
-const response = (body: unknown, status = 200) => Response.json(body, {
-  status, headers: { "Cache-Control": "no-store, private", "Vary": "Cookie" },
-});
 async function identity() {
   const user = await getChatGPTUser();
   if (!user) return null;
@@ -27,13 +25,12 @@ export async function GET() {
 export async function POST(request: Request) {
   const userId = await identity();
   if (!userId) return response({ error: "Sign in with ChatGPT to save your evidence." }, 401);
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) return response({error: "Invalid request origin."}, 403);
-  let raw: string;
-  try { raw = await request.text(); } catch { return response({error: "Could not read the save."}, 400); }
-  if (new TextEncoder().encode(raw).byteLength > MAX_BYTES) return response({error: "This backup is too large for cloud saving. Export it and archive older records."}, 413);
-  let input: { snapshot?: Record<string, unknown>; revision?: number };
-  try { input = JSON.parse(raw); } catch { return response({error: "Invalid backup JSON."}, 400); }
+  const requestError = validateJsonWrite(request);
+  if (requestError) return response({error: requestError === 403 ? "Invalid request origin." : "Expected a JSON request."}, requestError);
+  const body = await readBoundedJson(request, MAX_BYTES);
+  if (body.status === 413) return response({error: "This backup is too large for cloud saving. Export it and archive older records."}, 413);
+  if (body.status !== 200) return response({error: "Invalid backup JSON."}, 400);
+  const input = body.value as { snapshot?: Record<string, unknown>; revision?: number } | null;
   const snapshot = input?.snapshot;
   if (!snapshot || Array.isArray(snapshot) || !Array.isArray(snapshot.attempts) || !Array.isArray(snapshot.retests) || !Array.isArray(snapshot.dailyEntries) || !snapshot.profile || typeof snapshot.profile !== "object" || !Number.isSafeInteger(input.revision) || Number(input.revision) < 0) return response({error: "Invalid evidence backup."}, 400);
   try {

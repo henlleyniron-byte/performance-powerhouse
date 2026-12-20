@@ -1,5 +1,5 @@
 /* V6 working surface. The original storage keys and modules remain compatible. */
-(() => {
+(globalThis.powerhouseMountPrivate || (mount => mount()))(() => {
   const M=PowerhouseModel, el=id=>document.getElementById(id), esc=escapeHTML;
   let filters={search:'',subject:'all',type:'all',error:'all',range:'all',record:'',stage:'all',sort:'newest'},page=0,cloud={authenticated:false,enabled:false,revision:0,accountKey:null,busy:false,pending:false,remote:null},saveDelay,suppress=false;
   const CLOUD_PREF='alpp_cloud_connection_v1';
@@ -39,12 +39,44 @@
     window.addEventListener('online',()=>{if(cloud.enabled)saveCloud()});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){render();if(cloud.enabled&&cloud.pending)saveCloud()}});
     window.addEventListener('storage',e=>{if(e.key===APP_KEY){cloud.enabled=false;status('Another tab changed your evidence','Review both copies before continuing.','error');el('v6-connect').hidden=false;el('v6-sync-now').hidden=true;toast('Another tab changed the browser copy. Refresh before editing more.')}});
-    el('share-safe-btn').addEventListener('click',()=>{if(shareSafeMode){el('v6-copy-dialog').close();el('v6-cloud-dialog').close()}render()});
+    document.addEventListener('powerhouse-share-state',()=>{if(!shareSafeMode)render();});
     document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!document.querySelector('dialog[open]')){e.preventDefault();openAttemptDialog()}});
   }
-  function recoverySnapshots(){try{return JSON.parse(localStorage.getItem(RECOVERY_KEY)||'[]')}catch{return []}}
+  function recoverySnapshots(){
+    try {
+      const rows = JSON.parse(recoveryBytes() ?? '[]');
+      return Array.isArray(rows) && rows.every(row => row?.state && typeof row.state === 'object' && !Array.isArray(row.state)) ? rows : [];
+    } catch { return []; }
+  }
   function renderRecovery(){const rows=recoverySnapshots();el('v6-recovery-select').innerHTML=rows.length?rows.map((r,i)=>`<option value="${i}">${esc(new Date(r.at).toLocaleString('en-GB',{timeZone:'Asia/Colombo'}))} · ${esc(r.label)} · ${r.state?.attempts?.length||0} attempts</option>`).join(''):'<option>No recovery snapshots yet</option>';el('v6-restore-recovery').disabled=!rows.length;}
-  function restoreRecovery(){const r=recoverySnapshots()[Number(el('v6-recovery-select').value)];if(!r||!confirm(`Restore the snapshot with ${r.state?.attempts?.length||0} attempts? The current copy will be kept as another recovery snapshot.`))return;try{adopt(r.state);cloud.pending=true;onSave();el('data-dialog').close();toast('Recovery snapshot restored.')}catch{toast('Could not restore this snapshot. Export your current copy before retrying.')}}
+  async function restoreRecovery() {
+    const dialog = el('data-dialog');
+    if (!backupImportPrivate() || !dialog?.open) return;
+    retireBackupImport();
+    const revision = backupImportRevision;
+    let replaced = false;
+    try {
+      const selection = el('v6-recovery-select').value;
+      const raw = recoveryBytes();
+      const row = recoverySnapshots()[Number(selection)];
+      const before = backupImportSignature();
+      if (!row || !confirm('Restore the snapshot with ' + (row.state?.attempts?.length || 0) + ' attempts? A recovery copy of your current ledger will be saved first.')) return;
+      await new Promise(resolve => setTimeout(resolve, 0));
+      if (!dialog.open || !backupImportPrivate()) return;
+      if (revision !== backupImportRevision || raw !== recoveryBytes() || selection !== el('v6-recovery-select').value || before !== backupImportSignature()) {
+        reportBackupStatus('Restore cancelled because the selection or saved records changed. Review the latest copies first.');
+        return;
+      }
+      adopt(row.state, 'pre-snapshot-restore', () => { replaced = true; });
+      cloud.pending = true;
+      onSave();
+      dialog.close();
+      toast('Recovery snapshot restored.');
+    } catch {
+      if (!backupImportPrivate() || !dialog.open) return;
+      reportBackupStatus(replaced ? 'The ledger was restored. Verify the separate study cycle and sync status before continuing.' : 'Could not restore this snapshot. Export your current copy before retrying.');
+    }
+  }
   function reviewState(attempt){let chains={};try{chains=JSON.parse(localStorage.getItem('alpp_verification_chains_v7')||'{}')}catch{}return PowerhouseRecordReview.status(attempt,state.attempts,state.retests,chains,todayISO(),globalThis.PowerhouseVerification?.assess);}
   function filtered(){const search=filters.search.trim().toLowerCase(),floor=filters.range==='all'?'0000-00-00':M.shift(todayISO(),1-Number(filters.range));const rows=state.attempts.filter(a=>(!filters.record||a.id===filters.record)&&(filters.subject==='all'||a.subject===filters.subject)&&(filters.type==='all'||a.type===filters.type)&&(filters.error==='all'||(filters.error==='clean'?!a.error:a.error===filters.error))&&a.date>=floor&&a.date<=todayISO()&&(filters.stage==='all'||reviewState(a).kind===filters.stage)&&(!search||(a.question+' '+(getTopic(a.topicKey)?.name||'')+' '+(a.note||'')).toLowerCase().includes(search)));const newest=(a,b)=>String(b.date+b.createdAt).localeCompare(String(a.date+a.createdAt));return rows.sort(filters.sort==='oldest'?(a,b)=>-newest(a,b):filters.sort==='loss'?(a,b)=>(b.total-b.earned)-(a.total-a.earned)||newest(a,b):filters.sort==='subject'?(a,b)=>a.subject.localeCompare(b.subject)||newest(a,b):newest);}
 
@@ -56,12 +88,16 @@
     el('v6-csv').disabled=shareSafeMode||!rows.length;
   }
   function editAttempt(a){
-    openAttemptDialog(a.topicKey,a.type);el('v6-edit-id').value=a.id;el('v6-source-id').value=a.sourceAttemptId||'';el('attempt-dialog').querySelector('h2').textContent='Correct a recorded attempt';
+    if (shareSafeMode) return;
+    openAttemptDialog(a.topicKey, a.type);
+    el('v6-edit-id').value = a.id;
+    el('v6-source-id').value = a.sourceAttemptId || PowerhouseEvidence.completedLinks(state.retests)[a.id] || '';
+    el('attempt-dialog').querySelector('h2').textContent = 'Correct a recorded attempt';
     const fields={'attempt-date':a.date,'attempt-question':a.question,'marks-earned':a.earned,'marks-total':a.total,'trusted-earned':a.trustedEarned??'','attempt-minutes':a.minutes,'attempt-items':a.items||1,'attempt-confidence':a.confidence,'attempt-guesses':a.guesses||0,'attempt-error':a.error||'','attempt-note':a.note||''};Object.entries(fields).forEach(([id,v])=>el(id).value=v);el('attempt-unaided').checked=!!a.unaided;el('attempt-novel').checked=!!a.novelQuestion;
   }
   function reviewText(){
     const end=todayISO(),start=M.shift(end,-6),s=M.summary(state.attempts,start,end),previous=M.summary(state.attempts,M.shift(start,-7),M.shift(start,-1));
-    const lines=[`A/L EVIDENCE REVIEW | ${start} to ${end}`,`Marked attempts: ${s.rows.length} | Evidence days: ${s.days}/7`,`Raw: ${s.earned}/${s.total} (${percent(s.accuracy)})`,`Trusted: ${percent(s.trusted)} (${s.audited} audited attempts)`,`Previous 7 days: ${previous.rows.length} attempts; ${percent(previous.accuracy)} raw`,`Attempt time recorded: ${s.minutes} minutes (not total study time)`,...SUBJECTS.map(subject=>{const t=M.summary(s.rows.filter(a=>a.subject===subject),start,end);return `${titleCase(subject)}: ${t.rows.length} attempts; ${t.earned}/${t.total}; ${percent(t.accuracy)} raw`}),`Clean unaided full-credit attempts: ${s.clean}`,`Overdue/due retests: ${pendingRetests().filter(r=>r.due<=end).length}`];
+    const lines=[`A/L EVIDENCE REVIEW | ${start} to ${end}`,`Marked attempts: ${s.rows.length} | Evidence days: ${s.days}/7`,`Raw: ${s.earned}/${s.total} (${percent(s.accuracy)})`,`Trusted: ${percent(s.trusted)} (${s.audited} audited attempts)`,`Previous 7 days: ${previous.rows.length} attempts; ${percent(previous.accuracy)} raw`,`Attempt time recorded: ${s.minutes} minutes (not total study time)`,...SUBJECTS.map(subject=>{const t=M.summary(s.rows.filter(a=>a.subject===subject),start,end);return `${titleCase(subject)}: ${t.rows.length} attempts; ${t.earned}/${t.total}; ${percent(t.accuracy)} raw`}),`Clean unaided full-credit attempts: ${s.clean}`,`Overdue/due retests: ${actionableRetests().filter(r=>r.due<=end).length}`];
     const top=Object.entries(s.errors).sort((a,b)=>b[1]-a[1])[0];if(top)lines.push(`Main recorded mark loss: ${top[0]} — ${ERROR_NAMES[top[0]]}: ${top[1]} marks`);
     const due=actionableRetests().find(r=>r.due<=end),priority=priorityTopics(1)[0];lines.push(`Next action: ${due?`${due.stage===1?'fresh transfer':'delayed retest'} — ${getTopic(due.topicKey)?.name||'queued topic'}`:priority?`repair — ${priority.name}`:'one timed closed-book question set, followed by strict marking'}`,'Question difficulty and type vary. These figures describe logged work, not exam readiness.');return lines.join('\n');
   }
@@ -86,10 +122,27 @@
   async function fetchCloud(){const {response:r,data}=await cloudRequest({cache:'no-store'});if(r.status===401){cloud.authenticated=false;cloud.enabled=false;el('v6-signin').hidden=false;el('v6-connect').hidden=true;el('v6-sync-now').hidden=true;status('Browser copy only','Sign in to save the evidence ledger across devices.');return null}if(!r.ok)throw new Error(data.error||'Cloud saving unavailable.');cloud.authenticated=true;cloud.accountKey=data.accountKey;el('v6-signin').hidden=true;return data}
   function compare(remote){cloud.enabled=false;cloud.remote=remote;el('v6-local-count').textContent=countCopy(snapshot());el('v6-cloud-count').textContent=remote.snapshot?countCopy(remote.snapshot):'No cloud copy yet.';el('v6-cloud-date').textContent=remote.updatedAt?`Last saved ${new Date(remote.updatedAt).toLocaleString('en-GB',{timeZone:'Asia/Colombo'})} (Sri Lanka)`:'Your browser evidence can become the first saved copy.';el('v6-use-cloud').disabled=!remote.snapshot;el('v6-cloud-dialog').showModal();status('Choose a copy to continue','Your evidence has not been overwritten.','error');el('v6-connect').hidden=false;el('v6-sync-now').hidden=true}
   async function connect(){if(cloud.busy||shareSafeMode)return;cloud.busy=true;try{const remote=await fetchCloud();if(remote)compare(remote)}catch(e){status('Cloud saving unavailable',e.message,'error')}finally{cloud.busy=false}}
-  function adopt(data){PowerhouseEvidence.validateBackup(data,allTopics().map(t=>t.key),SUBJECTS,Object.keys(ATTEMPT_TYPE_NAMES),Object.keys(ERROR_NAMES),todayISO(),SYLLABUS_PLAN.map(r=>r.id));suppress=true;try { snapshotState('pre-cloud-restore');PowerhouseCoreStore.save(data);state=loadState();if(data.evidenceCycle){evidenceCycle=PowerhouseEvidence.normalizeCycle(data.evidenceCycle,SUBJECTS,CYCLE_STEPS.length);saveCycle()}refreshAll();renderCycle();if(state.profileSetupComplete)el('welcome-dialog').close(); } finally { suppress=false; }}
+  function adopt(data, label = 'pre-cloud-restore', committed = () => {}){
+    if (!backupImportPrivate()) throw new Error('Use the private view to restore a backup.');
+    TrinityStore.core({ retests: [], ...data });
+    PowerhouseEvidence.validateBackup(data,allTopics().map(t=>t.key),SUBJECTS,Object.keys(ATTEMPT_TYPE_NAMES),Object.keys(ERROR_NAMES),todayISO(),SYLLABUS_PLAN.map(r=>r.id));
+    const nextCycle=data.evidenceCycle==null?null:prepareCycle(data.evidenceCycle);
+    suppress=true;
+    try {
+      preserveCurrentLedger(label);
+      PowerhouseCoreStore.save(data);
+      committed();
+      state=loadState();
+      const cycleSaved=!nextCycle||saveCycle(nextCycle);
+      refreshAll();
+      renderCycle();
+      if(!cycleSaved)throw new Error('Core evidence was restored, but the study cycle could not be saved. The cloud copy is intact.');
+      if(state.profileSetupComplete)el('welcome-dialog').close();
+    } finally { suppress=false; }
+  }
   function remember(){writePref({accountKey:cloud.accountKey,revision:cloud.revision,savedFingerprint:fingerprint(snapshot())});}
   function connected(){el('v6-connect').hidden=true;el('v6-sync-now').hidden=false;status('Evidence saved to your account','Cloud copy is private to your signed-in account.','saved')}
-  function useCloud(){if(!cloud.remote?.snapshot)return;try{adopt(cloud.remote.snapshot);cloud.revision=cloud.remote.revision;cloud.enabled=true;cloud.pending=false;remember();el('v6-cloud-dialog').close();connected();toast('Cloud evidence restored. Previous browser copy is in recovery snapshots.')}catch{status('Restore failed','Your cloud copy is intact. Export a backup and retry.','error')}}
+  function useCloud(){if(!cloud.remote?.snapshot)return;try{adopt(cloud.remote.snapshot);cloud.revision=cloud.remote.revision;cloud.enabled=true;cloud.pending=false;remember();el('v6-cloud-dialog').close();connected();toast('Cloud evidence restored. Previous browser copy is in recovery snapshots.')}catch(error){status('Restore needs review',error.message+' Export a private backup before retrying.','error')}}
   async function saveCloud(){
     if(!cloud.enabled||!cloud.authenticated||suppress)return;if(cloud.busy){cloud.pending=true;return}
     if(!navigator.onLine){cloud.pending=true;status('Waiting for connection','Your changes remain in this browser; keep a backup.','error');return}
@@ -102,4 +155,4 @@
   function onSave(){if(suppress)return;cloud.pending=true;clearTimeout(saveDelay);if(cloud.enabled)saveDelay=setTimeout(saveCloud,900)}
   window.PowerhouseUpgrade={onSave,onRender:render,showEvidence(patch={}){if(patch.record===undefined)filters.record='';filters.stage=patch.stage||'all';filters.sort=patch.sort||'newest';el('v14-ledger-stage').value=filters.stage;el('v14-ledger-sort').value=filters.sort;for(const key of ['search','subject','type','error','range','record']){if(patch[key]!==undefined){filters[key]=String(patch[key]);if(el('v6-ledger-'+key))el('v6-ledger-'+key).value=filters[key];}}page=0;navigate('attempts');renderLedger();}};
   inject();render();initCloud();
-})();
+});

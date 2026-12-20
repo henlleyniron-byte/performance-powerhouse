@@ -10,7 +10,7 @@ const KEY='alpp_attempt_draft_v14';
 const savedFields={'attempt-subject':'physics','attempt-date':'2026-10-28','attempt-type':'fresh-transfer','attempt-topic':'physics|0|0','attempt-question':'Earlier saved question','marks-earned':'2','marks-total':'5','trusted-earned':'1.5','attempt-minutes':'10','attempt-items':'1','attempt-confidence':'medium','attempt-guesses':'0','attempt-error':'K','attempt-note':'Earlier correction','attempt-unaided':true,'attempt-novel':false,'v6-edit-id':'edit-original','v6-source-id':'source-original'};
 const draft=(fields=savedFields,extra={})=>({schema:'powerhouse-attempt-draft-v1',savedAt:'2026-10-28T00:00:00Z',fields:{...fields},...extra});
 
-async function mount({raw=JSON.stringify(draft()),paused=false}={}){
+async function mount({raw=JSON.stringify(draft()),paused=false,withSourcePicker=false,attempts=[{id:'source-original',subject:'physics',topicKey:'physics|0|0'}]}={}){
  const {parseHTML}=await import(pathToFileURL(packagePath).href);
  const index=readFileSync('public/index.html','utf8'),start=index.indexOf('<dialog id="attempt-dialog">'),end=index.indexOf('</dialog>',start)+9;
  assert.ok(start>=0&&end>start,'Actual attempt dialog must be available');
@@ -26,14 +26,113 @@ async function mount({raw=JSON.stringify(draft()),paused=false}={}){
  const values=new Map(raw===null?[]:[[KEY,raw]]),jobs=new Map();
  const localStorage={getItem:key=>values.get(key)??null,setItem(key,value){attemptedWrites++;if(denyWrites)throw Error('Synthetic quota refusal');writes++;values.set(key,value);},keys:()=>[...values.keys()],removeItem:key=>values.delete(key)};
  const location={href:'http://fixture.local/'};
- const context=vm.createContext({window,document,localStorage,location,URL:class extends URL{static createObjectURL(value){urls++;blob=value;return 'blob:private-draft';}static revokeObjectURL(){}},Blob,Event:window.Event,setTimeout(fn,delay){const id=++serial;jobs.set(id,{fn,delay});return id;},clearTimeout:id=>jobs.delete(id),shareSafeMode:false,PowerhouseCoreStore:{readOnly:paused},PowerhouseUpgrade:{showEvidence(){}},state:{attempts:[{id:'source-original',subject:'physics',topicKey:'physics|0|0'}],retests:[{id:'due-original',completedAt:null}]},allTopics:subject=>[{key:'physics|0|0',subject:'physics'},{key:'chemistry|0|0',subject:'chemistry'}].filter(topic=>!subject||topic.subject===subject),$:id=>document.getElementById(id),getTopic:()=>null,SUBJECTS:['physics','chemistry','biology'],activePanel:'command',todayISO:()=> '2026-10-28',SYL:{physics:{units:[{n:'Synthetic physics unit',t:['Synthetic topic']}]},chemistry:{units:[{n:'Synthetic chemistry unit',t:['Synthetic topic']}]},biology:{units:[{n:'Synthetic biology unit',t:['Synthetic topic']}]}},topicKey:(subject,unit,topic)=>[subject,unit,topic].join('|'),escapeHTML:value=>String(value),refreshDiagnosisHint(){},navigate(){},toast(){}});
+ const context=vm.createContext({window,document,localStorage,location,URL:class extends URL{static createObjectURL(value){urls++;blob=value;return 'blob:private-draft';}static revokeObjectURL(){}},Blob,Event:window.Event,setTimeout(fn,delay){const id=++serial;jobs.set(id,{fn,delay});return id;},clearTimeout:id=>jobs.delete(id),shareSafeMode:false,PowerhouseCoreStore:{readOnly:paused},PowerhouseUpgrade:{showEvidence(){}},state:{attempts,retests:[{id:'due-original',completedAt:null}]},allTopics:subject=>[{key:'physics|0|0',subject:'physics'},{key:'chemistry|0|0',subject:'chemistry'}].filter(topic=>!subject||topic.subject===subject),$:id=>document.getElementById(id),getTopic:()=>null,SUBJECTS:['physics','chemistry','biology'],activePanel:'command',todayISO:()=> '2026-10-28',SYL:{physics:{units:[{n:'Synthetic physics unit',t:['Synthetic topic']}]},chemistry:{units:[{n:'Synthetic chemistry unit',t:['Synthetic topic']}]},biology:{units:[{n:'Synthetic biology unit',t:['Synthetic topic']}]}},topicKey:(subject,unit,topic)=>[subject,unit,topic].join('|'),escapeHTML:value=>String(value),refreshDiagnosisHint(){},navigate(){},toast(){}});
  const opener=index.slice(index.indexOf('function fillTopicSelect('),index.indexOf('\nfunction completeEligibleRetests('));
  vm.runInContext(opener,context,{filename:'public/index.html source-extracted actual opener'});
+ let notifyPickerMutation;
+ if(withSourcePicker){
+  context.Option=function(text,value){
+   const option=document.createElement('option');
+   option.textContent=text;
+   option.value=value;
+   return option;
+  };
+  Object.defineProperty(window.HTMLSelectElement.prototype,'add',{configurable:true,value(option){this.append(option);}});
+  Object.defineProperty(window.HTMLSelectElement.prototype,'selectedIndex',{
+   configurable:true,
+   get(){return [...this.querySelectorAll('option')].findIndex(option=>option.value===this.value);},
+   set(index){this.value=[...this.querySelectorAll('option')][index]?.value??'';}
+  });
+  context.MutationObserver=class {
+   constructor(callback){this.callback=callback;}
+   observe(element){assert.equal(element,dialog);notifyPickerMutation=this.callback;}
+  };
+  vm.runInContext(readFileSync('public/evidence-rules.js','utf8'),context,{filename:'public/evidence-rules.js'});
+  const shell=readFileSync('public/workspace-shell/shell.js','utf8').replaceAll('\r\n','\n');
+  const startPicker=shell.indexOf('// Keep an explicit source link');
+  const endPicker=shell.lastIndexOf('\n }\n})();');
+  assert.ok(startPicker>=0&&endPicker>startPicker,'Actual workspace source-picker code must be available');
+  vm.runInContext('(()=>{\n'+shell.slice(startPicker,endPicker)+'\n})();',context,{filename:'public/workspace-shell/shell.js source picker'});
+  assert.equal(typeof notifyPickerMutation,'function','Actual picker must monitor editor opening');
+ }
  vm.runInContext(readFileSync('public/data-safety/safe-store.js','utf8'),context,{filename:'public/data-safety/safe-store.js'});
  vm.runInContext(readFileSync('public/data-safety/powerhouse-evidence-v14.js','utf8'),context,{filename:'public/data-safety/powerhouse-evidence-v14.js'});
  const collect=()=>Object.fromEntries([...form.querySelectorAll('input[id],textarea[id],select[id]')].map(input=>[input.id,input.type==='checkbox'?input.checked:input.value]));
- return {window,document,context,form,dialog,values,jobs,collect,restore:document.getElementById('v14-draft-restore'),exportButton:document.getElementById('v14-draft-export'),status:document.getElementById('v14-draft-status'),get opened(){return opened;},get writes(){return writes;},get attemptedWrites(){return attemptedWrites;},get urls(){return urls;},get blob(){return blob;},set denyWrites(value){denyWrites=value;},edit(id,value){const input=document.getElementById(id);if(input.type==='checkbox')input.checked=value;else input.value=value;input.dispatchEvent(new window.Event('input',{bubbles:true}));},flush(delay=250){for(const[id,job]of [...jobs])if(job.delay===delay){jobs.delete(id);job.fn();}}};
+ return {window,document,context,form,dialog,values,jobs,collect,notifyPickerMutation,restore:document.getElementById('v14-draft-restore'),exportButton:document.getElementById('v14-draft-export'),status:document.getElementById('v14-draft-status'),get opened(){return opened;},get writes(){return writes;},get attemptedWrites(){return attemptedWrites;},get urls(){return urls;},get blob(){return blob;},set denyWrites(value){denyWrites=value;},edit(id,value){const input=document.getElementById(id);if(input.type==='checkbox')input.checked=value;else input.value=value;input.dispatchEvent(new window.Event('input',{bubbles:true}));},flush(delay=250){for(const[id,job]of [...jobs])if(job.delay===delay){jobs.delete(id);job.fn();}}};
 }
+
+domTest('cold linked draft restores both source fields from an older visible or hidden ID without committing',async()=>{
+ const source='source-original';
+ for(const link of [{'fs-source':source},{'fs-source':source,'v6-source-id':''},{'v6-source-id':source},{'fs-source':source,'v6-source-id':source}]){
+  const fields={...savedFields};
+  delete fields['v6-source-id'];
+  const raw=' \n'+JSON.stringify(draft({...fields,...link}))+'\n';
+  const q=await mount({raw,withSourcePicker:true});
+  const before=JSON.stringify(q.context.state);
+  assert.equal(q.document.getElementById('fs-source').querySelectorAll('option').length,1);
+  q.restore.click();
+  assert.equal(q.opened,1);
+  assert.equal(q.collect()['fs-source'],source);
+  assert.equal(q.collect()['v6-source-id'],source);
+  assert.equal(q.collect()['attempt-question'],savedFields['attempt-question']);
+  assert.equal(q.collect()['marks-earned'],savedFields['marks-earned']);
+  assert.equal(q.values.get(KEY),raw);
+  assert.equal(q.attemptedWrites,0);
+  assert.equal(JSON.stringify(q.context.state),before);
+ }
+});
+
+domTest('unverifiable linked drafts preserve exact downloadable bytes without opening the editor',async()=>{
+ const source={id:'source-original',subject:'physics',topicKey:'physics|0|0'};
+ const cases=[
+  {fields:{'fs-source':source.id,'v6-source-id':'other-source'}},
+  {fields:{'fs-source':''}},
+  {attempts:[]},
+  {attempts:[{...source,topicKey:'physics|0|1'}]},
+  {attempts:[{...source,subject:'chemistry'}]},
+  {attempts:[{...source,type:'fresh-transfer'}]},
+  {fields:{'attempt-type':'topic-question'}},
+ ];
+ for(const sample of cases){
+  const raw=' \n'+JSON.stringify(draft({...savedFields,'fs-source':source.id,...sample.fields}))+'\n';
+  const q=await mount({raw,attempts:sample.attempts??[source],withSourcePicker:true});
+  const before=q.collect(), academic=JSON.stringify(q.context.state);
+  q.restore.click();
+  assert.equal(q.opened,0);
+  assert.deepEqual(q.collect(),before);
+  assert.match(q.status.textContent,/review/i);
+  q.exportButton.click();
+  assert.equal(await q.blob.text(),raw);
+  assert.equal(q.values.get(KEY),raw);
+  assert.equal(q.attemptedWrites,0);
+  assert.equal(JSON.stringify(q.context.state),academic);
+ }
+});
+
+domTest('source picker input snapshots one exact ID and changing check type clears both fields',async()=>{
+ const source='source-original';
+ const q=await mount({raw:null,withSourcePicker:true});
+ const before=JSON.stringify(q.context.state);
+ q.context.openAttemptDialog('physics|0|0','fresh-transfer','physics');
+ // Custom LinkeDOM value tracking cannot observe a select's option replacement.
+ q.document.getElementById('attempt-topic').value='physics|0|0';
+ q.notifyPickerMutation();
+ q.edit('fs-source',source);
+ q.flush();
+ const linked=JSON.parse(q.values.get(KEY)).fields;
+ assert.equal(linked['fs-source'],source);
+ assert.equal(linked['v6-source-id'],source);
+ const type=q.document.getElementById('attempt-type');
+ type.value='topic-question';
+ type.dispatchEvent(new q.window.Event('change',{bubbles:true}));
+ q.flush();
+ const unlinked=JSON.parse(q.values.get(KEY)).fields;
+ assert.equal(unlinked['fs-source'],'');
+ assert.equal(unlinked['v6-source-id'],'');
+ assert.equal(JSON.stringify(q.context.state),before);
+ q.dialog.remove();
+ assert.doesNotThrow(q.notifyPickerMutation);
+});
 
 domTest('saved-only recovery restores exact fields and source IDs without storage writes or academic credit',async()=>{
  const raw=' \n'+JSON.stringify(draft())+'\n',q=await mount({raw}),before=JSON.stringify(q.context.state);q.restore.click();

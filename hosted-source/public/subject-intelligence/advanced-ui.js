@@ -1,6 +1,6 @@
 (() => {
  'use strict';const A=globalThis.SubjectAdvanced,L=globalThis.StudyLibrary,P=globalThis.StudyPractice,subject=document.body.dataset.subject,root=document.getElementById('advancedIntelligence');if(!root)return;
- let library=null,version='candidate',from=2019,to=2025,unit='U1',tab='distribution',query='',questionUnit='all',status='all',year='all',tier='all',reviewOnly=false,min=1,page=0,shared=document.body.dataset.share==='1'||new URL(location.href).searchParams.get('share')==='1';
+ let library=null,version='candidate',from=2019,to=2025,unit='U1',tab='distribution',query='',questionUnit='all',status='all',year='all',tier='all',reviewOnly=false,min=1,page=0,shared=document.body.dataset.share==='1'||new URL(location.href).searchParams.getAll('share').includes('1');
  const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n;};
  const button=(text,fn)=>{const n=node('button',text,'button button-quiet');n.type='button';n.addEventListener('click',fn);return n;};
  const privateNow=()=>shared||document.body.dataset.share==='1';
