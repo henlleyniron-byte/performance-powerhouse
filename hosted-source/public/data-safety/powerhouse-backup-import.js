@@ -4,7 +4,7 @@
 let backupImportRevision = 0, backupImportActive = null, backupImportPageActive = true;
 function retireBackupImport() { backupImportRevision += 1; }
 function backupImportPrivate() {
-  try { return backupImportPageActive && !shareSafeMode && !document.body.classList.contains('share-safe') && new URLSearchParams(location.search).get('share') !== '1'; }
+  try { return backupImportPageActive && !shareSafeMode && !document.body.classList.contains('share-safe') && !new URLSearchParams(location.search).getAll('share').includes('1'); }
   catch { return false; }
 }
 function backupImportSignature() {
@@ -74,13 +74,11 @@ for (const id of ['data-dialog', 'welcome-dialog']) {
   });
 }
 
-// A replacement can fit in storage even when its larger rollback copy cannot.
-// A first restore into an empty profile has no saved ledger to protect.
 function preserveCurrentLedger(label) {
   if (!backupImportPrivate() || PowerhouseCoreStore.readOnly) {
     throw new Error('Saving is paused. Review your recovery copies first');
   }
-  if (PowerhouseCoreStore.raw !== null && !snapshotState(label)) {
+  if (snapshotState(label) !== true) {
     throw new Error('Could not save a recovery snapshot. Export your current work before retrying');
   }
 }
@@ -108,12 +106,14 @@ $('reset-data').addEventListener('click', async () => {
   const revision = backupImportRevision;
   try {
     const before = backupImportSignature();
+    const beforeRecovery = typeof recoveryBytes === 'function' ? recoveryBytes() : null;
     const typed = prompt('This resets ratings, syllabus progress, attempts, retests, daily output and execution history. A recovery snapshot is created first. Type RESET to continue.');
     if (typed !== 'RESET') return reportBackupStatus('Reset cancelled.');
     // A native prompt may resume with a stale view of another tab's writes.
     await new Promise(resolve => setTimeout(resolve, 0));
     if (!dialog.open || !backupImportPrivate()) return;
-    if (revision !== backupImportRevision || backupImportSignature() !== before) {
+    if (revision !== backupImportRevision || backupImportSignature() !== before ||
+        (typeof recoveryBytes === 'function' && recoveryBytes() !== beforeRecovery)) {
       return reportBackupStatus('Reset cancelled because the ledger or view changed. Review the latest copy first.');
     }
     preserveCurrentLedger('pre-reset');
@@ -134,7 +134,11 @@ function importData(file) {
   const input = $('import-file');
   if (!backupImportPrivate() || !input?.isConnected) return;
   const dialog = document.querySelector('#data-dialog[open], #welcome-dialog[open]');
-  const report = message => reportBackupStatus(message, dialog);
+  const status = dialog?.querySelector('.backup-import-status');
+  const report = message => {
+    if (status && dialog.open) status.textContent = message;
+    else toast(message);
+  };
   if (!file || file.size > 5_000_000) { report('Choose a JSON backup under 5 MB. Existing data was kept.'); return; }
   const request = { revision: backupImportRevision, file, input };
   backupImportActive = request;
@@ -187,10 +191,14 @@ function importData(file) {
           next = { ...state, dailyEntries: [...state.dailyEntries, ...entries] };
           message = `${entries.length} legacy daily-progress rows imported.`;
         } else {
-          const archive = JSON.parse(localStorage.getItem(DONATED_TRACKER_ARCHIVE_KEY) || '[]');
+          const raw = localStorage.getItem(DONATED_TRACKER_ARCHIVE_KEY);
+          const archive = raw === null ? [] : JSON.parse(raw);
+          if (!Array.isArray(archive)) throw new Error('The legacy archive needs review');
           // Do not evict older unmapped work to make room for an unreviewed file.
           if (archive.length >= 10) throw new Error('The legacy archive is full. Keep the selected file for manual mapping');
           archive.unshift({ id: uid(), at: new Date().toISOString(), reason, payload: incoming });
+          requireCurrent();
+          if (localStorage.getItem(DONATED_TRACKER_ARCHIVE_KEY) !== raw) throw new Error('The legacy archive changed during import. Review it first');
           localStorage.setItem(DONATED_TRACKER_ARCHIVE_KEY, JSON.stringify(archive));
           archived = true;
           next = { ...state, legacyArchiveCount: archive.length };
@@ -198,6 +206,8 @@ function importData(file) {
         }
       }
 
+      // saveState reads the live ledger. Never leave an uncommitted candidate
+      // in the editor or the paused recovery download after a refused write.
       saved = saveLedgerChange(next);
       if (!saved) throw new Error('Import could not be saved');
       committed();
@@ -219,7 +229,7 @@ function importData(file) {
     }
   };
   reader.onerror = () => { if (current()) report('Backup could not be read. Existing data was kept. The selected file remains available for private export.'); };
-  if (dialog) report('Checking backup…');
+  if (status) status.textContent = 'Checking backup…';
   reader.readAsText(file);
 }
 

@@ -1,5 +1,5 @@
-(() => {
-  const L=PowerhouseLaunchpad,esc=escapeHTML,host=document.createElement('section');host.className='panel v9-launchpad';host.id='next-study-block';document.getElementById('panel-command').prepend(host);
+(globalThis.powerhouseMountPrivate || (mount => mount()))(() => {
+  const L=PowerhouseLaunchpad,esc=escapeHTML,panel=document.getElementById('panel-command');if(!panel)return;const host=document.createElement('section');host.className='panel v9-launchpad';host.id='next-study-block';panel.prepend(host);
   function render(){
     if(shareSafeMode){host.innerHTML='<h3>Next study block</h3><p>Personal next actions and backup controls are hidden in Share-safe mode.</p>';return;}
     const view=L.read(localStorage),items=L.queue(view,todayISO(),PowerhouseVerification.assess);
@@ -13,8 +13,8 @@
   function clearBackup(){backup.querySelector('textarea').value='';if(backupUrl)URL.revokeObjectURL(backupUrl);backupUrl=null;backup.querySelector('a').removeAttribute('href');}
   window.PowerhouseOwnerBackup={open(){if(shareSafeMode)return;const value=JSON.stringify(L.bundle(L.read(localStorage)),null,2);clearBackup();backup.querySelector('textarea').value=value;backupUrl=URL.createObjectURL(new Blob([value],{type:'application/json'}));const a=backup.querySelector('a');a.href=backupUrl;a.download='powerhouse-owner-recovery-'+todayISO()+'.json';backup.showModal();}};
   backup.querySelector('#v9-owner-close').onclick=()=>backup.close();backup.addEventListener('close',clearBackup);backup.querySelector('#v9-owner-copy').onclick=async()=>{try{if(shareSafeMode)return;await navigator.clipboard.writeText(backup.querySelector('textarea').value);backup.querySelector('#v9-owner-status').textContent='Exact JSON copied. Keep it private.';}catch{backup.querySelector('textarea').select();backup.querySelector('#v9-owner-status').textContent='Select and copy the exact JSON manually.';}};
-  document.getElementById('share-safe-btn').addEventListener('click',()=>{if(shareSafeMode){backup.close();clearBackup();}});
+  document.addEventListener('powerhouse-share-state',()=>{if(shareSafeMode){backup.close();clearBackup();}});
   render();const onRender=window.PowerhouseUpgrade?.onRender;if(window.PowerhouseUpgrade)window.PowerhouseUpgrade.onRender=function(){onRender?.apply(this,arguments);render();};
   const onSave=window.PowerhouseUpgrade?.onSave;if(window.PowerhouseUpgrade)window.PowerhouseUpgrade.onSave=function(){onSave?.apply(this,arguments);render();};
   window.addEventListener('storage',e=>{if(Object.values(L.KEYS).includes(e.key))render();});
-})();
+});

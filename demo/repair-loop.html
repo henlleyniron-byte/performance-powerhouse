@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0c1118">
-  <meta name="description" content="Try a fictional Physics repair with the V22 retest rules, then open the A/L study workbench.">
+  <meta name="description" content="Try a fictional Physics repair with the retest rules, then open the A/L study workbench.">
   <title>Community Share · A/L Performance Powerhouse</title>
-  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTIyIDE5LjI3MjdDMjIgMjAuNzc5IDIwLjc3OSAyMiAxOS4yNzI3IDIySDE0LjcyNzNDMTMuMjIxIDIyIDEyIDIwLjc3OSAxMiAxOS4yNzI3VjEySDE5LjI3MjdDMjAuNzc5IDEyIDIyIDEzLjIyMSAyMiAxNC43MjczVjE5LjI3MjdaIiBmaWxsPSIjNjhDNEZGIi8+CjxwYXRoIGQ9Ik0yMCAyQzIxLjEwNDYgMiAyMiAyLjg5NTQzIDIyIDRWN0MyMiA4LjEwNDU3IDIxLjEwNDYgOSAyMCA5SDE3QzE1Ljg5NTQgOSAxNSA4LjEwNDU3IDE1IDdWNEMxNSAyLjg5NTQzIDE1Ljg5NTQgMiAxNyAySDIwWiIgZmlsbD0iIzBDNzlEOCIvPgo8cGF0aCBkPSJNNyAxNUM4LjEwNDU3IDE1IDkgMTUuODk1NCA5IDE3VjIwQzkgMjEuMTA0NiA4LjEwNDU3IDIyIDcgMjJINEMyLjg5NTQzIDIyIDIgMjEuMTA0NiAyIDIwVjE3QzIgMTUuODk1NCAyLjg5NTQzIDE1IDQgMTVIN1oiIGZpbGw9IiMwQzc5RDgiLz4KPHBhdGggZD0iTTEyIDEySDQuNzI3MjdDMy4yMjEwNCAxMiAyIDEwLjc3OSAyIDkuMjcyNzNWNC43MjcyN0MyIDMuMjIxMDQgMy4yMjEwNCAyIDQuNzI3MjcgMkg5LjI3MjczQzEwLjc3OSAyIDEyIDMuMjIxMDQgMTIgNC43MjcyN1YxMloiIGZpbGw9IiMyRTlFRkYiLz4KPC9zdmc+Cg==">
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxMTI5NDIiLz48cG9seWdvbiBmaWxsPSIjZmZiMzU4IiBwb2ludHM9IjcsNDYgMjcsMTMgMzQsMjUgMjgsMzUgMjcsMzEgMTgsNDYiLz48cG9seWdvbiBmaWxsPSIjZmZlM2FiIiBwb2ludHM9IjI1LDQ2IDQxLDIwIDU3LDQ2IDQ3LDQ2IDQxLDM2IDM1LDQ2Ii8+PC9zdmc+">
   <style>/* Shared appearance. Default dark; only a non-sensitive theme preference is persisted. */
 :root{color-scheme:dark;--ui-bg:#0c1118;--ui-panel:#152131;--ui-panel-alt:#1c2b3d;--ui-field:#0b1523;--ui-text:#edf4fc;--ui-muted:#b3c3d6;--ui-link:#9bdcf6;--ui-line:#526b87;--ui-focus:#e8c382;--ui-warning:#ffdc9c;--ui-warning-bg:#3a2d18}
 html[data-theme=light]{color-scheme:light;--ui-bg:#f4f7fa;--ui-panel:#fff;--ui-panel-alt:#e7eef5;--ui-field:#fff;--ui-text:#152b42;--ui-muted:#405a75;--ui-link:#075d82;--ui-line:#7890a9;--ui-focus:#875013;--ui-warning:#66400c;--ui-warning-bg:#fff2d8;--bg:var(--ui-bg);--background:var(--ui-bg);--surface:var(--ui-panel);--surface-2:var(--ui-panel-alt);--surface2:var(--ui-panel-alt);--panel:var(--ui-panel);--card:var(--ui-panel);--foreground:var(--ui-text);--card-foreground:var(--ui-text);--text:var(--ui-text);--muted:var(--ui-muted);--muted-foreground:var(--ui-muted);--muted2:var(--ui-muted);--muted-2:var(--ui-muted);--border:var(--ui-line);--line:var(--ui-line);--accent:#075d82;--primary:#075d82;--primary-foreground:#fff;--physics:#075d82;--phy:#075d82;--gold:#805013;--amber:#805013;--green:#11663e;--chem:#11663e;--pink:#943761;--bio:#943761;--red:#a02a35;--danger:#a02a35}
@@ -43,8 +43,9 @@ const host=document.createElement('details');host.id='ui-theme-control';host.cla
 globalThis.StudyTheme={mount:()=>controls(true)};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>controls(),{once:true});else controls();})();
 /* Trinity: keep Share-safe mode through same-origin navigation. */
-(()=>{'use strict';const shared=()=>{try{if(typeof shareSafeMode!=='undefined')return shareSafeMode;}catch{}return new URL(location.href).searchParams.get('share')==='1';};function carry(event){if(!shared()||!(event.target instanceof Element))return;const link=event.target.closest('a[href]');if(!link||link.hasAttribute('download'))return;try{const url=new URL(link.href,location.href);if(!['http:','https:'].includes(url.protocol)||url.origin!==new URL(location.href).origin)return;url.searchParams.set('share','1');link.href=url.href;}catch{}}for(const type of ['click','auxclick','contextmenu'])document.addEventListener(type,carry,true);})();
+(()=>{'use strict';const shared=()=>{try{if(typeof shareSafeMode!=='undefined')return shareSafeMode;}catch{}return new URL(location.href).searchParams.getAll('share').includes('1');};function carry(event){if(!shared()||!(event.target instanceof Element))return;const link=event.target.closest('a[href]');if(!link||link.hasAttribute('download'))return;try{const url=new URL(link.href,location.href);if(!['http:','https:'].includes(url.protocol)||url.origin!==new URL(location.href).origin)return;url.searchParams.set('share','1');link.href=url.href;}catch{}}for(const type of ['click','auxclick','contextmenu'])document.addEventListener(type,carry,true);})();
 </script>
+  <script>if (new URLSearchParams(location.search).getAll("share").includes("1")) document.documentElement.classList.add("community-share-safe");</script>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--ui-bg); color: var(--ui-text); font: 1rem/1.5 system-ui, sans-serif; }
@@ -56,7 +57,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     .community .context { font-size: .8rem; letter-spacing: .055em; font-weight: 700; color: var(--ui-link); margin-bottom: .65rem; }
     .community .lead { max-width: 42ch; margin: 1.25rem 0 1.5rem; font-size: 1.1rem; }
     .community .privacy, .community .example-note { color: var(--ui-muted); font-size: .93rem; margin-top: 1rem; }
-    .community [hidden] { display: none; }
+    .community-share-safe #full-dashboard, .community [hidden] { display: none; }
     .actions, .example-actions { display: flex; gap: .65rem; flex-wrap: wrap; align-items: center; }
     .community a { color: var(--ui-link); }
     .community .action, .community button, .community select {
@@ -89,8 +90,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     @media (max-width: 48rem) { .opening { grid-template-columns: 1fr; } .modules ul { grid-template-columns: 1fr 1fr; } }
     @media (max-width: 24rem) { .modules ul { grid-template-columns: 1fr; } .example header { flex-wrap: wrap; } }
   </style>
-</head>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"></head>
 <body>
+  <script>document.body.classList.toggle("share-safe", document.documentElement.classList.contains("community-share-safe"));</script>
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <main class="community" id="main-content" tabindex="-1">
     <div class="opening">
@@ -128,7 +130,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           <li><span>Day 7 · Delayed retest</span><strong id="delayed-status">Open</strong></li>
         </ol>
         <p class="result" id="example-result" role="status">The student must earn full marks on two different, unaided questions on the scheduled days or later.</p>
-        <p class="example-note">This example runs offline using the V22 retest rules. The dashboard and study module links open the hosted site.</p>
+        <p class="example-note">This example runs offline using the Powerhouse retest rules. The dashboard and study module links open the hosted site.</p>
       </section>
     </div>
     <nav class="modules" aria-labelledby="modules-title">
@@ -224,6 +226,11 @@ globalThis.PowerhouseEvidence = Object.freeze({
 
         // Some older exact links exist only on the check. Use a temporary
         // open check and the live grading rules without rewriting the backup.
+        for (const link of [answer.sourceAttemptId, answer.chainId]) {
+          if (link != null && link !== '' && link !== source.id) {
+            throw Error('A retest answer is linked to a different original attempt');
+          }
+        }
         const proof = answer.sourceAttemptId ? answer : { ...answer, sourceAttemptId: source.id };
         const pending = { ...row, completedAt: null };
         const checks = transfer ? [transfer, pending] : [pending];
@@ -381,10 +388,6 @@ globalThis.PowerhouseEvidence = Object.freeze({
 });
 </script>
   <script>
-    if (new URLSearchParams(location.search).get('share') === '1') {
-      document.getElementById('full-dashboard').hidden = true;
-    }
-
     const form = document.getElementById('example-form');
     const result = document.getElementById('example-result');
     const introduction = result.textContent;

@@ -1,9 +1,66 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="/data-safety/compatible-read.js"></script><script src="/data-safety/safe-store.js"></script><script>globalThis.PowerhouseCoreStore=TrinityStore.open({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value),keys:()=>Object.keys(localStorage),removeItem:key=>localStorage.removeItem(key)},'al_performance_powerhouse_v4',{isolated:true,validate:TrinityStore.core,fallbacks:['al_performance_powerhouse_v3','al_performance_command_centre_v6','al_performance_command_centre_v5','al_performance_command_centre_v4','al_performance_command_centre_v3']});</script>
+<head><script>
+(() => {
+  const query = new URLSearchParams(location.search);
+  let shared = query.getAll('share').includes('1');
+  try {
+    if (window.top !== window) {
+      try {
+        const parentUrl = new URL(window.parent.location.href);
+        shared ||= parentUrl.searchParams.getAll('share').includes('1') ||
+          Boolean(window.parent.document.body?.classList.contains('share-safe'));
+      } catch (_) { shared = true; }
+    }
+  } catch (_) { shared = true; }
+
+  globalThis.__POWERHOUSE_SHARE_BOOT__ = shared;
+  globalThis.__POWERHOUSE_SHARE_SAFE__ = shared;
+  if (shared) document.documentElement.classList.add('share-safe-boot');
+
+  const blockedStorage = Object.freeze({
+    get length() { return 0; },
+    getItem() { return null; }, key() { return null; },
+    setItem() {}, removeItem() {}, clear() {}
+  });
+  let actualStorage;
+  let descriptor = Object.getOwnPropertyDescriptor(window, 'localStorage');
+  for (let prototype = Object.getPrototypeOf(window); !descriptor && prototype; prototype = Object.getPrototypeOf(prototype)) {
+    descriptor = Object.getOwnPropertyDescriptor(prototype, 'localStorage');
+  }
+  const nativeStorage = () => {
+    if (actualStorage) return actualStorage;
+    if (descriptor?.get) actualStorage = descriptor.get.call(window);
+    else if (descriptor && 'value' in descriptor) actualStorage = descriptor.value;
+    else throw new Error('Browser storage is unavailable.');
+    return actualStorage;
+  };
+  try {
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() { return globalThis.__POWERHOUSE_SHARE_SAFE__ ? blockedStorage : nativeStorage(); }
+    });
+  } catch (_) {
+    try { window.localStorage = blockedStorage; } catch (_) {}
+    globalThis.__POWERHOUSE_STORAGE_GUARD_FAILED__ = true;
+  }
+
+  const nativeFetch = window.fetch?.bind(window);
+  if (nativeFetch) window.fetch = (...args) => {
+    if (globalThis.__POWERHOUSE_SHARE_SAFE__) return Promise.reject(new DOMException('Private requests are paused in Share-safe mode.', 'AbortError'));
+    return nativeFetch(...args);
+  };
+})();
+</script><script src="/data-safety/compatible-read.js"></script><script src="/data-safety/safe-store.js"></script><script>
+if (!globalThis.__POWERHOUSE_SHARE_BOOT__) {
+  globalThis.PowerhouseCoreStore=TrinityStore.open({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value),keys:()=>Object.keys(localStorage),removeItem:key=>localStorage.removeItem(key)},'al_performance_powerhouse_v4',{isolated:true,validate:TrinityStore.core,fallbacks:['al_performance_powerhouse_v3','al_performance_command_centre_v6','al_performance_command_centre_v5','al_performance_command_centre_v4','al_performance_command_centre_v3']});
+} else {
+  globalThis.PowerhouseCoreStore=Object.freeze({readOnly:true,problem:'Private records are unavailable in Share-safe mode.',value:null,raw:null,copies:()=>[],save(){return false;}});
+}
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A/L Performance Powerhouse · V22 Latest Attempt Recovery</title>
+<title>A/L Performance Powerhouse · V28 Practice &amp; Recall</title>
 <meta name="description" content="A local-first G.C.E. A/L Biological Science performance and error-correction system for honest attempts, diagnosis, repair, fresh transfer and delayed retesting.">
 <style>
   :root {
@@ -384,7 +441,7 @@
   .score-chip { display: inline-flex; padding: 4px 7px; border-radius: 999px; background: rgba(255,255,255,.07); font: 700 9px "DM Mono", monospace; }
 
   dialog {
-    width: min(620px, calc(100% - 24px)); max-height: min(88vh, 780px); overflow: auto; color: var(--text);
+    width: min(620px, calc(100% - 24px)); max-height: min(88vh, 780px); margin: auto; overflow: auto; color: var(--text);
     background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 0; box-shadow: 0 30px 100px rgba(0,0,0,.58);
   }
   dialog::backdrop { background: rgba(2,8,16,.78); backdrop-filter: blur(6px); }
@@ -447,7 +504,7 @@
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }
 
-  /* Powerhouse V22 · integrated daily-output layer */
+  /* Powerhouse V28 · integrated daily-output layer */
   .daily-hero { display:grid; grid-template-columns:1.18fr .82fr; gap:14px; margin-bottom:14px; }
   .daily-summary-panel h2 { margin:6px 0 8px; font:clamp(24px,4vw,36px) "DM Serif Display", Georgia, serif; }
   .daily-summary-panel > p { margin:0 0 16px; line-height:1.65; font-size:10px; }
@@ -482,7 +539,7 @@
   .v3-badge { display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border-radius:999px; border:1px solid rgba(255,209,102,.28); background:rgba(255,209,102,.08); color:var(--gold); font-size:9px; font-weight:850; letter-spacing:.04em; }
   .course-grid { display:grid; grid-template-columns:1.15fr .85fr; gap:14px; margin-bottom:14px; }
   .course-hero { position:relative; overflow:hidden; padding:24px; }
-  .course-hero::after { content:"V22"; position:absolute; right:18px; bottom:-38px; font:120px "DM Serif Display", Georgia, serif; color:rgba(255,255,255,.025); pointer-events:none; }
+  .course-hero::after { content:"V28"; position:absolute; right:18px; bottom:-38px; font:120px "DM Serif Display", Georgia, serif; color:rgba(255,255,255,.025); pointer-events:none; }
   .course-hero h2 { margin:7px 0 8px; max-width:780px; font:clamp(25px,4vw,38px) "DM Serif Display", Georgia, serif; line-height:1.08; }
   .course-hero p { color:var(--muted); line-height:1.65; margin:0 0 15px; max-width:760px; }
   .course-status { display:flex; gap:7px; flex-wrap:wrap; }
@@ -570,10 +627,17 @@
   .onboarding-loop { display:flex; flex-wrap:wrap; gap:6px; margin-top:16px; }
   .onboarding-loop span { padding:6px 8px; border:1px solid var(--border); border-radius:999px; color:var(--muted); background:rgba(7,17,31,.35); font-size:8px; font-weight:850; }
   .mobile-log { display:none; }
-  body.share-safe #identity-line { color:transparent; position:relative; }
-  body.share-safe #identity-line::after { content:"Community Edition · private performance hidden"; color:var(--muted); position:absolute; left:0; top:0; }
-  body.share-safe .kpi-value, body.share-safe .subject-score, body.share-safe #recent-attempts, body.share-safe #attempt-table-body, body.share-safe #calibration-risk { filter:blur(8px); user-select:none; pointer-events:none; }
-  body.share-safe #panel-attempts .panel-head p::after { content:" · Share-safe mode is hiding detailed rows."; color:var(--gold); }
+  #quick-log-btn[hidden], #mobile-quick-log[hidden] { display:none !important; }
+  html.share-safe-boot body > :not(#share-safe-view):not(script) { display:none !important; }
+  #share-safe-view { display:none; position:fixed; inset:0; z-index:100000; place-items:center; padding:24px; background:var(--bg); color:var(--text); }
+  #share-safe-view[aria-hidden="false"], html.share-safe-boot #share-safe-view { display:grid; }
+  #share-safe-view article { width:min(100%,560px); padding:clamp(22px,5vw,38px); border:1px solid var(--border); border-radius:20px; background:var(--surface); box-shadow:0 24px 80px rgba(0,0,0,.38); }
+  #share-safe-view h1 { margin:8px 0 10px; font:clamp(26px,5vw,40px)/1.1 "DM Serif Display",Georgia,serif; }
+  #share-safe-view p { margin:0 0 18px; color:var(--muted); line-height:1.65; }
+  #share-safe-view a { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:10px 16px; border-radius:10px; background:var(--gold); color:#17130a; font-weight:800; text-decoration:none; }
+  body.share-safe > :not(#share-safe-view):not(script) { display:none !important; }
+  body.share-safe #legacy-raw-export-row { display:none !important; }
+  [data-owner-journal][hidden], body.share-safe [data-owner-journal] { display:none !important; }
   @media (max-width: 860px) {
     .repair-kpis { grid-template-columns:repeat(2,1fr); }
     .guide-grid { grid-template-columns:repeat(2,1fr); }
@@ -582,7 +646,9 @@
   @media (max-width: 720px) {
     .edition-badge, .backup-chip { display:none; }
     .header-actions .secondary-btn .label { display:none; }
-    .mobile-log { display:block; position:fixed; z-index:120; right:16px; bottom:16px; padding:12px 15px; border:1px solid var(--gold); border-radius:999px; color:#132036; background:var(--gold); box-shadow:0 12px 36px rgba(0,0,0,.35); font-weight:900; }
+    #mobile-quick-log:not([hidden]) { display:block; position:fixed; z-index:120; right:16px; bottom:calc(4.75rem + env(safe-area-inset-bottom, 0px)); padding:12px 15px; min-height:44px; border:1px solid var(--gold); border-radius:999px; color:#132036; background:var(--gold); box-shadow:0 12px 36px rgba(0,0,0,.35); font-weight:900; }
+    body:has(#mobile-quick-log:not([hidden])) { padding-bottom:calc(9rem + env(safe-area-inset-bottom, 0px)); }
+    .header-actions #quick-log-btn { display:none; }
     .guide-grid { grid-template-columns:1fr; }
     .closure-steps div { grid-template-columns:1fr; gap:4px; }
   }
@@ -608,17 +674,22 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
 </style>
 <link rel="stylesheet" href="./powerhouse/styles.css">
 <link rel="stylesheet" href="./powerhouse/planning.css">
-<link rel="stylesheet" href="/ui-theme/theme.css"><meta name="color-scheme" content="dark light"><script src="/ui-theme/theme.js"></script><link rel="stylesheet" href="/workspace-shell/shell.css"><link rel="stylesheet" href="/powerhouse/flagship.css"></head>
+<link rel="stylesheet" href="./powerhouse/recall.css">
+<link rel="stylesheet" href="/ui-theme/theme.css"><meta name="color-scheme" content="dark light"><script>if (!globalThis.__POWERHOUSE_SHARE_BOOT__) { const themeScript=document.createElement('script'); themeScript.src='/ui-theme/theme.js'; document.head.append(themeScript); }</script><link rel="stylesheet" href="/workspace-shell/shell.css"><link rel="stylesheet" href="/powerhouse/flagship.css"><link rel="stylesheet" href="/powerhouse/practice-desk.css"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head>
 <body>
+<section id="share-safe-view" aria-hidden="true" aria-labelledby="share-safe-title">
+  <article><div class="eyebrow">Share-safe view</div><h1 id="share-safe-title">Private study records are hidden.</h1><p>This view does not load or save your academic records. Return to the private Powerhouse page to continue your work.</p><a href="./" id="share-safe-return">Return to private view</a></article>
+</section>
+<script>if (globalThis.__POWERHOUSE_SHARE_BOOT__) document.getElementById('share-safe-view')?.setAttribute('aria-hidden','false');</script>
 
 <div class="app-header">
   <div class="shell header-row">
-    <div class="brand"><div class="brand-mark" aria-hidden="true">A+</div><div><div class="brand-title-row"><h1>Performance Powerhouse V22</h1><span class="edition-badge">FLAGSHIP / REVIEWED IMPORTS & RECOVERY</span></div><p id="identity-line">A/L Bio Science · evidence over guesswork</p></div></div>
+    <div class="brand"><div class="brand-mark" aria-hidden="true">A+</div><div><div class="brand-title-row"><h1>Performance Powerhouse V28</h1><span class="edition-badge">PRACTICE &amp; RECALL</span></div><p id="identity-line">A/L Bio Science · evidence over guesswork</p></div></div>
     <div class="header-actions">
       <button class="backup-chip" id="backup-health" type="button" title="Backup health">Backup —</button>
       <button class="icon-btn" id="share-safe-btn" type="button" title="Share-safe mode" aria-label="Toggle share-safe mode">◫</button>
-      <button class="secondary-btn" id="quick-log-btn" type="button"><span aria-hidden="true">＋</span> <span class="label">Log evidence</span></button>
-      <button class="icon-btn" id="data-btn" type="button" title="Data and backup" aria-label="Data and backup">⋯</button>
+      <button class="secondary-btn" id="quick-log-btn" type="button" aria-label="Log evidence"><span aria-hidden="true">＋</span> <span class="label">Log evidence</span></button>
+      <button class="icon-btn" id="data-btn" type="button" title="Profile and backup" aria-label="Profile and backup">⋯</button>
     </div>
   </div>
 </div>
@@ -635,8 +706,8 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
 <a class="tab tab-link" href="./subscription-playbook/">AI Subscription Playbook</a>
 <a class="tab tab-link" href="./physics-intelligence/">Physics Intelligence</a>
 <a class="tab tab-link" href="./chemistry-intelligence/">Chemistry Intelligence</a>
-<a class="tab tab-link" href="./biology-intelligence/">Biology Intelligence</a>
 <a class="tab tab-link" href="./biology-academy/" data-academy-link>Biology Academy</a>
+<a class="tab tab-link" href="./biology-intelligence/">Biology Intelligence</a>
 <a class="tab tab-link" href="./science-intelligence/">Science Intelligence Hub</a>
 <a class="tab tab-link" href="./study-library/">Private Study Library</a>
 <a class="tab tab-link" href="./study-tracker/">Study Tracker</a>
@@ -646,7 +717,7 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
 <button class="tab" type="button" data-panel="daily">Daily Output <span class="tab-badge" id="daily-today-badge">0</span></button>
 <button class="tab" type="button" data-panel="planner">Syllabus Map</button></div></details></nav>
 
-<main><section class="content" id="panel-review"><div class="v12-section-heading"><p class="eyebrow">EVIDENCE REVIEW / V22</p><h2>What changed in your marked work?</h2><p>Review the core ledger, find the next check and return to one useful action.</p></div><section class="panel" id="v12-review-summary"><div class="v12-review-controls"><label for="v12-review-range">Evidence window<select id="v12-review-range"><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label><label for="v12-review-subject">Subject<select id="v12-review-subject"><option value="all">All subjects</option><option value="biology">Biology</option><option value="chemistry">Chemistry</option><option value="physics">Physics</option></select></label><button class="secondary-btn" id="v12-summary-export" type="button">Export portable evidence summary</button></div><div id="v12-review-data" aria-live="polite"></div><p class="v6-note">Core-ledger coverage only. Separate subject labs and external Notion records are not merged. Marks describe the selected questions; they are not a predicted grade.</p></section><div id="v12-review-existing"></div></section>
+<main><section class="content" id="panel-review"><div class="v12-section-heading"><p class="eyebrow">EVIDENCE REVIEW / V28</p><h2>What changed in your marked work?</h2><p>Review the core ledger, find the next check and return to one useful action.</p></div><section class="panel" id="v12-review-summary"><div class="v12-review-controls"><label for="v12-review-range">Evidence window<select id="v12-review-range"><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label><label for="v12-review-subject">Subject<select id="v12-review-subject"><option value="all">All subjects</option><option value="biology">Biology</option><option value="chemistry">Chemistry</option><option value="physics">Physics</option></select></label><button class="secondary-btn" id="v12-summary-export" type="button">Export portable evidence summary</button></div><div id="v12-review-data" aria-live="polite"></div><p class="v6-note">Core-ledger coverage only. Separate subject labs and external Notion records are not merged. Marks describe the selected questions; they are not a predicted grade.</p></section><div id="v12-review-existing"></div></section>
   <section class="content active" id="panel-command">
     <div class="hero-grid">
       <article class="focus-card">
@@ -654,7 +725,7 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
         <h2 id="next-action-title">Log one honest timed attempt.</h2>
         <p id="next-action-copy">The dashboard needs performance evidence before it can diagnose your highest-return repair.</p>
         <div class="focus-meta" id="next-action-meta"><span class="pill">20 minutes</span><span class="pill">closed book</span><span class="pill">strict marking</span></div>
-        <div class="focus-actions"><button class="primary-btn" id="start-focus-btn" type="button">Start recommended block</button><a class="secondary-btn" id="track-command-btn" href="./study-tracker/">Track this block</a><button class="secondary-btn" id="short-block-btn" type="button">Start 15-min recall block</button><button class="secondary-btn" id="paper-first-btn" type="button">Start 120-min paper block</button><button class="secondary-btn" id="course-correct-btn" type="button">Course-correct me</button></div>
+        <div class="focus-actions"><button class="primary-btn" id="start-focus-btn" type="button">Start recommended block</button><a class="secondary-btn" id="track-command-btn" href="./study-tracker/">Track this block</a><button class="secondary-btn" id="short-block-btn" type="button">Start 15-min recall block</button><button class="secondary-btn" id="paper-first-btn" type="button">Open paper timer</button><button class="secondary-btn" id="course-correct-btn" type="button">Course-correct me</button></div>
       </article>
       <aside class="mission-card">
         <div class="eyebrow">The governing loop</div><h3>Attempt → mark → diagnose → repair → reattempt → fresh transfer → delayed retest</h3>
@@ -666,7 +737,7 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
       </aside>
     </div>
 
-    <section class="panel cycle-panel" aria-labelledby="cycle-title">
+    <section class="panel cycle-panel" id="cycle-panel" aria-labelledby="cycle-title">
       <div class="cycle-head">
         <div><div class="eyebrow">One question · complete evidence</div><h3 id="cycle-title">Run the seven-step repair loop</h3><p>Choose a subject. Each stage opens the matching action. These self-recorded steps guide your workflow; they do not close an error or award mastery. Use the Verification desk to assess linked marked attempts.</p></div>
         <div class="cycle-controls"><label class="muted" for="cycle-subject" style="font-size:10px">Subject</label><select id="cycle-subject"><option value="biology">Biology</option><option value="chemistry">Chemistry</option><option value="physics">Physics</option></select><button class="secondary-btn" id="cycle-reset" type="button">New loop</button></div>
@@ -674,6 +745,8 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
       <div class="cycle-progress" id="cycle-progress" role="progressbar" aria-label="Self-recorded workflow steps" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"><span id="cycle-progress-fill"></span></div>
       <div class="cycle-steps" id="cycle-steps" aria-label="Evidence loop steps"></div>
       <div class="cycle-next"><div><strong id="cycle-next-title">Step 1 · Timed attempt</strong><p id="cycle-next-copy">Attempt a bounded question closed book. Keep notes and AI out of the test.</p></div><div class="cycle-next-actions"><button class="primary-btn" id="cycle-action" type="button">Start this step</button><button class="secondary-btn" id="cycle-complete" type="button">Mark step done</button></div></div>
+      <p id="cycle-save-status" class="muted" role="status" hidden></p>
+      <button class="secondary-btn" id="cycle-review-open" type="button" aria-haspopup="dialog" hidden>Compare saved study cycles</button>
     </section>
 
     <div class="kpi-grid" aria-label="Performance indicators">
@@ -692,7 +765,7 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
         <div>
           <div class="eyebrow">2027 campaign · no fake countdowns</div>
           <h3 id="exam-timeline-title">Build the attempt that you want to sit.</h3>
-          <p id="exam-timeline-summary">V22 stays aligned to your chosen A/L cycle without inventing an unofficial exam countdown.</p>
+          <p id="exam-timeline-summary">V28 stays aligned to your chosen A/L cycle without inventing an unofficial exam countdown.</p>
         </div>
         <button class="secondary-btn" id="set-target-btn" type="button">Set planning target</button>
       </div>
@@ -724,7 +797,7 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
       <section class="panel planner-score">
         <div class="eyebrow">Syllabus map · context, not proof</div>
         <h2 id="planner-headline">0% period-weighted coverage</h2>
-        <p>Coverage percentages are navigation aids only. A unit marked 100% is not mastered until closed-book performance says so. V22 deliberately separates syllabus progress from evidence.</p>
+        <p>Coverage percentages are navigation aids only. A unit marked 100% is not mastered until closed-book performance says so. V28 deliberately separates syllabus progress from evidence.</p>
       </section>
       <section class="panel planner-kpis" aria-label="Syllabus plan indicators">
         <div class="planner-kpi"><span>Completed equivalent</span><b id="planner-done-periods">0</b></div>
@@ -752,7 +825,7 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
       <section class="panel course-hero">
         <div class="eyebrow">Course correction · brother mode</div>
         <h2 id="cc-verdict">First move: produce evidence before optimizing the system.</h2>
-        <p id="cc-reason">V22 exists to interrupt the patterns that cost marks: over-planning, resource accumulation, unrealistic volume, repeated resets, AI during testing, and sacrificing recovery to “catch up”.</p>
+        <p id="cc-reason">V28 exists to interrupt the patterns that cost marks: over-planning, resource accumulation, unrealistic volume, repeated resets, AI during testing, and sacrificing recovery to “catch up”.</p>
         <div class="course-status" id="cc-status-pills"></div>
       </section>
       <section class="panel">
@@ -769,7 +842,7 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
 
     <div class="dashboard-grid">
       <section class="panel">
-        <div class="panel-head"><div><div class="eyebrow">Rabbit-hole interceptor</div><h3>Catch the urge before it steals the block</h3><p>Tap what you are about to do. V22 gives the replacement action.</p></div></div>
+        <div class="panel-head"><div><div class="eyebrow">Rabbit-hole interceptor</div><h3>Catch the urge before it steals the block</h3><p>Tap what you are about to do. V28 gives the replacement action.</p></div></div>
         <div class="correction-rule-grid" id="correction-rule-grid"></div>
         <div class="replacement-box"><strong id="cc-action-title">Default replacement</strong><p id="cc-action-copy">Open the current paper. Do one measurable question set. Mark it. Then decide what you actually need.</p></div>
       </section>
@@ -809,7 +882,7 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
       </section>
 
       <section class="panel">
-        <div class="panel-head"><div><div class="eyebrow">V22 doctrine</div><h3>What this site is allowed to do</h3></div></div>
+        <div class="panel-head"><div><div class="eyebrow">V28 doctrine</div><h3>What this site is allowed to do</h3></div></div>
         <div class="week-review">
           <div class="week-row"><span class="label">TEST</span><span class="value">Closed-book, timed, AI-free. The site measures; it does not rescue you mid-question.</span></div>
           <div class="week-row"><span class="label">DIAGNOSE</span><span class="value">Score + confidence + guesses + one primary error cause. Do not write essays about every mistake.</span></div>
@@ -826,7 +899,7 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
       <section class="panel daily-summary-panel">
         <div class="eyebrow">Daily execution layer</div>
         <h2 id="daily-headline">Turn activity into measurable output.</h2>
-        <p class="muted">The useful daily-output layer is integrated into Powerhouse V22. Paper/error evidence stays authoritative; this layer tracks daily volume and target consistency. If work is already logged in Evidence, do not manually count it twice.</p>
+        <p class="muted">The useful daily-output layer is integrated into Powerhouse V28. Paper/error evidence stays authoritative; this layer tracks daily volume and target consistency. If work is already logged in Evidence, do not manually count it twice.</p>
         <div class="daily-kpi-grid">
           <div class="planner-kpi"><span>Today · target score</span><b id="daily-target-score">0%</b></div>
           <div class="planner-kpi"><span>Today · outputs</span><b id="daily-output-count">0</b></div>
@@ -857,7 +930,7 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
     <section class="panel" style="margin-bottom:14px">
       <details class="daily-targets-details">
         <summary><strong>Daily targets</strong> · editable, local-only</summary>
-        <p class="muted" style="font-size:10px;line-height:1.6;margin:10px 0 14px">Targets are optional. V22 deliberately starts them at zero so you do not create a three-subject daily quota monster. Add a target only when it helps execution; 0 excludes the field from scoring.</p>
+        <p class="muted" style="font-size:10px;line-height:1.6;margin:10px 0 14px">Targets are optional. V28 deliberately starts them at zero so you do not create a three-subject daily quota monster. Add a target only when it helps execution; 0 excludes the field from scoring.</p>
         <div class="daily-subject-grid" id="daily-target-grid"></div>
         <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="secondary-btn" id="save-daily-targets" type="button">Save targets</button></div>
       </details>
@@ -875,7 +948,7 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
       <div>
         <div class="eyebrow">Error Intelligence · marks first</div>
         <h2>Repair what is repeatedly costing marks.</h2>
-        <p>V22 ranks weaknesses using your own evidence: marks lost, recurrence, confidence traps and unfinished retests. This is not a prediction engine; it is a repair-priority engine.</p>
+        <p>V28 ranks weaknesses using your own evidence: marks lost, recurrence, confidence traps and unfinished retests. This is not a prediction engine; it is a repair-priority engine.</p>
       </div>
       <button class="primary-btn" id="repair-log-btn" type="button">Log repair evidence</button>
     </section>
@@ -933,16 +1006,16 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
 
 <dialog id="attempt-dialog">
   <form id="attempt-form">
-    <div class="dialog-head"><div><div class="eyebrow">Performance evidence</div><h2>Log a completed attempt</h2></div><button class="icon-btn" type="button" data-close-dialog aria-label="Close">×</button></div>
+    <div class="dialog-head"><div><div class="eyebrow">Performance evidence</div><h2 id="attempt-title">Log a completed attempt</h2></div><button class="icon-btn" type="button" data-close-dialog aria-label="Close">×</button></div>
     <div class="dialog-body">
       <div class="form-grid">
-        <div class="field"><label for="attempt-subject">Subject</label><select id="attempt-subject" required><option value="physics">Physics</option><option value="chemistry">Chemistry</option><option value="biology">Biology</option></select></div>
+        <div class="field"><label for="attempt-subject">Subject</label><select id="attempt-subject" required><option value="">Choose a subject</option><option value="physics">Physics</option><option value="chemistry">Chemistry</option><option value="biology">Biology</option></select></div>
         <div class="field"><label for="attempt-date">Date</label><input id="attempt-date" type="date" required></div>
         <div class="field full"><label for="attempt-type">Attempt type</label><select id="attempt-type" required><option value="topic-question">Topic question</option><option value="mcq-set">MCQ set</option><option value="structured-essay">Structured essay</option><option value="essay">Essay</option><option value="paper-section">Paper section</option><option value="full-paper">Full paper</option><option value="reattempt">Closed-book reattempt</option><option value="fresh-transfer">Fresh transfer question</option><option value="delayed-retest">Delayed retest</option></select></div>
         <div class="field full"><label for="attempt-topic">Syllabus topic</label><select id="attempt-topic" required></select></div>
         <div class="field full"><label for="attempt-question">Question / paper reference</label><input id="attempt-question" maxlength="120" placeholder="e.g. 2023 Paper II, Q4(b)" required></div>
-        <div class="field"><label for="marks-earned">Marks earned</label><input id="marks-earned" type="number" min="0" step="0.5" required></div>
-        <div class="field"><label for="marks-total">Marks available</label><input id="marks-total" type="number" min="0.5" step="0.5" required></div><div class="field"><label for="trusted-earned">Trusted marks (optional)</label><input id="trusted-earned" type="number" min="0" step="0.5" placeholder="e.g. raw 18 → trusted 16"><div class="trusted-note">Raw marks minus unsupported/lucky marks. Leave blank if you did not audit this attempt.</div></div>
+        <div class="field"><label for="marks-earned">Marks earned</label><input id="marks-earned" type="number" min="0" step="0.5" required><div class="trusted-note">Enter 0 only when strict marking actually awarded zero.</div></div>
+        <div class="field"><label for="marks-total">Marks available</label><input id="marks-total" type="number" min="0.5" step="0.5" required><div class="trusted-note">If marking is unavailable, leave this attempt unsaved.</div></div><div class="field"><label for="trusted-earned">Trusted marks (optional)</label><input id="trusted-earned" type="number" min="0" step="0.5" placeholder="e.g. raw 18 → trusted 16"><div class="trusted-note">Raw marks minus unsupported/lucky marks. Leave blank if you did not audit this attempt.</div></div>
         <div class="field"><label for="attempt-minutes">Minutes used</label><input id="attempt-minutes" type="number" min="1" max="360" required></div>
         <div class="field"><label for="attempt-items">Questions / items completed</label><input id="attempt-items" type="number" min="1" max="500" step="1" value="1" required></div>
         <div class="field"><label for="attempt-confidence">Confidence before marking</label><select id="attempt-confidence" required><option value="low">Low / guessed</option><option value="medium">Medium / unsure</option><option value="high">High / expected correct</option></select></div>
@@ -957,34 +1030,99 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
 </dialog>
 
 <dialog id="timer-dialog">
-  <div class="dialog-head"><div><div class="eyebrow">Deep work · V22</div><h2 id="timer-topic">Closed-book attempt</h2></div><button class="icon-btn" type="button" data-close-timer aria-label="Close">×</button></div>
+  <div class="dialog-head"><div><div class="eyebrow">Deep work · V28</div><h2 id="timer-topic">Closed-book attempt</h2></div><button class="icon-btn" type="button" data-close-timer aria-label="Close">×</button></div>
   <div class="dialog-body">
     <div class="timer-phase" id="timer-phase">TEST · AI-free · closed book</div>
-    <div class="timer-presets"><button class="secondary-btn" type="button" data-timer-preset="15">15 · recall</button><button class="secondary-btn" type="button" data-timer-preset="30">30 · rescue</button><button class="secondary-btn" type="button" data-timer-preset="60">60 · standard</button><button class="secondary-btn on" type="button" data-timer-preset="90">90 · deep</button><button class="secondary-btn" type="button" data-timer-preset="120">120 · full</button></div>
+    <div class="timer-presets"><button class="secondary-btn" type="button" data-timer-preset="15">15 · recall</button><button class="secondary-btn" type="button" data-timer-preset="30">30 · rescue</button><button class="secondary-btn" type="button" data-timer-preset="60">60 · standard</button><button class="secondary-btn on" type="button" data-timer-preset="90">90 · deep</button><button class="secondary-btn" type="button" data-timer-preset="120">120 · paper</button><button class="secondary-btn" type="button" data-timer-preset="180">180 · paper</button></div>
     <div class="timer-display" id="timer-display">90:00</div>
     <div class="timer-controls"><button class="secondary-btn" id="timer-reset" type="button">Reset</button><button class="primary-btn" id="timer-toggle" type="button">Start</button><button class="secondary-btn" id="timer-skip" type="button">Finish + log</button></div>
+    <section class="timer-splits" aria-label="Paper section splits">
+      <button class="secondary-btn" type="button" id="timer-lap" disabled>Record section split</button>
+      <ol id="timer-laps"></ol>
+      <p id="timer-lap-status" role="status"></p>
+      <details id="timer-last-paper" hidden><summary>Last finished paper block</summary><p id="timer-last-duration"></p><ol id="timer-last-laps"></ol></details>
+    </section>
     <div class="timer-note" id="timer-note">Your preferred mode is long-form focus. Phone away; no notes or AI during TEST. When the block ends, mark and diagnose before opening more resources.</div>
   </div>
 </dialog>
 
-<dialog id="data-dialog">
-  <div class="dialog-head"><div><div class="eyebrow">Local data</div><h2>Backup & identity</h2></div><button class="icon-btn" type="button" data-close-data aria-label="Close">×</button></div>
-  <div class="dialog-body"><div class="form-grid"><div class="field"><label for="profile-name">Student name</label><input id="profile-name" maxlength="80"></div><div class="field"><label for="profile-year">Exam year</label><input id="profile-year" maxlength="8" inputmode="numeric" placeholder="2027"></div><div class="field full"><label for="profile-target">Target / goal (optional)</label><input id="profile-target" maxlength="100" placeholder="e.g. 3 As · Medicine"></div><div class="field full"><label for="profile-line">Display line</label><input id="profile-line" maxlength="140"></div></div><div class="privacy-box"><b>Local-first by design.</b><span>Your browser copy works without sign-in. Connect cloud saving on Command to keep your evidence in your account across devices. Export a JSON backup for an independent copy.</span></div><p class="muted" id="backup-status" style="font-size:10px;line-height:1.6;margin:12px 0 6px">No backup recorded yet.</p><p class="muted" id="recovery-status" style="font-size:10px;line-height:1.6;margin:0 0 16px">Recovery snapshots: 0 · V22 keeps up to 10</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="primary-btn" id="save-profile" type="button">Save identity</button><button class="secondary-btn" id="export-data" type="button">Export JSON backup</button><button class="secondary-btn" id="weekly-report" type="button">Export 7-day review</button><button class="secondary-btn" id="import-data" type="button">Import backup / legacy data</button><button class="danger-btn" id="reset-data" type="button">Reset all data</button></div><input class="hidden" id="import-file" type="file" accept="application/json,.json"></div>
+<dialog id="recall-dialog" aria-labelledby="recall-title">
+  <div class="dialog-head">
+    <div><h2 id="recall-title">Recall cards</h2></div>
+    <button class="icon-btn" id="recall-close" type="button" aria-label="Close recall cards">×</button>
+  </div>
+  <div class="dialog-body">
+    <p>Answer from memory, then check your wording. Card reviews are self-ratings and do not change paper marks or repair stages.</p>
+    <section id="recall-body" aria-label="Recall deck">
+      <div class="recall-toolbar">
+        <label>Subject<select id="recall-filter"><option value="all">All subjects</option></select></label>
+        <strong id="recall-summary" tabindex="-1"></strong>
+        <button class="primary-btn" id="recall-start" type="button">Start due review</button>
+      </div>
+      <section id="recall-study" hidden>
+        <p id="recall-context"></p>
+        <h3 id="recall-prompt" tabindex="-1"></h3>
+        <button class="secondary-btn" id="recall-reveal" type="button">Reveal answer</button>
+        <div id="recall-answer" tabindex="-1" hidden><p id="recall-answer-text"></p><p id="recall-reference-text"></p></div>
+        <div id="recall-ratings" class="recall-actions" role="group" aria-label="Rate your recall" hidden>
+          <button class="secondary-btn" type="button" data-recall-rating="again">Again</button>
+          <button class="secondary-btn" type="button" data-recall-rating="hard">Hard</button>
+          <button class="secondary-btn" type="button" data-recall-rating="good">Good</button>
+          <button class="secondary-btn" type="button" data-recall-rating="easy">Easy</button>
+        </div>
+      </section>
+      <details id="recall-editor">
+        <summary>Write a card</summary>
+        <form id="recall-form" class="recall-form">
+          <label>Subject<select name="subject" required></select></label>
+          <label>Topic<input name="topic" maxlength="100"></label>
+          <label>Prompt<textarea name="prompt" rows="2" maxlength="700" required></textarea></label>
+          <label>Answer or marking points<textarea name="answer" rows="3" maxlength="2000" required></textarea></label>
+          <label>Source reference<input name="reference" maxlength="180"></label>
+          <div class="recall-actions"><button class="primary-btn" id="recall-save" type="submit">Add card</button><button class="secondary-btn" id="recall-cancel-edit" type="button" hidden>Cancel edit</button></div>
+        </form>
+      </details>
+      <details id="recall-library"><summary>Browse and edit cards</summary><ul id="recall-list"></ul></details>
+    </section>
+    <details>
+      <summary>Private deck backup</summary>
+      <p>Saved in this browser. Export a deck backup to move cards to another device, or export the current subject view to Anki. The Anki file carries card content, while the deck backup also keeps review dates.</p>
+      <div class="recall-actions"><button class="secondary-btn" id="recall-export" type="button">Export deck backup</button><button class="secondary-btn" id="recall-anki" type="button">Export to Anki</button><label>Import and merge <input id="recall-import" type="file" accept=".json,application/json"></label></div>
+    </details>
+    <p id="recall-status" role="status"></p>
+  </div>
 </dialog>
 
-<dialog id="welcome-dialog">
+<dialog id="cycle-review-dialog" aria-labelledby="cycle-review-title">
+  <div class="dialog-head"><h2 id="cycle-review-title">Compare saved study cycles</h2><button class="icon-btn" id="cycle-review-close" type="button" aria-label="Close comparison">×</button></div>
+  <div class="dialog-body">
+    <p>Choose which progress this version should show. The older version keeps its own saved copy. Your marked attempts and retests are separate.</p>
+    <div class="form-grid">
+      <div class="field"><h3>This version</h3><p id="cycle-review-current"></p><button class="primary-btn" id="cycle-review-keep" type="button">Keep this version’s progress</button></div>
+      <div class="field"><h3>Earlier version</h3><p id="cycle-review-legacy"></p><button class="secondary-btn" id="cycle-review-adopt" type="button">Use earlier progress here</button></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="data-dialog" aria-labelledby="profile-backup-title">
+  <div class="dialog-head"><div><div class="eyebrow">Local data</div><h2 id="profile-backup-title">Profile &amp; backup</h2></div><button class="icon-btn" type="button" data-close-data aria-label="Close">×</button></div>
+  <div class="dialog-body"><div class="form-grid"><div class="field"><label for="profile-name">Student name</label><input id="profile-name" maxlength="80"></div><div class="field"><label for="profile-year">Exam year</label><input id="profile-year" maxlength="8" inputmode="numeric" placeholder="2027"></div><div class="field full"><label for="profile-target">Target / goal (optional)</label><input id="profile-target" maxlength="100" placeholder="e.g. 3 As · Medicine"></div><div class="field full"><label for="profile-line">Display line</label><input id="profile-line" maxlength="140"></div></div><div class="privacy-box"><b>Local-first by design.</b><span>Your browser copy works without sign-in. Connect cloud saving on Command to keep your evidence in your account across devices. Export a JSON backup for an independent copy.</span></div><div class="privacy-box"><b>Browser storage</b><span id="storage-retention" role="status">Checking this browser…</span><button id="request-retention" type="button" class="secondary-btn" hidden>Ask to keep local data</button><span>Clearing browser data or losing this device can still erase records. Save a private JSON copy before changing devices.</span></div><p class="muted" id="backup-status" style="font-size:10px;line-height:1.6;margin:12px 0 6px">No backup recorded yet.</p><p class="muted" id="recovery-status" style="font-size:10px;line-height:1.6;margin:0 0 16px">Recovery snapshots: 0 · V28 keeps up to 10</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="primary-btn" id="save-profile" type="button">Save profile</button><button class="secondary-btn" id="export-data" type="button">Export JSON backup</button><button class="secondary-btn" id="weekly-report" type="button">Export 7-day review</button><button class="secondary-btn" id="import-data" type="button">Import backup / legacy data</button><button class="danger-btn" id="reset-data" type="button">Reset all data</button></div><input class="hidden" id="import-file" type="file" accept="application/json,.json"></div>
+<p id="profile-save-feedback" role="alert"></p>
+<div id="legacy-raw-export-row"><p class="muted" id="legacy-raw-export-help" style="font-size:10px;line-height:1.6;margin:0 0 8px">Optional raw copy of exact stored strings for older Command Centre keys. Keys are read sequentially, so concurrent tab writes can produce a mixed-time file. This file cannot restore records in-app or replace the original browser profile. It may contain private academic records; keep it private.</p><button class="secondary-btn" id="export-retained-legacy" type="button" aria-describedby="legacy-raw-export-help">Export retained legacy raw records</button></div>
+</dialog>
+
+<dialog id="welcome-dialog" aria-labelledby="welcome-title">
   <form id="welcome-form">
-    <div class="dialog-head"><div><div class="eyebrow">V22 Community Edition · local-first</div><h2>Build your private A/L performance system</h2></div></div>
+    <div class="dialog-head"><div><h2 id="welcome-title">Set up your study profile</h2></div></div>
     <div class="dialog-body">
-      <p class="muted" style="font-size:11px;line-height:1.7;margin:0 0 18px">This dashboard is for G.C.E. A/L Biological Science students studying Physics, Chemistry and Biology. Your performance records are browser-first. Exports and optional cloud saving are explicit owner actions.</p>
+      <p class="welcome-intro">Your marks and corrections are saved in this browser. You can start practising now and add your profile later.</p>
       <div class="form-grid">
         <div class="field full"><label for="welcome-name">Your name</label><input id="welcome-name" maxlength="80" placeholder="e.g. Niron" autocomplete="name" required></div>
         <div class="field"><label for="welcome-year">Exam year</label><input id="welcome-year" maxlength="8" inputmode="numeric" value="2027" required></div>
         <div class="field"><label for="welcome-target">Target (optional)</label><input id="welcome-target" maxlength="100" placeholder="e.g. 3 As · Medicine"></div>
         <div class="field full"><label for="welcome-goal">Display line</label><input id="welcome-goal" maxlength="140" value="2027 A/L Bio Science · evidence over guesswork" required></div>
       </div>
-      <div class="onboarding-loop"><span>1 · TEST</span><span>2 · DIAGNOSE</span><span>3 · REPAIR</span><span>4 · TRANSFER</span><span>5 · RETEST</span></div>
-      <div class="dialog-actions"><button class="secondary-btn" id="welcome-import" type="button">Restore a backup</button><button class="primary-btn" type="submit">Enter my Powerhouse</button></div>
+      <p id="welcome-save-feedback" role="alert"></p><div class="dialog-actions"><button class="secondary-btn" id="welcome-import" type="button">Restore a backup</button><button class="secondary-btn" id="welcome-skip" type="button">Continue without a profile</button><button class="primary-btn" type="submit">Save profile</button></div>
     </div>
   </form>
 </dialog>
@@ -1001,8 +1139,8 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
   <div class="owner">Legacy dashboard migration shell</div>
 </header>
 
-<aside class="proof-contract" aria-label="V22 evidence rule">
-  <strong>V22 EVIDENCE RULE</strong>
+<aside class="proof-contract" aria-label="V28 evidence rule">
+  <strong>V28 EVIDENCE RULE</strong>
   <span>Attempt → Mark → Diagnose → Repair → Transfer → Retest. A score without a repaired error is only a signal.</span>
 </aside>
 
@@ -1053,9 +1191,9 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
 <div class="save-note">Legacy local-rating migration shell</div>
 </div>
 
-<script src="./evidence-rules.js"></script>
-<script src="./powerhouse/model.js"></script>
-<script>
+<script type="application/x-powerhouse-private" data-private-src="./evidence-rules.js"></script>
+<script type="application/x-powerhouse-private" data-private-src="./powerhouse/model.js"></script>
+<script type="application/x-powerhouse-private" id="private-dashboard-inline">
 const SYL = {
   physics: { color:'var(--phy)', abbr:'phy', units:[
     {n:"01 · Measurements", t:["Physical quantities & SI units","Fundamental & derived units","Dimensions & dimensional analysis","Scalars vs vectors","Vector addition & resolution","Errors: systematic & random","Precision vs accuracy","Significant figures & rounding"]},
@@ -1336,24 +1474,28 @@ function blankDailyValues() {
   return out;
 }
 
+function recoveryBytes() {
+  return localStorage.getItem(RECOVERY_KEY) ?? localStorage.getItem(PREVIOUS_POWERHOUSE_RECOVERY_KEY) ?? localStorage.getItem(PREVIOUS_RECOVERY_KEY);
+}
 function snapshotState(label = 'manual') {
   try {
-    if (!localStorage.getItem(RECOVERY_KEY) && localStorage.getItem(PREVIOUS_POWERHOUSE_RECOVERY_KEY)) localStorage.setItem(RECOVERY_KEY, localStorage.getItem(PREVIOUS_POWERHOUSE_RECOVERY_KEY));
-    if (!localStorage.getItem(RECOVERY_KEY) && localStorage.getItem(PREVIOUS_RECOVERY_KEY)) localStorage.setItem(RECOVERY_KEY, localStorage.getItem(PREVIOUS_RECOVERY_KEY));
-    const snapshots = JSON.parse(localStorage.getItem(RECOVERY_KEY) || '[]');
-    snapshots.unshift({ id: uid(), at: new Date().toISOString(), label, state: { ...state, evidenceCycle } });
-    const next = JSON.stringify(snapshots.slice(0, 10));
-    localStorage.setItem(RECOVERY_KEY, next);
-    return localStorage.getItem(RECOVERY_KEY) === next;
+    const raw = recoveryBytes();
+    const snapshots = raw === null ? [] : JSON.parse(raw);
+    if (!Array.isArray(snapshots) || snapshots.some(item => !item || typeof item !== 'object' || Array.isArray(item) || !item.state || typeof item.state !== 'object' || Array.isArray(item.state))) return false;
+    const next = [{ id:uid(), at:new Date().toISOString(), label, state:typeof evidenceCycle === 'undefined' ? state : { ...state, evidenceCycle } }, ...snapshots];
+    if (recoveryBytes() !== raw) return false;
+    const encoded = JSON.stringify(next.slice(0,10));
+    localStorage.setItem(RECOVERY_KEY, encoded);
+    return localStorage.getItem(RECOVERY_KEY) === encoded;
   } catch { return false; }
 }
-
 function recoveryCount() {
   try {
-    if (!localStorage.getItem(RECOVERY_KEY) && localStorage.getItem(PREVIOUS_POWERHOUSE_RECOVERY_KEY)) localStorage.setItem(RECOVERY_KEY, localStorage.getItem(PREVIOUS_POWERHOUSE_RECOVERY_KEY));
-    if (!localStorage.getItem(RECOVERY_KEY) && localStorage.getItem(PREVIOUS_RECOVERY_KEY)) localStorage.setItem(RECOVERY_KEY, localStorage.getItem(PREVIOUS_RECOVERY_KEY));
-    return JSON.parse(localStorage.getItem(RECOVERY_KEY) || '[]').length || 0; }
-  catch (_) { return 0; }
+    const raw = recoveryBytes();
+    if (raw === null) return 0;
+    const snapshots = JSON.parse(raw);
+    return Array.isArray(snapshots) ? snapshots.length : null;
+  } catch { return null; }
 }
 
 function defaultState() {
@@ -1423,6 +1565,8 @@ let timerHandle = null;
 let timerDeadline = null;
 let focusRecommendedMinutes = DEFAULT_FOCUS_MINUTES;
 let focusCustomLabel = '';
+let timerTopicKey = '';
+let timerMode = '';
 let plannerUnfinishedOnly = false;
 
 const $ = (id) => document.getElementById(id);
@@ -1601,10 +1745,13 @@ function courseCorrectionForError(code) {
   };
   return map[code] || 'Keep collecting clean evidence before changing strategy.';
 }
+let backupExportedInTab = null;
+function lastBackupAt() { return backupExportedInTab || state.lastExportedAt; }
 function backupHealth() {
-  if (!state.lastExportedAt) return 'Due';
-  const days = (Date.now() - new Date(state.lastExportedAt).getTime()) / 86400000;
-  return days <= 7 ? 'Good' : 'Due';
+  const lastBackup = lastBackupAt();
+  if (!lastBackup) return 'Due';
+  const days = (Date.now() - new Date(lastBackup).getTime()) / 86400000;
+  return Number.isFinite(days) && days >= 0 && days < 7 ? 'Recent' : 'Due';
 }
 function renderCourseCorrection() {
   if (!$('panel-course')) return;
@@ -1896,6 +2043,75 @@ function deleteDailyEntry(id) {
   toast('Daily output deleted.');
 }
 
+function donatedTrackerRows(incoming) {
+  if (Array.isArray(incoming?.dailyProgress)) return incoming.dailyProgress;
+  if (Array.isArray(incoming?.daily_progress)) return incoming.daily_progress;
+  if (Array.isArray(incoming?.progressData)) return incoming.progressData;
+  if (Array.isArray(incoming?.progress_data)) return incoming.progress_data;
+  if (Array.isArray(incoming) && incoming.some(row => row?.date)) return incoming;
+  return [];
+}
+
+function mapDonatedTrackerToDaily(incoming) {
+  const rows = donatedTrackerRows(incoming);
+  if (!rows.length) throw new Error('Invalid backup');
+
+  const subjectNames = incoming?.examSettings?.subjectNames || incoming?.subjectNames || incoming?.exam_settings?.subject_names || {};
+  const keyMap = Object.create(null);
+  Object.keys(subjectNames || {}).forEach(key => {
+    const label = String(subjectNames[key] || '').toLowerCase();
+    if (label.includes('physics')) keyMap[key] = 'physics';
+    else if (label.includes('chem')) keyMap[key] = 'chemistry';
+    else if (label.includes('bio')) keyMap[key] = 'biology';
+  });
+  ['physics','chemistry','biology'].forEach(key => keyMap[key] ||= key);
+
+  // Never silently discard a populated subject from a legacy tracker.
+  // If old keys such as ICT/Math are present and their labels do not tell us
+  // whether they correspond to Chemistry/Biology, preserve the payload intact
+  // for a later explicit mapping instead of partially importing it.
+  const metaKeys = new Set(['date','entryId','timestamp','id','created_at','updated_at','user_id','progress_data','progressData']);
+  const unknownPopulated = new Set();
+  rows.forEach(row => {
+    const source = row.progress_data || row.progressData || row;
+    Object.entries(source || {}).forEach(([key, value]) => {
+      if (metaKeys.has(key) || keyMap[key] || typeof value !== 'object' || value == null) return;
+      const total = Object.values(value).reduce((sum, n) => sum + (Number(n) || 0), 0);
+      if (total > 0) unknownPopulated.add(key);
+    });
+  });
+  if (unknownPopulated.size) {
+    return { reason: `Subject mapping required for: ${[...unknownPopulated].join(', ')}` };
+  }
+
+  const entries = [];
+  rows.forEach(row => {
+    const source = row.progress_data || row.progressData || row;
+    const entry = { id: uid(), date: row.date || source.date || todayISO(), timestamp: row.created_at || row.timestamp || new Date().toISOString(), note:'Imported legacy tracker', ...blankDailyValues() };
+    let changed = false;
+    Object.entries(keyMap).forEach(([oldKey, subject]) => {
+      const values = source?.[oldKey];
+      if (!values || typeof values !== 'object') return;
+      const candidates = {
+        mcqs: Number(values.mcqs || 0),
+        structured: Number(values.structured || values.structuredQuestions || 0),
+        essays: Number(values.essays || 0),
+        fullPapers: Number(values.fullPapers || values.full_papers || 0),
+        retests: Number(values.retests || 0)
+      };
+      DAILY_FIELDS.forEach(field => {
+        const n = Math.max(0, Number(candidates[field.id] || 0));
+        entry[subject][field.id] += n;
+        if (n > 0) changed = true;
+      });
+    });
+    if (changed) entries.push(entry);
+  });
+
+  return entries.length ? { entries } : { reason: 'No safely mappable Bio/Chem/Physics output fields' };
+}
+
+
 function navigate(panel) {
   if (panel === 'planner' && courseState().disciplineMode !== false && !hasMarkedOutputToday()) {
     const override = confirm(`Execution Lock: no marked attempt has been logged today. Syllabus planning is secondary to output.\n\nPress Cancel to return to Command and produce evidence. Press OK only if you intentionally need a one-time planning override.`);
@@ -1905,6 +2121,11 @@ function navigate(panel) {
       courseState().planningOverrides = courseState().planningOverrides.slice(0,100);
       saveState(); toast('One-time planning override recorded. Keep it brief.');
     }
+  }
+  // Build each syllabus once, on first use. Preserve filters and expanded units on return.
+  if (SUBJECTS.includes(panel) && !$('summary-' + panel)) {
+    buildSubjectPanel(panel);
+    updateSubjectPanel(panel);
   }
   activePanel = panel;
   document.querySelectorAll('#app-tabs .tab').forEach(t => { t.classList.toggle('active', t.dataset.panel === panel); if(t.dataset.panel) {t.setAttribute('aria-controls','panel-'+t.dataset.panel); if(t.dataset.panel===panel)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current');} });
@@ -1918,17 +2139,14 @@ function buildSubjectPanel(subject) {
   const target = $(`panel-${subject}`);
   target.innerHTML = `
     <div class="subject-summary" id="summary-${subject}"></div>
-    ${subject === 'biology' ? '<p><a class="secondary-btn tab-link" href="./biology-academy/" data-academy-link>Practise in Biology Academy</a></p>' : ''}
     <div class="subject-toolbar">
+      ${subject === 'biology' ? '<a class="secondary-btn" href="./biology-academy/" data-academy-link>Practise in Biology Academy</a>' : ''}
       <input class="search-box" id="search-${subject}" type="search" placeholder="Search ${titleCase(subject)} topics…" aria-label="Search ${titleCase(subject)} topics">
       <select class="filter-select" id="filter-${subject}" aria-label="Filter topics"><option value="all">All topics</option><option value="weak">Weak / medium</option><option value="evidence">Has evidence</option><option value="untested">Untested</option><option value="due">Retest due</option></select>
       <button class="secondary-btn" type="button" data-expand-subject="${subject}">Expand all</button>
     </div>
     <div id="units-${subject}"></div>
     <p class="muted" style="font-size:9px;line-height:1.6;margin:14px 4px">Scope note: this topic index is inherited from the supplied file. Cross-check it against the current official Sri Lankan syllabus before treating it as exhaustive.</p>`;
-
-  const academyLink = target.querySelector('[data-academy-link]');
-  if (academyLink && shareSafeMode) academyLink.href = './biology-academy/?share=1';
 
   const units = $(`units-${subject}`);
   SYL[subject].units.forEach((unit, ui) => {
@@ -2002,7 +2220,9 @@ function filterSubject(subject) {
     wrap.classList.toggle('hidden', visible === 0);
     if ((query || mode !== 'all') && visible) {
       wrap.querySelector('[data-unit-list]').classList.add('open');
-      wrap.querySelector('[data-unit-header]').classList.add('open');
+      const header = wrap.querySelector('[data-unit-header]');
+      header.classList.add('open');
+      header.setAttribute('aria-expanded', 'true');
     }
   });
 }
@@ -2146,7 +2366,6 @@ function renderNextAction() {
   const priority = priorityTopics(1)[0];
   let topic = overdue ? getTopic(overdue.topicKey) : priority;
   focusTopicKey = topic?.key || '';
-  focusCustomLabel = '';
   if (!hasMarkedOutputToday()) {
     focusRecommendedMinutes = 90;
     $('next-action-title').textContent = topic ? `First proof today: ${topic.name}` : 'First proof today: one honest timed attempt.';
@@ -2193,32 +2412,93 @@ function refreshBackupHealth() {
   if (!el) return;
   el.classList.remove('good','warn','bad');
   const attempts = state.attempts.length;
-  if (!state.lastExportedAt) {
+  const lastBackup = lastBackupAt();
+  if (!lastBackup) {
     if (attempts >= 3) { el.textContent = 'Backup !'; el.classList.add('bad'); }
     else { el.textContent = attempts ? 'Backup new' : 'Backup —'; if (attempts) el.classList.add('warn'); }
     return;
   }
-  const age = Math.max(0, Math.floor((Date.now() - new Date(state.lastExportedAt).getTime()) / 86400000));
-  if (age <= 7) { el.textContent = 'Backup ✓'; el.classList.add('good'); }
-  else if (age <= 14) { el.textContent = `Backup ${age}d`; el.classList.add('warn'); }
-  else { el.textContent = 'Backup !'; el.classList.add('bad'); }
+  const age = Math.floor((Date.now() - new Date(lastBackup).getTime()) / 86400000);
+  if (!Number.isFinite(age) || age < 0) { el.textContent = 'Check backup'; el.classList.add('bad'); return; }
+  el.textContent = age >= 7 ? 'Backup due' : 'Backup ' + age + 'd';
+  el.title = (backupExportedInTab ? 'Download requested ' : 'Date in saved record is ') + age + ' days ago. Check your private file.';
+  el.classList.add(age < 7 ? 'good' : age <= 14 ? 'warn' : 'bad');
 }
 
 let shareSafeMode = false;
-function toggleShareSafe() {
-  shareSafeMode = !shareSafeMode;
-  document.body.classList.toggle('share-safe', shareSafeMode);
-  document.querySelectorAll('[data-academy-link]').forEach(link => {
-    link.href = shareSafeMode ? './biology-academy/?share=1' : './biology-academy/';
-  });
-  const practicalLink = document.getElementById('practical-lab-link');
-  if (practicalLink) practicalLink.href = shareSafeMode ? './practical-lab/?share=1' : './practical-lab/';
-  $('share-safe-btn')?.classList.toggle('on', shareSafeMode);
-  $('share-safe-btn')?.setAttribute('aria-pressed', String(shareSafeMode));
-  $('identity-line').textContent = shareSafeMode ? 'Community Edition · private performance hidden' : `${state.profile.name} · ${profileDisplayLine()}`;
-  if (shareSafeMode) document.querySelectorAll('dialog[open]').forEach(d => d.close());
-  toast(shareSafeMode ? 'Share-safe mode ON. Personal performance is obscured.' : 'Share-safe mode OFF.');
+let shareModeFromUrl = false;
+let privateBodyFragment = null;
+let privateBodyObserver = null;
+function retainPrivateBodyNode(node) {
+  if (!privateBodyFragment || node === $('share-safe-view') || (node.nodeType === 1 && node.tagName === 'SCRIPT')) return false;
+  privateBodyFragment.appendChild(node);
+  return true;
 }
+function isolatePrivateBody() {
+  if (privateBodyFragment) return;
+  privateBodyFragment = document.createDocumentFragment();
+  for (const node of [...document.body.childNodes]) retainPrivateBodyNode(node);
+  if (typeof MutationObserver === 'function') {
+    privateBodyObserver = new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) retainPrivateBodyNode(node);
+    });
+    privateBodyObserver.observe(document.body, { childList: true });
+  }
+}
+function restorePrivateBody() {
+  privateBodyObserver?.disconnect();
+  privateBodyObserver = null;
+  if (privateBodyFragment) document.body.insertBefore(privateBodyFragment, $('share-safe-view'));
+  privateBodyFragment = null;
+}
+function setShareSafeMode(next, source = 'manual') {
+  if (shareSafeMode === next) return;
+  shareSafeMode = next;
+  shareModeFromUrl = next && source === 'url';
+  globalThis.__POWERHOUSE_SHARE_SAFE__ = next;
+  document.documentElement.classList.toggle('share-safe-boot', next);
+  document.body.classList.toggle('share-safe', next);
+  $('share-safe-view')?.setAttribute('aria-hidden', String(!next));
+  if (next) {
+    if (timerHandle) { clearInterval(timerHandle); timerHandle = null; timerDeadline = null; }
+    if ($('timer-dialog')?.open) document.querySelector('[data-close-timer]')?.click();
+    document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
+  } else restorePrivateBody();
+  const practicalLink = document.getElementById('practical-lab-link');
+  if (practicalLink) practicalLink.href = next ? './practical-lab/?share=1' : './practical-lab/';
+  for (const link of document.querySelectorAll('[data-academy-link]')) link.href = shareSafeMode ? './biology-academy/?share=1' : './biology-academy/';
+  $('share-safe-btn')?.classList.toggle('on', next);
+  $('share-safe-btn')?.setAttribute('aria-pressed', String(next));
+  const identity = $('identity-line');
+  if (identity) identity.textContent = next ? 'Community Edition · private performance hidden' : `${state.profile.name} · ${profileDisplayLine()}`;
+  // Let panels retire private work while their controls are still attached.
+  // On return, refresh panels only after their original controls are restored.
+  document.dispatchEvent(new Event('powerhouse-share-state'));
+  if (next) isolatePrivateBody();
+  else { showLastPaper(); refreshAll(); toast('Share-safe mode OFF. Your saved records and open drafts are unchanged.'); }
+}
+function toggleShareSafe() { setShareSafeMode(!shareSafeMode); }
+function syncShareModeFromNavigation() {
+  const requested = new URLSearchParams(location.search).getAll('share').includes('1');
+  if (requested && !shareSafeMode) setShareSafeMode(true, 'url');
+  else if (!requested && shareSafeMode && shareModeFromUrl) setShareSafeMode(false, 'url');
+}
+for (const method of ['pushState', 'replaceState']) {
+  const original = history[method].bind(history);
+  history[method] = (...args) => { const result = original(...args); syncShareModeFromNavigation(); return result; };
+}
+window.addEventListener('popstate', syncShareModeFromNavigation);
+window.addEventListener('pageshow', syncShareModeFromNavigation);
+if (!globalThis.__POWERHOUSE_SHARE_BOOT__) document.getElementById('share-safe-return')?.addEventListener('click', event => {
+  if (!privateBodyFragment) return;
+  event.preventDefault();
+  const privateUrl = new URL(location.href);
+  if (privateUrl.searchParams.getAll('share').includes('1')) {
+    privateUrl.searchParams.delete('share');
+    history.replaceState(history.state, '', privateUrl);
+  }
+  setShareSafeMode(false);
+});
 
 function diagnosisHint(subject) {
   if (subject === 'physics') return '<b>Physics lens:</b> locate the first failure point — model/concept, equation choice, graph, sign/direction, algebra, units or assumption. Repair the first wrong decision, not only the final number.';
@@ -2228,7 +2508,10 @@ function diagnosisHint(subject) {
 
 function refreshDiagnosisHint() {
   const el = $('attempt-diagnosis-hint');
-  if (el) el.innerHTML = diagnosisHint($('attempt-subject')?.value || 'physics');
+  if (!el) return;
+  const subject = $('attempt-subject')?.value;
+  if (!SUBJECTS.includes(subject)) { el.textContent = 'Choose a subject to see its marking focus.'; return; }
+  el.innerHTML = diagnosisHint(subject);
 }
 
 function repairIntelligence() {
@@ -2298,20 +2581,40 @@ function renderRepairs() {
 
 function refreshAll() {
   renderKPIs(); renderExamTimeline(); renderPlanner(); renderDailyOutput(); renderSubjectPulse(); renderRetests(); renderErrors(); renderPriorityTopics(); renderCalibration(); renderAttempts(); renderNextAction(); renderCourseCorrection(); renderRepairs(); refreshBackupHealth();
-  SUBJECTS.forEach(updateSubjectPanel);
+  for (const subject of SUBJECTS) if ($('summary-' + subject)) updateSubjectPanel(subject);
   $('identity-line').textContent = shareSafeMode ? 'Community Edition · private performance hidden' : `${state.profile.name} · ${profileDisplayLine()}`;
   window.PowerhouseUpgrade?.onRender();
 }
 
 function fillTopicSelect(subject, selectedKey = '') {
   const select = $('attempt-topic');
-  select.innerHTML = SYL[subject].units.map((unit, ui) => `<optgroup label="${escapeHTML(unit.n)}">${unit.t.map((name, ti) => `<option value="${topicKey(subject, ui, ti)}"${topicKey(subject, ui, ti) === selectedKey ? ' selected' : ''}>${escapeHTML(name)}</option>`).join('')}</optgroup>`).join('');
+  if (!SUBJECTS.includes(subject)) { select.innerHTML = '<option value="">Choose a subject first</option>'; return; }
+  select.innerHTML = '<option value="">Choose a topic</option>' + SYL[subject].units.map((unit, ui) => `<optgroup label="${escapeHTML(unit.n)}">${unit.t.map((name, ti) => `<option value="${topicKey(subject, ui, ti)}"${topicKey(subject, ui, ti) === selectedKey ? ' selected' : ''}>${escapeHTML(name)}</option>`).join('')}</optgroup>`).join('');
+}
+const ATTEMPT_CONTEXT_KEY = 'al_performance_powerhouse_attempt_context_v1';
+function readAttemptContext() {
+  try {
+    if (shareSafeMode || globalThis.__POWERHOUSE_SHARE_BOOT__) return {subject:'',topicKey:''};
+    const saved = JSON.parse(localStorage.getItem(ATTEMPT_CONTEXT_KEY) || 'null');
+    if (!SUBJECTS.includes(saved?.subject)) return { subject: '', topicKey: '' };
+    const topic = typeof saved.topicKey === 'string' ? getTopic(saved.topicKey) : null;
+    const canonical = topic && topicKey(topic.subject, topic.unitIndex, topic.topicIndex);
+    return { subject: saved.subject, topicKey: topic?.subject === saved.subject && canonical === saved.topicKey ? canonical : '' };
+  } catch (_) { return { subject: '', topicKey: '' }; }
+}
+function rememberAttemptContext(subject, topicKey = '') {
+  if (shareSafeMode || globalThis.__POWERHOUSE_SHARE_BOOT__ || !SUBJECTS.includes(subject)) return;
+  const topic = getTopic(topicKey);
+  const saved = { subject, topicKey: topic?.subject === subject ? topicKey : '' };
+  try { localStorage.setItem(ATTEMPT_CONTEXT_KEY, JSON.stringify(saved)); } catch (_) {}
 }
 
-function openAttemptDialog(key = '', type = 'topic-question') {
-  if (shareSafeMode) { toast('Return to your private view to log an attempt.'); return; }
+function openAttemptDialog(key = '', type = 'topic-question', selectedSubject = '') {
+  if (shareSafeMode) return;
   const topic = getTopic(key);
-  const subject = topic?.subject || (SUBJECTS.includes(activePanel) ? activePanel : 'physics');
+  const remembered = readAttemptContext();
+  const subject = selectedSubject || topic?.subject || (SUBJECTS.includes(activePanel) ? activePanel : remembered.subject);
+  const selectedTopic = key || (remembered.subject === subject ? remembered.topicKey : '');
   $('attempt-form').reset();
   if ($('v6-edit-id')) $('v6-edit-id').value = '';
   if ($('v6-source-id')) $('v6-source-id').value = '';
@@ -2319,7 +2622,8 @@ function openAttemptDialog(key = '', type = 'topic-question') {
   $('attempt-date').value = todayISO();
   $('attempt-subject').value = subject;
   $('attempt-type').value = type;
-  fillTopicSelect(subject, key);
+  fillTopicSelect(subject, selectedTopic);
+  $('attempt-question').placeholder = 'e.g. 2023 Paper II, Q4(b)';
   if (['reattempt','fresh-transfer','delayed-retest'].includes(type)) $('attempt-question').placeholder = type === 'reattempt' ? 'e.g. Closed-book reattempt of 2023 Q4(b)' : type === 'fresh-transfer' ? 'e.g. Fresh question testing the same concept' : 'e.g. Delayed retest · fresh question';
   refreshDiagnosisHint();
   $('attempt-dialog').showModal();
@@ -2341,41 +2645,50 @@ function actionableRetests() {
 
 function submitAttempt(event) {
   event.preventDefault();
-  if (shareSafeMode) return;
-  const guesses = Number($('attempt-guesses').value || 0);
+  if (shareSafeMode || !$('attempt-dialog').open) return;
+  const parsedMarks = PowerhouseModel.parseMarks($('marks-earned').value, $('marks-total').value);
+  if (parsedMarks.error) { toast(parsedMarks.error); return; }
+  const { earned, total } = parsedMarks;
+  if (!PowerhouseEvidence.validDate($('attempt-date').value) || $('attempt-date').value > todayISO()) { toast('Use the date of a completed attempt, not a future date.'); return; }
+  let error = $('attempt-error').value;
+  const guesses = Math.max(0, Number($('attempt-guesses').value || 0));
+  if (!error && guesses > 0) error = 'G';
   const trustedRaw = $('trusted-earned').value.trim();
+  const trustedEarned = trustedRaw === '' ? null : Number(trustedRaw);
+  if (trustedEarned !== null && (trustedEarned < 0 || trustedEarned > earned)) { toast('Trusted marks must be between 0 and the raw marks earned.'); return; }
+  if (earned > total) { toast('Marks earned cannot exceed marks available.'); return; }
+  if (earned < total && !error) { toast('Choose the dominant error family for the lost marks.'); return; }
+  const items = Number($('attempt-items').value || 1);
+  const minutes = Number($('attempt-minutes').value);
+  if (!Number.isInteger(items) || items < 1 || !Number.isInteger(guesses) || guesses > items || !Number.isFinite(minutes) || minutes < 0 || (trustedEarned !== null && !Number.isFinite(trustedEarned))) { toast('Check item count, guesses, time and trusted marks.'); return; }
   const attempt = {
-    id: $('v6-edit-id')?.value || uid(), date: $('attempt-date').value, sourceAttemptId: $('v6-source-id')?.value || null,
-    subject: $('attempt-subject').value, topicKey: $('attempt-topic').value, type: $('attempt-type').value,
-    question: $('attempt-question').value.trim(), unaided: $('attempt-unaided').checked, novelQuestion: $('attempt-novel').checked,
-    earned: Number($('marks-earned').value), total: Number($('marks-total').value),
-    trustedEarned: trustedRaw === '' ? null : Number(trustedRaw),
-    minutes: Number($('attempt-minutes').value), items: Number($('attempt-items').value || 1), guesses,
-    confidence: $('attempt-confidence').value, error: $('attempt-error').value || (guesses > 0 ? 'G' : ''),
-    note: $('attempt-note').value.trim(), createdAt: new Date().toISOString()
+    id: $('v6-edit-id')?.value || uid(), date: $('attempt-date').value, sourceAttemptId: $('v6-source-id')?.value || null, subject: $('attempt-subject').value, topicKey: $('attempt-topic').value,
+    type: $('attempt-type').value,
+    question: $('attempt-question').value.trim(), unaided: $('attempt-unaided').checked, novelQuestion: $('attempt-novel').checked, earned, trustedEarned, total, minutes: Number($('attempt-minutes').value),
+    items: Math.max(1, Number($('attempt-items').value || 1)), guesses,
+    confidence: $('attempt-confidence').value, error, note: $('attempt-note').value.trim(), createdAt: new Date().toISOString()
   };
   const validation = PowerhouseModel.validateAttempt(attempt, todayISO());
   if (validation) { toast(validation); return; }
   const previousState = state;
-  const index = state.attempts.findIndex(a => a.id === attempt.id);
   const attempts = state.attempts.slice();
-  if (index >= 0) {
-    snapshotState('pre-attempt-edit');
-    const original = attempts[index];
-    attempts[index] = { ...original, ...attempt, createdAt: original.createdAt, updatedAt: attempt.createdAt };
+  const existingIndex = attempts.findIndex(a => a.id === attempt.id);
+  if (existingIndex >= 0) {
+    if (snapshotState('pre-attempt-edit') === false) { toast('Edit paused. Your draft and existing recovery history are still available.'); return; }
+    const original = attempts[existingIndex];
+    attempts[existingIndex] = { ...original, ...attempt, createdAt: original.createdAt, updatedAt: attempt.createdAt };
   } else attempts.push(attempt);
   const closedRetest = completeEligibleRetests(attempt, attempts);
-  if (!saveState()) {
-    state = previousState;
-    toast('Save failed. Keep the form open and export its draft before leaving.');
-    return;
-  }
+  if (!saveState()) { state=previousState; toast('This attempt was not saved. Keep the form open and export its draft before leaving.'); return; }
+  rememberAttemptContext(attempt.subject, attempt.topicKey);
   $('attempt-dialog').close();
   refreshAll();
-  if (closedRetest) toast('Matching retest completed. Proof saved.');
-  else if (['fresh-transfer', 'delayed-retest'].includes(attempt.type)) toast('Check saved. No matching due retest was closed.');
-  else if (state.retests.some(row => row.sourceAttemptId === attempt.id)) toast('Evidence saved. Retests scheduled for +3 and +7 days.');
-  else toast('Attempt saved.');
+  if (existingIndex < 0 && attempt.sourceAttemptId &&
+      window.PowerhouseVerificationDesk?.reviewSavedCheck(attempt.id)) {
+    toast('Check saved. Review it against the chosen weakness.');
+    return;
+  }
+  toast(closedRetest ? 'Successful proof saved. Matching due retest closed.' : ['fresh-transfer','delayed-retest'].includes(attempt.type) ? 'Check saved. No due retest met the closure criteria; keep repairing and retesting.' : !state.retests.some(row => row.sourceAttemptId === attempt.id) ? 'Attempt saved.' : 'Evidence saved. Retests scheduled for +3 and +7 days.');
 }
 
 function deleteAttempt(id) {
@@ -2383,6 +2696,7 @@ function deleteAttempt(id) {
   const attempt = state.attempts.find(a => a.id === id);
   if (!attempt || !confirm(`Delete the logged attempt “${attempt.question}”?`)) return;
   const previousState = state;
+  if (!backupImportPrivate() || snapshotState('pre-attempt-delete') === false) { toast('Deletion paused. Check your recovery copies first.'); return; }
   rebuildRetests(state.attempts.filter(a => a.id !== id), { id });
   if (!saveState()) {
     state = previousState;
@@ -2404,38 +2718,170 @@ const CYCLE_STEPS = [
   { title:'Delayed retest', hint:'Return after a delay and test the idea again from memory. Schedule the next due check.', type:'delayed-retest', label:'Log delayed retest' }
 ];
 function readCycle() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(CYCLE_KEY) || '{}');
-    return PowerhouseEvidence.normalizeCycle(saved, SUBJECTS, CYCLE_STEPS.length);
-  } catch (_) { return { subject:'biology', step:0, done:[] }; }
+  return PowerhouseEvidence.normalizeCycle(PowerhouseCycleStore.value, SUBJECTS, CYCLE_STEPS.length);
 }
+function validateCycle(value) {
+  const stepValid = step => Number.isInteger(step) && step >= 0 && step < CYCLE_STEPS.length;
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      Object.keys(value).some(key => !['subject', 'step', 'done'].includes(key)) ||
+      ('subject' in value && !SUBJECTS.includes(value.subject)) ||
+      ('step' in value && !stepValid(value.step)) ||
+      ('done' in value && (!Array.isArray(value.done) || !value.done.every(stepValid)))) {
+    throw new Error('The saved study cycle format needs review. Export its exact recovery copy.');
+  }
+}
+function openCycleStore() {
+  return TrinityStore.open({
+    getItem: key => localStorage.getItem(key),
+    setItem: (key, value) => localStorage.setItem(key, value),
+    keys: () => Object.keys(localStorage),
+    removeItem: key => localStorage.removeItem(key),
+  }, CYCLE_KEY, { isolated:true, validate:validateCycle });
+}
+let PowerhouseCycleStore = openCycleStore();
 let evidenceCycle = readCycle();
-function saveCycle() { try { localStorage.setItem(CYCLE_KEY, JSON.stringify(evidenceCycle)); window.PowerhouseUpgrade?.onSave(); } catch (_) {} }
+function prepareCycle(value) {
+  if (!backupImportPrivate()) throw new Error('Use your private view to save the study cycle.');
+  validateCycle(value);
+  if (PowerhouseCycleStore.readOnly) throw new Error(PowerhouseCycleStore.problem);
+  return PowerhouseEvidence.normalizeCycle(value, SUBJECTS, CYCLE_STEPS.length);
+}
+function saveCycle(value) {
+  try {
+    const next = prepareCycle(value);
+    PowerhouseCycleStore.save(next);
+    evidenceCycle = next;
+  } catch (error) {
+    toast('Study cycle save paused. ' + error.message);
+    return false;
+  }
+  try { window.PowerhouseUpgrade?.onSave(); }
+  catch { toast('Study cycle saved locally. Check sync before switching devices.'); }
+  return true;
+}
+
+let cycleReview = null;
+function endCycleReview() {
+  cycleReview = null;
+  const dialog = $('cycle-review-dialog');
+  if (!dialog) return;
+  if (dialog.open) dialog.close();
+  $('cycle-review-current').textContent = '';
+  $('cycle-review-legacy').textContent = '';
+}
+
+function readCycleConflict() {
+  const store = openCycleStore();
+  const { storedRaw, checkpointRaw, originalsRaw, pendingWrites } = store.copies();
+  if (storedRaw === null || checkpointRaw === null || pendingWrites.length) {
+    throw new Error('These copies need manual review. Export the private recovery file.');
+  }
+  const checkpoint = JSON.parse(checkpointRaw);
+  if (checkpoint?.schema !== 'trinity-checkpoint-v1' || checkpoint.mode !== 'isolated-v1' || checkpoint.sourceKey !== CYCLE_KEY ||
+      checkpoint.legacySourceKey !== CYCLE_KEY || checkpoint.legacySourceRaw !== checkpoint.legacyRaw ||
+      (checkpoint.legacyRaw !== null && typeof checkpoint.legacyRaw !== 'string') ||
+      checkpoint.legacyRaw === storedRaw || checkpoint.head !== store.raw || !store.value) {
+    throw new Error('These copies need manual review. Export the private recovery file.');
+  }
+  const legacy = JSON.parse(storedRaw);
+  validateCycle(legacy);
+  const originals = originalsRaw === null ? [] : JSON.parse(originalsRaw);
+  if (!Array.isArray(originals) || (checkpoint.legacyRaw !== null && !originals.some(row => row?.raw === checkpoint.legacyRaw))) {
+    throw new Error('The earlier original needs manual review. Export the private recovery file.');
+  }
+  return { store, current:store.value, legacy, signature:JSON.stringify([storedRaw, checkpointRaw, originalsRaw]) };
+}
+
+function openCycleReview() {
+  if (!backupImportPrivate()) return;
+  try {
+    const review = readCycleConflict();
+    const summary = value => {
+      const cycle = PowerhouseEvidence.normalizeCycle(value, SUBJECTS, CYCLE_STEPS.length);
+      return `${titleCase(cycle.subject)} · Step ${cycle.step + 1}: ${CYCLE_STEPS[cycle.step].title} · ${cycle.done.length}/${CYCLE_STEPS.length} recorded steps`;
+    };
+    $('cycle-review-current').textContent = summary(review.current);
+    $('cycle-review-legacy').textContent = summary(review.legacy);
+    $('cycle-review-dialog').showModal();
+    cycleReview = review;
+  } catch (error) {
+    endCycleReview();
+    toast(error.message);
+  }
+}
+
+async function chooseReviewedCycle(useLegacy) {
+  const review = cycleReview;
+  if (!backupImportPrivate()) { endCycleReview(); return; }
+  if (!review || !$('cycle-review-dialog').open) return;
+  await new Promise(resolve => setTimeout(resolve, 0));
+  if (!backupImportPrivate()) { endCycleReview(); return; }
+  if (cycleReview !== review || !$('cycle-review-dialog').open) return;
+  try {
+    const refreshed = readCycleConflict();
+    if (refreshed.signature !== review.signature) {
+      throw new Error('The saved copies changed. Reopen the comparison before choosing.');
+    }
+    refreshed.store.replace(useLegacy ? refreshed.legacy : refreshed.current);
+  } catch (error) {
+    endCycleReview();
+    renderCycle();
+    toast(error.message);
+    return;
+  }
+  PowerhouseCycleStore = openCycleStore();
+  evidenceCycle = readCycle();
+  endCycleReview();
+  renderCycle();
+  if (PowerhouseCycleStore.readOnly) {
+    toast('The choice was saved, but the earlier copy changed again. Review the saved copies.');
+    return;
+  }
+  window.PowerhouseUpgrade?.onSave();
+  toast('Study-cycle choice saved. Both original copies are available in private recovery.');
+}
+
 function renderCycle() {
-  const current = CYCLE_STEPS[evidenceCycle.step];
-  $('cycle-subject').value = evidenceCycle.subject;
-  $('cycle-next-title').textContent = `Step ${evidenceCycle.step+1} · ${current.title}`;
+  const privateView = backupImportPrivate();
+  const panel = $('cycle-panel'), status = $('cycle-save-status');
+  panel.hidden = !privateView;
+  panel.inert = !privateView;
+  const display = privateView ? evidenceCycle : { subject:'biology', step:0, done:[] };
+  const paused = privateView && PowerhouseCycleStore.readOnly;
+  status.hidden = !paused;
+  $('cycle-review-open').hidden = !paused;
+  status.textContent = paused ? 'Study cycle saving is paused. Open Data and backup for a private recovery copy.' : '';
+  const current = CYCLE_STEPS[display.step];
+  $('cycle-subject').value = display.subject;
+  $('cycle-subject').disabled = paused;
+  $('cycle-reset').disabled = paused;
+  $('cycle-next-title').textContent = `Step ${display.step+1} · ${current.title}`;
   $('cycle-next-title').className = 'cycle-subject-accent';
-  $('cycle-next-title').dataset.subject = evidenceCycle.subject;
+  $('cycle-next-title').dataset.subject = display.subject;
   $('cycle-next-copy').textContent = current.hint;
   $('cycle-action').textContent = current.label;
-  $('cycle-action').disabled = evidenceCycle.step > 0 && !evidenceCycle.done.includes(evidenceCycle.step - 1);
+  $('cycle-action').disabled = display.step > 0 && !display.done.includes(display.step - 1);
   $('cycle-action').title = $('cycle-action').disabled ? 'Complete the previous stage before starting this action.' : ''; 
-  $('cycle-complete').textContent = evidenceCycle.done.includes(evidenceCycle.step) ? 'Step recorded by you' : 'Mark step done';
-  $('cycle-complete').setAttribute('aria-pressed', String(evidenceCycle.done.includes(evidenceCycle.step)));
-  $('cycle-steps').innerHTML = CYCLE_STEPS.map((step,index) => `<button class="cycle-step" type="button" data-cycle-step="${index}" data-done="${evidenceCycle.done.includes(index)}" ${index===evidenceCycle.step?'aria-current="step"':''}><b>${evidenceCycle.done.includes(index)?'✓':String(index+1).padStart(2,'0')}</b><span>${escapeHTML(step.title)}</span></button>`).join('');
-  const count = evidenceCycle.done.length;
+  $('cycle-complete').textContent = display.done.includes(display.step) ? 'Step recorded by you' : 'Mark step done';
+  $('cycle-complete').disabled = paused;
+  $('cycle-complete').setAttribute('aria-pressed', String(display.done.includes(display.step)));
+  $('cycle-steps').innerHTML = CYCLE_STEPS.map((step,index) => `<button class="cycle-step" type="button" data-cycle-step="${index}" data-done="${display.done.includes(index)}" ${index===display.step?'aria-current="step"':''} ${paused?'disabled':''}><b>${display.done.includes(index)?'✓':String(index+1).padStart(2,'0')}</b><span>${escapeHTML(step.title)}</span></button>`).join('');
+  const count = display.done.length;
   $('cycle-progress-fill').style.width = `${count/CYCLE_STEPS.length*100}%`;
   $('cycle-progress').setAttribute('aria-valuenow', String(count));
 }
 function markCycleStepDone() {
+  if (!backupImportPrivate()) return;
   if (evidenceCycle.step > 0 && !evidenceCycle.done.includes(evidenceCycle.step - 1)) {
     toast('Complete the previous stage before closing this one.');
     return;
   }
-  if (!evidenceCycle.done.includes(evidenceCycle.step)) evidenceCycle.done.push(evidenceCycle.step);
-  if (evidenceCycle.step < CYCLE_STEPS.length - 1) evidenceCycle.step += 1;
-  saveCycle(); renderCycle();
+  const done = evidenceCycle.done.includes(evidenceCycle.step)
+    ? evidenceCycle.done : [...evidenceCycle.done, evidenceCycle.step];
+  const step = Math.min(evidenceCycle.step + 1, CYCLE_STEPS.length - 1);
+  const saved = saveCycle({ ...evidenceCycle, done, step });
+  renderCycle();
+  if (!saved) return;
   if (evidenceCycle.done.length === CYCLE_STEPS.length) {
     navigate('repairs');
     document.getElementById('v7-verification')?.scrollIntoView({block:'start'});
@@ -2443,6 +2889,7 @@ function markCycleStepDone() {
   } else toast('Step recorded by you. Continue to the next evidence action.');
 }
 function runCycleAction() {
+  if (!backupImportPrivate()) return;
   const step = CYCLE_STEPS[evidenceCycle.step];
   const subject = evidenceCycle.subject;
   if (evidenceCycle.step === 0) {
@@ -2472,12 +2919,15 @@ function runCycleAction() {
 
 function renderTimer() {
   $('timer-phase').textContent = 'TEST · AI-free · closed book';
-  $('timer-note').textContent = timerPresetMinutes === 15 ? 'One bounded closed-book question or recall set. Use the last part of the block to mark; record only work actually completed.' : timerPresetMinutes === 30 ? 'Recovery mode: produce a real answer now. Mark immediately after. Do not turn a bad day into a new system.' : 'Long-form focus is the default. Phone away; no notes or AI during TEST. Mark and diagnose before opening more resources.';
+  $('timer-note').textContent = timerMode === 'physics-structured'
+    ? 'Choose one Paper II structured question. Write your setup and working closed-book, then mark it against the scheme before logging.'
+    : timerPresetMinutes === 15 ? 'One bounded closed-book question or recall set. Use the last part of the block to mark; record only work actually completed.' : timerPresetMinutes === 30 ? 'Recovery mode: produce a real answer now. Mark immediately after. Do not turn a bad day into a new system.' : 'Long-form focus is the default. Phone away; no notes or AI during TEST. Mark and diagnose before opening more resources.';
   const mins = Math.floor(timerRemaining / 60);
   const secs = timerRemaining % 60;
   $('timer-display').textContent = `${String(mins).padStart(mins >= 100 ? 3 : 2, '0')}:${String(secs).padStart(2, '0')}`;
   $('timer-toggle').textContent = timerHandle ? 'Pause' : 'Start';
   document.querySelectorAll('[data-timer-preset]').forEach(b => b.classList.toggle('on', Number(b.dataset.timerPreset) === timerPresetMinutes));
+  $('timer-lap').disabled = !timerHandle || timerLaps.length >= 24;
 }
 
 function timerBeep() {
@@ -2489,14 +2939,75 @@ function timerBeep() {
 }
 
 const FOCUS_TIMER_KEY = 'alpp_focus_timer_v1';
-function persistFocusTimer() { try { localStorage.setItem(FOCUS_TIMER_KEY, JSON.stringify({remaining:timerRemaining,deadline:timerDeadline,preset:timerPresetMinutes,topicKey:focusTopicKey,label:focusCustomLabel,at:Date.now()})); } catch (_) {} }
+const LAST_PAPER_KEY = 'alpp_last_paper_timer_v1';
+let timerLaps = [];
+
+function validLaps(value, elapsed) {
+  return Array.isArray(value) && value.length <= 24 && value.every((lap, index) =>
+    Number.isInteger(lap) && lap > (value[index - 1] || 0) && lap <= elapsed);
+}
+
+function splitTime(seconds) {
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+
+function renderLaps(target, laps) {
+  target.replaceChildren(...laps.map((elapsed, index) => {
+    const row = document.createElement('li');
+    const segment = elapsed - (laps[index - 1] || 0);
+    row.textContent = 'Section ' + (index + 1) + ' · ' + splitTime(segment) + ' (' + splitTime(elapsed) + ' elapsed)';
+    return row;
+  }));
+}
+
+function showLastPaper() {
+  const details = $('timer-last-paper');
+  details.hidden = true;
+  $('timer-last-duration').textContent = '';
+  $('timer-last-laps').replaceChildren();
+  if (shareSafeMode) return;
+  try {
+    const saved = JSON.parse(localStorage.getItem(LAST_PAPER_KEY) || 'null');
+    if (!saved || !Number.isInteger(saved.elapsed) || saved.elapsed < 1 || saved.elapsed > 21600 ||
+        !validLaps(saved.laps, saved.elapsed)) return;
+    $('timer-last-duration').textContent = splitTime(saved.elapsed) + ' elapsed';
+    renderLaps($('timer-last-laps'), saved.laps);
+    details.hidden = false;
+  } catch (_) {}
+}
+
+function recordTimerLap() {
+  if (!timerDeadline || shareSafeMode || timerLaps.length >= 24) return;
+  syncTimerFromClock();
+  if (!timerHandle) return;
+  const elapsed = timerPresetMinutes * 60 - timerRemaining;
+  if (elapsed <= (timerLaps.at(-1) || 0)) return;
+  timerLaps.push(elapsed);
+  persistFocusTimer();
+  renderLaps($('timer-laps'), timerLaps);
+  $('timer-lap-status').textContent = 'Section ' + timerLaps.length + ' split recorded at ' + splitTime(elapsed) + '.';
+  renderTimer();
+}
+
+function clearTimerLaps() {
+  timerLaps = [];
+  renderLaps($('timer-laps'), timerLaps);
+  $('timer-lap-status').textContent = '';
+}
+
+function persistFocusTimer() { try { localStorage.setItem(FOCUS_TIMER_KEY, JSON.stringify({remaining:timerRemaining,deadline:timerDeadline,preset:timerPresetMinutes,topicKey:timerTopicKey,label:focusCustomLabel,mode:timerMode,laps:timerLaps,at:Date.now()})); } catch (_) {} }
 function restoreFocusTimer() {
   try {
     const saved = JSON.parse(localStorage.getItem(FOCUS_TIMER_KEY) || 'null');
     if (!saved || Date.now()-saved.at>86400000 || !Number.isFinite(saved.remaining) || !Number.isFinite(saved.preset) || saved.preset<1 || saved.preset>360) return;
     timerPresetMinutes=saved.preset; timerRemaining=Math.max(0,Math.min(saved.remaining,saved.preset*60));
-    focusTopicKey=saved.topicKey||'';focusCustomLabel=saved.label||'';
-    $('timer-topic').textContent=focusCustomLabel||getTopic(focusTopicKey)?.name||'Resumed closed-book block';
+    timerTopicKey = typeof saved.topicKey === 'string' ? saved.topicKey : '';
+    focusCustomLabel = typeof saved.label === 'string' ? saved.label : '';
+    timerMode = ['paper','physics-structured'].includes(saved.mode) ? saved.mode : focusCustomLabel.startsWith('Full paper') ? 'paper' : '';
+    const elapsed = saved.deadline ? timerPresetMinutes * 60 - Math.max(0, Math.ceil((saved.deadline - Date.now()) / 1000)) : timerPresetMinutes * 60 - timerRemaining;
+    timerLaps = validLaps(saved.laps, elapsed) ? saved.laps : [];
+    renderLaps($('timer-laps'), timerLaps);
+    $('timer-topic').textContent=focusCustomLabel||getTopic(timerTopicKey)?.name||'Resumed closed-book block';
     if (saved.deadline) { timerDeadline=saved.deadline;timerHandle=setInterval(syncTimerFromClock,250);syncTimerFromClock(); }
     renderTimer();
   } catch (_) {}
@@ -2506,12 +3017,16 @@ function setTimerPreset(minutes) {
   if (timerHandle) { clearInterval(timerHandle); timerHandle = null; timerDeadline = null; }
   timerPresetMinutes = Number(minutes) || DEFAULT_FOCUS_MINUTES;
   timerRemaining = timerPresetMinutes * 60;
-  persistFocusTimer(); renderTimer();
+  clearTimerLaps(); persistFocusTimer(); renderTimer();
 }
 
-function startFocus(minutes = focusRecommendedMinutes, label = '') {
+function startFocus(minutes = focusRecommendedMinutes, label = '', mode = '') {
+  if (shareSafeMode) return;
+  showLastPaper();
   if (timerHandle || timerRemaining < timerPresetMinutes*60) { $('timer-dialog').showModal(); renderTimer(); toast('Resume the current block, or Reset before starting a new one.'); return; }
-  const topic = getTopic(focusTopicKey);
+  timerMode = mode;
+  timerTopicKey = mode ? '' : focusTopicKey;
+  const topic = getTopic(timerTopicKey);
   focusCustomLabel = label || '';
   $('timer-topic').textContent = focusCustomLabel || topic?.name || 'Fresh official question / paper block';
   setTimerPreset(minutes || DEFAULT_FOCUS_MINUTES);
@@ -2539,34 +3054,112 @@ function nextTimerPhase() { finishTimer(); }
 
 function finishTimer() {
   if (timerDeadline) timerRemaining=Math.max(0,Math.ceil((timerDeadline-Date.now())/1000));
-  const usedMinutes=Math.max(0,Math.ceil((timerPresetMinutes*60-timerRemaining)/60));
+  const elapsed = timerPresetMinutes * 60 - timerRemaining;
+  const usedMinutes = Math.max(0, Math.ceil(elapsed / 60));
+  if (!shareSafeMode && elapsed > 0 && (timerLaps.length || timerMode === 'paper')) {
+    try { localStorage.setItem(LAST_PAPER_KEY, JSON.stringify({elapsed, laps:timerLaps})); } catch (_) {}
+  }
+  clearTimerLaps();
   try { localStorage.removeItem(FOCUS_TIMER_KEY); } catch (_) {}
   clearInterval(timerHandle); timerHandle = null; timerDeadline = null;
   if ($('timer-dialog').open) $('timer-dialog').close();
-  openAttemptDialog(focusTopicKey, focusCustomLabel.startsWith('Full paper') ? 'full-paper' : 'topic-question');
+  timerRemaining = timerPresetMinutes * 60;
+  if (shareSafeMode) return;
+  if ($('attempt-dialog').open || window.PowerhouseAttemptDraft?.recoveryStatus()) {
+    toast('Block finished. Finish or recover the existing attempt draft before logging this session.');
+    return;
+  }
+  const structured = timerMode === 'physics-structured';
+  const type = structured ? 'structured-essay' : timerMode === 'paper' ? 'full-paper' : 'topic-question';
+  openAttemptDialog(timerTopicKey, type, structured ? 'physics' : '');
   if (usedMinutes > 0) $('attempt-minutes').value=String(usedMinutes);
-  timerRemaining=timerPresetMinutes*60;
   toast(`Block closed after ${usedMinutes} minute${usedMinutes===1?'':'s'}. Record only completed work.`);
 }
 
-function resetTimer() { clearInterval(timerHandle); timerHandle = null; timerDeadline = null; timerRemaining = timerPresetMinutes * 60; persistFocusTimer(); renderTimer(); }
+function resetTimer() { clearInterval(timerHandle); timerHandle = null; timerDeadline = null; timerRemaining = timerPresetMinutes * 60; clearTimerLaps(); persistFocusTimer(); renderTimer(); }
+
+const LEGACY_CC_RAW_FIXED_KEYS = ['al_performance_command_centre_v3', 'al_performance_command_centre_v4', 'al_performance_command_centre_v5', 'al_performance_command_centre_v6'].flatMap(key => [key, `${key}__trinity_checkpoint_v1`, `${key}__trinity_originals_v1`]).concat('al_performance_command_centre_v6_recovery');
+const LEGACY_CC_RAW_CLAIM_PREFIXES = ['al_performance_command_centre_v3', 'al_performance_command_centre_v4', 'al_performance_command_centre_v5', 'al_performance_command_centre_v6'].map(key => `${key}__trinity_claim_v1:`);
+function legacyRawExportPrivate() {
+  try { return !shareSafeMode && !document.body.classList.contains('share-safe') && !new URLSearchParams(location.search).getAll('share').includes('1') && $('data-dialog').open; }
+  catch { return false; }
+}
+function exportRetainedLegacyRawRecords() {
+  if (!legacyRawExportPrivate()) { toast('Open Data and backup in your private view to export retained records.'); return; }
+  try {
+    const keys = [...LEGACY_CC_RAW_FIXED_KEYS];
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (typeof key === 'string' && LEGACY_CC_RAW_CLAIM_PREFIXES.some(prefix => key.startsWith(prefix))) keys.push(key);
+    }
+    const uniqueKeys = [...new Set(keys)];
+    const records = uniqueKeys.map(key => {
+      const raw = localStorage.getItem(key);
+      return { key, present: raw !== null, raw };
+    });
+    if (!legacyRawExportPrivate()) { toast('Private view changed. No legacy recovery file was created.'); return; }
+    const payload = { schema: 'powerhouse-retained-legacy-raw-v1', capturedAt: new Date().toISOString(), source: 'same-origin browser localStorage', note: 'Raw strings are preserved without parsing or importing.', records };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url; link.download = `powerhouse-retained-legacy-raw-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast(`Private raw copy downloaded (${records.filter(record => record.present).length} stored records). It may mix moments and cannot restore records in-app.`);
+  } catch (_) { toast('Legacy recovery export failed. No stored records were changed.'); }
+}
+
+function backupDownloadPrivate() { return backupImportPrivate() && !!$('data-dialog')?.open; }
+function downloadPrivateBackup(contents, filename, type) {
+  if (!backupDownloadPrivate()) return false;
+  const url = URL.createObjectURL(new Blob([contents], { type }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  try { link.click(); }
+  finally {
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  return true;
+}
+
+function backupStatusText() {
+  if (backupExportedInTab) return `Last download requested in this tab: ${new Date(backupExportedInTab).toLocaleString()}`;
+  return state.lastExportedAt ? `Backup date recorded in saved data: ${new Date(state.lastExportedAt).toLocaleString()}` : 'No backup date recorded.';
+}
 
 function exportData() {
-  if (shareSafeMode) return;
-  if (PowerhouseCoreStore.readOnly) { const recovery={...PowerhouseCoreStore.copies(),inMemoryDraft:state},url=URL.createObjectURL(new Blob([JSON.stringify(recovery,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='powerhouse-paused-recovery-copies.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Saving is paused. Recovery copies exported without replacing any record.');return; }
-  snapshotState('pre-export');
-  state.lastExportedAt = new Date().toISOString();
-  saveState();
-  const blob = new Blob([JSON.stringify({ ...state, evidenceCycle }, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob); const link = document.createElement('a');
-  link.href = url; link.download = `al-performance-powerhouse-v6-backup-${todayISO()}.json`; document.body.appendChild(link); link.click(); link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  $('backup-status').textContent = `Last backup exported: ${new Date(state.lastExportedAt).toLocaleString()}`;
-  toast('Backup exported.');
+  if (!backupDownloadPrivate()) return;
+  try {
+    if (PowerhouseCoreStore.readOnly || PowerhouseCycleStore.readOnly) {
+      const recovery = { schema: 'trinity-raw-recovery-v1', inMemoryDraft: state, inMemoryEvidenceCycle: evidenceCycle };
+      try { Object.assign(recovery, PowerhouseCoreStore.copies()); }
+      catch { recovery.storedCopiesUnavailable = true; }
+      try { recovery.cycleStoredRaw = localStorage.getItem(CYCLE_KEY); }
+      catch { recovery.cycleStoredRawUnavailable = true; }
+      try { recovery.cycleCandidateCopies = PowerhouseCycleStore.copies(); }
+      catch { recovery.cycleCandidateCopiesUnavailable = true; }
+      const unavailable = recovery.storedCopiesUnavailable || recovery.cycleStoredRawUnavailable || recovery.cycleCandidateCopiesUnavailable;
+      const saved = downloadPrivateBackup(JSON.stringify(recovery, null, 2), 'powerhouse-paused-recovery-copies.json', 'application/json');
+      if (saved) toast(unavailable ? 'Private recovery download requested. Some stored copies could not be read. Keep this tab open if you need to review its draft.' : 'Private recovery download requested. It contains the stored copies and this tab’s draft.');
+      return;
+    }
+    const lastExportedAt = new Date().toISOString();
+    const saved = downloadPrivateBackup(JSON.stringify({ ...state, lastExportedAt, evidenceCycle }, null, 2),
+      `al-performance-powerhouse-v6-backup-${todayISO()}.json`, 'application/json');
+    if (!saved) return;
+    backupExportedInTab = lastExportedAt;
+    $('backup-status').textContent = backupStatusText();
+    refreshBackupHealth();
+    toast('Private backup download requested. Check your downloads before closing this tab.');
+  } catch {
+    toast('The private backup could not be prepared. Your browser records were kept.');
+  }
 }
 
 function exportWeeklyReport() {
-  if (shareSafeMode) return;
+  if (!backupDownloadPrivate()) return;
   if (PowerhouseCoreStore.readOnly) { exportData(); return; }
   const end = todayISO(), start = addDays(end, -6), rows = attemptsInLastDays(7);
   const lines = [`A/L Performance Powerhouse — 7-day review`, `${start} to ${end} · Asia/Colombo`, `Self-reported, strictly marked evidence. Logged time is not proof of mastery.`, ''];
@@ -2581,13 +3174,249 @@ function exportWeeklyReport() {
   priorityTopics(5).forEach(t => lines.push(`- ${titleCase(t.subject)}: ${t.name}`));
   lines.push('', 'Weekly self-analysis', '1. Which error repeated, and why?', '2. What narrow repair did I make?', '3. Which fresh question proved the repair?', '4. Which delayed retest remains due?', '5. What one adjustment will protect next week’s paper practice?', '', 'Attempt ledger');
   rows.forEach(a => lines.push(`${a.date} · ${titleCase(a.subject)} · ${a.question} · ${a.earned}/${a.total} · ${a.type} · ${a.error || 'no error recorded'}`));
-  const url = URL.createObjectURL(new Blob([lines.join('\n')], {type:'text/plain;charset=utf-8'}));
-  const link = document.createElement('a'); link.href = url; link.download = `powerhouse-weekly-review-${end}.txt`; link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000); toast('7-day evidence review exported.');
+  if (downloadPrivateBackup(lines.join('\n'), `powerhouse-weekly-review-${end}.txt`, 'text/plain;charset=utf-8')) {
+    toast('Private 7-day review download requested.');
+  }
 }
 
+let backupImportRevision = 0, backupImportActive = null, backupImportPageActive = true;
+function retireBackupImport() { backupImportRevision += 1; }
+function backupImportPrivate() {
+  try { return backupImportPageActive && !shareSafeMode && !document.body.classList.contains('share-safe') && !new URLSearchParams(location.search).getAll('share').includes('1'); }
+  catch { return false; }
+}
+function backupImportSignature() {
+  return JSON.stringify({ state, copies: PowerhouseCoreStore.copies(), evidenceCycle, cycle: PowerhouseCycleStore.copies() });
+}
+document.addEventListener('input', retireBackupImport);
+document.addEventListener('change', event => { if (event.target !== $('import-file')) retireBackupImport(); });
+$('import-file').addEventListener('cancel', retireBackupImport);
+$('import-file').addEventListener('change', event => { if (!event.target.files?.length) retireBackupImport(); });
+$('share-safe-btn').addEventListener('click', retireBackupImport);
+window.addEventListener('pagehide', () => { backupImportPageActive = false; retireBackupImport(); endCycleReview(); });
+window.addEventListener('pageshow', () => { backupImportPageActive = true; retireBackupImport(); });
+window.addEventListener('popstate', () => { retireBackupImport(); endCycleReview(); });
+window.addEventListener('hashchange', () => { retireBackupImport(); endCycleReview(); });
+window.addEventListener('storage', event => {
+  if (event.key === null || event.key === CYCLE_KEY || event.key === PowerhouseCycleStore.checkpointKey ||
+      event.key === PowerhouseCycleStore.originalsKey || event.key?.startsWith(CYCLE_KEY + '__trinity_claim_v1:')) {
+    const interrupted = Boolean(cycleReview);
+    endCycleReview();
+    renderCycle();
+    if (interrupted && backupImportPrivate()) toast('The saved copies changed. Reopen the comparison before choosing.');
+  }
+  if (event.key === null || event.key === CYCLE_KEY || event.key === PowerhouseCycleStore.checkpointKey || event.key === PowerhouseCycleStore.originalsKey || event.key?.startsWith(CYCLE_KEY + '__trinity_claim_v1:') || event.key === APP_KEY || event.key === PowerhouseCoreStore.checkpointKey || event.key === PowerhouseCoreStore.originalsKey || event.key === PowerhouseCoreStore.sourceKey || event.key?.startsWith(APP_KEY + '__trinity_claim_v1:')) retireBackupImport();
+});
+if (typeof MutationObserver === 'function') new MutationObserver(records => {
+  if (document.body.classList.contains('share-safe') || records.some(record => (record.oldValue || '').split(/\s+/).includes('share-safe'))) retireBackupImport();
+}).observe(document.body, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+for (const id of ['data-dialog', 'welcome-dialog']) {
+  const dialog = $(id);
+  const status = document.createElement('p');
+  status.setAttribute('role', 'status');
+  status.className = 'backup-import-status';
+  dialog.querySelector('.dialog-body')?.append(status);
+  dialog.addEventListener('close', () => {
+    status.textContent = '';
+    if (!dialog.open) retireBackupImport();
+  });
+}
+
+function preserveCurrentLedger(label) {
+  if (!backupImportPrivate() || PowerhouseCoreStore.readOnly) {
+    throw new Error('Saving is paused. Review your recovery copies first');
+  }
+  if (snapshotState(label) !== true) {
+    throw new Error('Could not save a recovery snapshot. Export your current work before retrying');
+  }
+}
+
+// The recovery download reads live state, even while saving is paused.
+function saveLedgerChange(next) {
+  const previous = state;
+  let saved = false;
+  state = next;
+  try { saved = saveState(); return saved; }
+  finally { if (!saved) state = previous; }
+}
+
+function reportBackupStatus(message, dialog = $('data-dialog')) {
+  const status = dialog?.querySelector('.backup-import-status');
+  if (status && dialog.open) status.textContent = message;
+  else toast(message);
+}
+
+$('reset-data').addEventListener('click', async () => {
+  const dialog = $('data-dialog');
+  if (!backupImportPrivate() || !dialog.open || PowerhouseCoreStore.readOnly) return;
+  retireBackupImport();
+  backupImportActive = null;
+  const revision = backupImportRevision;
+  try {
+    const before = backupImportSignature();
+    const beforeRecovery = typeof recoveryBytes === 'function' ? recoveryBytes() : null;
+    const typed = prompt('This resets ratings, syllabus progress, attempts, retests, daily output and execution history. A recovery snapshot is created first. Type RESET to continue.');
+    if (typed !== 'RESET') return reportBackupStatus('Reset cancelled.');
+    // A native prompt may resume with a stale view of another tab's writes.
+    await new Promise(resolve => setTimeout(resolve, 0));
+    if (!dialog.open || !backupImportPrivate()) return;
+    if (revision !== backupImportRevision || backupImportSignature() !== before ||
+        (typeof recoveryBytes === 'function' && recoveryBytes() !== beforeRecovery)) {
+      return reportBackupStatus('Reset cancelled because the ledger or view changed. Review the latest copy first.');
+    }
+    preserveCurrentLedger('pre-reset');
+    if (!saveLedgerChange({ ...defaultState(), ratings: {} })) {
+      return reportBackupStatus('Reset could not be saved. Existing evidence was kept.');
+    }
+  } catch {
+    return reportBackupStatus('Reset stopped. Could not save a recovery snapshot. Export your current work before retrying.');
+  }
+  refreshAll();
+  dialog.close();
+  toast('Local ledger reset.');
+  setTimeout(showWelcome, 80);
+});
+
+function importData(file) {
+  retireBackupImport();
+  const input = $('import-file');
+  if (!backupImportPrivate() || !input?.isConnected) return;
+  const dialog = document.querySelector('#data-dialog[open], #welcome-dialog[open]');
+  const status = dialog?.querySelector('.backup-import-status');
+  const report = message => {
+    if (status && dialog.open) status.textContent = message;
+    else toast(message);
+  };
+  if (!file || file.size > 5_000_000) { report('Choose a JSON backup under 5 MB. Existing data was kept.'); return; }
+  const request = { revision: backupImportRevision, file, input };
+  backupImportActive = request;
+  document.dispatchEvent(new CustomEvent('powerhouse-backup-review-file', { detail: file }));
+  const current = () => backupImportActive === request && request.revision === backupImportRevision && backupImportPrivate() && (!dialog || dialog.open) && input.isConnected && $('import-file') === input;
+  let before;
+  try { before = backupImportSignature(); }
+  catch { report('Backup review could not read the current saved context. Existing data was kept.'); return; }
+  const requireCurrent = () => { if (!current() || backupImportSignature() !== before) throw new Error('Another edit or view change interrupted this import. Review the latest saved copy again; the selected file remains available for private export'); };
+  const committed = () => document.dispatchEvent(new CustomEvent('powerhouse-backup-review-committed', { detail: file }));
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      requireCurrent();
+      if (PowerhouseCoreStore.readOnly) throw new Error('Saving is paused. Review your recovery copies first');
+      const incoming = JSON.parse(reader.result);
+      if (!incoming || typeof incoming !== 'object') throw new Error('Invalid backup');
+
+      if (incoming.schema === 'powerhouse-retained-legacy-raw-v1') {
+        throw new Error('This raw legacy export is not a restorable Powerhouse backup. It cannot restore those records here; keep the original browser profile and this private file.');
+      }
+
+      const isBackup = !Array.isArray(incoming) && Array.isArray(incoming.attempts) && incoming.ratings && typeof incoming.ratings === 'object';
+      const ratingEntries = !Array.isArray(incoming) ? Object.entries(incoming) : [];
+      const isLegacyRatings = ratingEntries.length > 0 && ratingEntries.every(([key, value]) => /^(physics|chemistry|biology)\|\d+\|\d+$/.test(key) && [1, 2, 3].includes(Number(value)));
+
+      if (isBackup) {
+        if (typeof incoming.version === 'number' && incoming.version > 8) {
+          throw new Error(`Backup data version ${incoming.version} is newer than this candidate's supported data version 8. Keep this file unchanged and update to a compatible version before importing.`);
+        }
+        TrinityStore.core({ retests: [], ...incoming });
+        PowerhouseEvidence.validateBackup(incoming, allTopics().map(t => t.key), SUBJECTS, Object.keys(ATTEMPT_TYPE_NAMES), Object.keys(ERROR_NAMES), todayISO(), SYLLABUS_PLAN.map(row => row.id));
+        if (!confirm(`Replace this browser’s ${state.attempts.length} attempts with ${incoming.attempts.length} imported attempts? Export your current backup first if needed.`)) { report('Import cancelled. Your current work was kept.'); return; }
+        // Leave the native-dialog storage task before rereading another tab's
+        // completed checkpoint. No snapshot or normalization happens earlier.
+        await new Promise(resolve => setTimeout(resolve, 0));
+        requireCurrent();
+        const nextCycle = incoming.evidenceCycle == null ? null : prepareCycle(incoming.evidenceCycle);
+        preserveCurrentLedger('pre-import');
+        const base = defaultState();
+        const nextState = {
+          ...base, ...incoming, version: 8, productVersion:'V6',
+          profileSetupComplete: true,
+          profile: { ...base.profile, ...(incoming.profile || {}) },
+          ratings: incoming.ratings && typeof incoming.ratings === 'object' ? incoming.ratings : base.ratings,
+          syllabusProgress: incoming.syllabusProgress && typeof incoming.syllabusProgress === 'object' ? incoming.syllabusProgress : {},
+          attempts: incoming.attempts.map(a => ({ type:'topic-question', items:1, guesses:0, trustedEarned:null, ...a })),
+          retests: Array.isArray(incoming.retests) ? incoming.retests : [],
+          dailyTargets: JSON.stringify(incoming.dailyTargets || {}) === JSON.stringify(OLD_V6_DAILY_TARGETS) ? JSON.parse(JSON.stringify(DEFAULT_DAILY_TARGETS)) : normalizeDailyTargets(incoming.dailyTargets || base.dailyTargets),
+          dailyEntries: Array.isArray(incoming.dailyEntries) ? incoming.dailyEntries : [],
+          courseCorrection: {
+            ...base.courseCorrection,
+            ...(incoming.courseCorrection || {}),
+            dailyAudits: incoming.courseCorrection?.dailyAudits && typeof incoming.courseCorrection.dailyAudits === 'object' ? incoming.courseCorrection.dailyAudits : {},
+            rabbitHoleEvents: Array.isArray(incoming.courseCorrection?.rabbitHoleEvents) ? incoming.courseCorrection.rabbitHoleEvents : [],
+            planningOverrides: Array.isArray(incoming.courseCorrection?.planningOverrides) ? incoming.courseCorrection.planningOverrides : [],
+            rescueRuns: Array.isArray(incoming.courseCorrection?.rescueRuns) ? incoming.courseCorrection.rescueRuns : []
+          }
+        };
+        if (!saveLedgerChange(nextState)) { report('Import could not be saved. Existing data was kept.'); return; }
+        const cycleSaved = !nextCycle || saveCycle(nextCycle);
+        refreshAll();
+        if (nextCycle) renderCycle();
+        if (!cycleSaved) {
+          report('Core evidence imported. The study cycle could not be saved. Keep the selected original for private recovery.');
+          return;
+        }
+        if ($('data-dialog').open) $('data-dialog').close();
+        if ($('welcome-dialog').open) $('welcome-dialog').close();
+        committed();
+        report('Powerhouse backup imported successfully.');
+      } else {
+        let next, message, closeWelcome = false, archived = false;
+        if (isLegacyRatings) {
+          next = { ...state, ratings: { ...state.ratings, ...incoming } };
+          message = ratingEntries.length + ' legacy ratings imported.';
+        } else {
+          const { entries, reason } = mapDonatedTrackerToDaily(incoming);
+          if (entries) {
+            closeWelcome = true;
+            next = { ...state, dailyEntries: [...state.dailyEntries, ...entries] };
+            message = `${entries.length} legacy daily-progress rows imported.`;
+          } else {
+            const raw = localStorage.getItem(DONATED_TRACKER_ARCHIVE_KEY);
+            const archive = raw === null ? [] : JSON.parse(raw);
+            if (!Array.isArray(archive)) throw new Error('The legacy archive needs review');
+            // Do not evict older unmapped work to make room for an unreviewed file.
+            if (archive.length >= 10) throw new Error('The legacy archive is full. Keep the selected file for manual mapping');
+            archive.unshift({ id: uid(), at: new Date().toISOString(), reason, payload: incoming });
+            requireCurrent();
+            if (localStorage.getItem(DONATED_TRACKER_ARCHIVE_KEY) !== raw) throw new Error('The legacy archive changed during import. Review it first');
+            localStorage.setItem(DONATED_TRACKER_ARCHIVE_KEY, JSON.stringify(archive));
+            archived = true;
+            next = { ...state, legacyArchiveCount: archive.length };
+            message = 'Legacy tracker data preserved in a local archive. Review subject mapping before merging.';
+          }
+        }
+        const previous = state;
+        state = next;
+        let saved = false;
+        try { saved = saveState(); }
+        finally { if (!saved) state = previous; }
+        if (!saved) { report(archived ? 'The file was archived, but the ledger count could not be saved.' : 'Import could not be saved. Existing data was kept.'); return; }
+        committed();
+        refreshAll();
+        if ($('data-dialog').open) $('data-dialog').close();
+        if (closeWelcome && $('welcome-dialog').open) $('welcome-dialog').close();
+        report(message);
+      }
+    } catch (error) { if (backupImportActive === request && backupImportPrivate()) report(`Import rejected: ${error.message || 'invalid backup'}. Existing evidence was kept.`); }
+  };
+  reader.onerror = () => { if (current()) report('Backup could not be read. Existing data was kept; the selected file remains available for private export.'); };
+  if (status) status.textContent = 'Checking backup…';
+  reader.readAsText(file);
+}
+
+const WELCOME_DISMISSED_KEY = 'al_performance_powerhouse_welcome_dismissed_v1';
+let welcomeDismissedInMemory = false;
+function welcomePromptDismissed() {
+  if (welcomeDismissedInMemory) return true;
+  try { if (localStorage.getItem(WELCOME_DISMISSED_KEY) === '1') return true; } catch (_) {}
+  try { return sessionStorage.getItem(WELCOME_DISMISSED_KEY) === '1'; } catch (_) { return false; }
+}
+function rememberWelcomePromptDismissal() {
+  welcomeDismissedInMemory = true;
+  try { localStorage.setItem(WELCOME_DISMISSED_KEY, '1'); if (localStorage.getItem(WELCOME_DISMISSED_KEY) === '1') return true; } catch (_) {}
+  try { sessionStorage.setItem(WELCOME_DISMISSED_KEY, '1'); return sessionStorage.getItem(WELCOME_DISMISSED_KEY) === '1'; } catch (_) { return false; }
+}
 function showWelcome() {
-  if (shareSafeMode || state.profileSetupComplete || $('welcome-dialog').open) return;
+  if (shareSafeMode || state.profileSetupComplete || welcomePromptDismissed() || $('welcome-dialog').open) return;
   $('welcome-name').value = '';
   $('welcome-year').value = state.profile?.year || '2027';
   $('welcome-target').value = state.profile?.target || '';
@@ -2596,21 +3425,28 @@ function showWelcome() {
 }
 
 function initEvents() {
+  $('attempt-dialog').setAttribute('aria-labelledby', 'attempt-title');
+  $('cycle-review-open').addEventListener('click', openCycleReview);
+  $('cycle-review-close').addEventListener('click', endCycleReview);
+  $('cycle-review-dialog').addEventListener('cancel', endCycleReview);
+  $('cycle-review-keep').addEventListener('click', () => chooseReviewedCycle(false));
+  $('cycle-review-adopt').addEventListener('click', () => chooseReviewedCycle(true));
   renderCycle();
-  $('cycle-subject').addEventListener('change', e => { evidenceCycle.subject=e.target.value; saveCycle(); renderCycle(); });
-  $('cycle-steps').addEventListener('click', e => { const button=e.target.closest('[data-cycle-step]'); if (!button) return; evidenceCycle.step=Number(button.dataset.cycleStep); saveCycle(); renderCycle(); });
+  $('cycle-subject').addEventListener('change', e => { saveCycle({ ...evidenceCycle, subject:e.target.value }); renderCycle(); });
+  $('cycle-steps').addEventListener('click', e => { const button=e.target.closest('[data-cycle-step]'); if (!button) return; saveCycle({ ...evidenceCycle, step:Number(button.dataset.cycleStep) }); renderCycle(); });
   $('cycle-action').addEventListener('click', runCycleAction);
   $('cycle-complete').addEventListener('click', markCycleStepDone);
-  $('cycle-reset').addEventListener('click', () => { evidenceCycle={subject:evidenceCycle.subject,step:0,done:[]}; saveCycle(); renderCycle(); toast('A new evidence loop is ready.'); });
+  $('cycle-reset').addEventListener('click', () => { const saved=saveCycle({ subject:evidenceCycle.subject, step:0, done:[] }); renderCycle(); if(saved)toast('A new evidence loop is ready.'); });
   $('app-tabs').addEventListener('click', e => { const tab = e.target.closest('[data-panel]'); if (tab) navigate(tab.dataset.panel); });
   $('subject-pulse').addEventListener('click', e => { const card = e.target.closest('[data-jump]'); if (card) navigate(card.dataset.jump); });
   $('subject-pulse').addEventListener('keydown', e => { const card = e.target.closest('[data-jump]'); if (card && (e.key === 'Enter' || e.key === ' ')) navigate(card.dataset.jump); });
   $('quick-log-btn').addEventListener('click', () => openAttemptDialog());
   $('log-from-ledger').addEventListener('click', () => openAttemptDialog());
   $('view-all-btn').addEventListener('click', () => navigate('attempts'));
+  $('timer-lap').addEventListener('click', recordTimerLap);
   $('start-focus-btn').addEventListener('click', () => startFocus(focusRecommendedMinutes));
   $('short-block-btn').addEventListener('click', () => startFocus(15, '15-minute closed-book recall / question block'));
-  $('paper-first-btn').addEventListener('click', () => { focusTopicKey=''; startFocus(120, 'Full paper / substantial paper section'); });
+  $('paper-first-btn').addEventListener('click', () => startFocus(120, 'Full paper / substantial paper section', 'paper'));
   $('course-correct-btn').addEventListener('click', () => navigate('course'));
   $('set-target-btn').addEventListener('click', () => navigate('course'));
   $('start-rescue-btn').addEventListener('click', startRescueMode);
@@ -2619,7 +3455,8 @@ function initEvents() {
   $('save-target-date').addEventListener('click', saveTargetDate);
   $('discipline-mode').addEventListener('change', e => { courseState().disciplineMode = e.target.checked; saveState(); renderCourseCorrection(); toast(e.target.checked ? 'Execution Lock enabled.' : 'Execution Lock disabled. Use the freedom carefully.'); });
   $('correction-rule-grid').addEventListener('click', e => { const b=e.target.closest('[data-correction-rule]'); if(b) triggerCourseCorrection(b.dataset.correctionRule); });
-  $('attempt-subject').addEventListener('change', e => { fillTopicSelect(e.target.value); refreshDiagnosisHint(); });
+  $('attempt-subject').addEventListener('change', e => { fillTopicSelect(e.target.value); rememberAttemptContext(e.target.value); refreshDiagnosisHint(); });
+  $('attempt-topic').addEventListener('change', e => rememberAttemptContext($('attempt-subject').value, e.target.value));
   $('attempt-form').addEventListener('submit', submitAttempt);
   $('daily-form').addEventListener('submit', submitDailyOutput);
   $('save-daily-targets').addEventListener('click', saveDailyTargets);
@@ -2651,48 +3488,113 @@ function initEvents() {
     $('planner-unfinished-only').textContent = plannerUnfinishedOnly ? 'Showing unfinished' : 'Unfinished only';
     renderPlanner();
   });
-  document.querySelectorAll('[data-close-timer]').forEach(b => b.addEventListener('click', () => { if (timerDeadline) timerRemaining=Math.max(0,Math.ceil((timerDeadline-Date.now())/1000)); clearInterval(timerHandle); timerHandle = null; timerDeadline = null; persistFocusTimer(); $('timer-dialog').close(); }));
+  function closeTimer() {
+    if (timerDeadline) timerRemaining = Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000));
+    clearInterval(timerHandle);
+    timerHandle = null;
+    timerDeadline = null;
+    persistFocusTimer();
+    $('timer-dialog').close();
+  }
+  document.querySelectorAll('[data-close-timer]').forEach(button => button.addEventListener('click', closeTimer));
+  $('timer-dialog').addEventListener('cancel', event => { event.preventDefault(); closeTimer(); });
+  let storageReview = 0;
+  async function checkStorageRetention(request = false) {
+    if (!backupDownloadPrivate()) return;
+    const revision = ++storageReview;
+    const button = $('request-retention');
+    const status = $('storage-retention');
+    button.hidden = true;
+    status.textContent = request ? 'Waiting for your browser…' : 'Checking this browser…';
+    const finish = (message, allow = false) => {
+      if (storageReview !== revision || !backupDownloadPrivate()) return;
+      status.textContent = message;
+      button.hidden = !allow;
+    };
+    try {
+      const storage = navigator.storage;
+      if (!storage || typeof storage.persisted !== 'function' || typeof storage.persist !== 'function') {
+        finish('This browser does not offer a storage protection check.'); return;
+      }
+      const retained = request ? await storage.persist() : await storage.persisted();
+      if (retained === true) finish('Persistent storage is enabled for this site on this browser.');
+      else if (request) finish('The browser did not grant persistent storage. Keep a private backup.');
+      else finish('Your browser may remove local work when storage runs low.', true);
+    } catch { finish('Storage protection could not be confirmed. Keep a private backup.'); }
+  }
+  $('request-retention').addEventListener('click', () => checkStorageRetention(true));
+  $('data-dialog').addEventListener('close', () => { storageReview += 1; });
   $('data-btn').addEventListener('click', () => {
     if (shareSafeMode) { toast('Return to your private view before opening personal records.'); return; }
     $('profile-name').value = state.profile.name;
     $('profile-year').value = state.profile.year || '2027';
     $('profile-target').value = state.profile.target || '';
     $('profile-line').value = profileDisplayLine();
-    $('backup-status').textContent = state.lastExportedAt ? `Last backup exported: ${new Date(state.lastExportedAt).toLocaleString()}` : 'No backup recorded yet.';
-    $('recovery-status').textContent = `Recovery snapshots: ${recoveryCount()}/10 · Legacy tracker archives: ${Number(state.legacyArchiveCount || 0)} · Execution Guard: ${courseState().disciplineMode !== false ? 'ON' : 'OFF'}`;
+    $('backup-status').textContent = backupStatusText();
+    $('recovery-status').textContent = `Recovery snapshots: ${recoveryCount() === null ? 'needs private review' : String(recoveryCount()) + '/10'} · Legacy tracker archives: ${Number(state.legacyArchiveCount || 0)} · Execution Guard: ${courseState().disciplineMode !== false ? 'ON' : 'OFF'}`;
     $('data-dialog').showModal();
+    checkStorageRetention();
   });
   document.querySelectorAll('[data-close-data]').forEach(b => b.addEventListener('click', () => $('data-dialog').close()));
-  $('save-profile').addEventListener('click', () => { state.profile.name = $('profile-name').value.trim() || 'Student'; state.profile.year = $('profile-year').value.trim() || '2027'; state.profile.target = $('profile-target').value.trim(); state.profile.line = $('profile-line').value.trim() || `${state.profile.year} A/L Bio Science${state.profile.target ? ` · ${state.profile.target}` : ''} · evidence over guesswork`; state.profileSetupComplete = true; saveState(); refreshAll(); $('data-dialog').close(); toast('Identity updated.'); });
+  function commitProfile(prefix) {
+    const dialog = $(prefix === 'welcome' ? 'welcome-dialog' : 'data-dialog');
+    if (!dialog.open || !dialog.isConnected || shareSafeMode) return;
+    const name = $(prefix + '-name').value.trim();
+    const year = $(prefix + '-year').value.trim() || '2027';
+    const target = $(prefix + '-target').value.trim();
+    const line = $(prefix === 'welcome' ? 'welcome-goal' : 'profile-line').value.trim();
+    const current = state;
+    state = { ...current, profileSetupComplete: true, profile: { ...current.profile, name: name || 'Student', year, target,
+      line: line || year + ' A/L Bio Science' + (target ? ' · ' + target : '') + ' · evidence over guesswork' } };
+    dialog.dataset.savingProfile = 'true';
+    const saved = saveState();
+    delete dialog.dataset.savingProfile;
+    if (!saved) {
+      state = current;
+      $(prefix + '-save-feedback').textContent = 'Profile save failed. Your entries are still here. Check saved copies before trying again.';
+      return;
+    }
+    $(prefix + '-save-feedback').textContent = '';
+    refreshAll();
+    dialog.close();
+    toast('Profile saved.');
+  }
+  $('save-profile').addEventListener('click', () => commitProfile('profile'));
   $('welcome-form').addEventListener('submit', event => {
     event.preventDefault();
-    state.profile.name = $('welcome-name').value.trim();
-    state.profile.year = $('welcome-year').value.trim() || '2027';
-    state.profile.target = $('welcome-target').value.trim();
-    state.profile.line = $('welcome-goal').value.trim() || `${state.profile.year} A/L Bio Science${state.profile.target ? ` · ${state.profile.target}` : ''} · evidence over guesswork`;
-    state.profileSetupComplete = true;
-    saveState(); refreshAll(); $('welcome-dialog').close();
-    toast('Your private Powerhouse is ready.');
+    commitProfile('welcome');
+  });
+  function dismissWelcome() {
+    const remembered = rememberWelcomePromptDismissal();
+    $('welcome-dialog').close();
+    const main = document.querySelector('main');
+    main.tabIndex = -1;
+    main.focus();
+    toast(remembered ? 'Profile skipped. You can add it later under Profile and backup.' : 'Profile skipped for this visit. Browser storage was unavailable, so it may appear again next time.');
+  }
+  $('welcome-skip').addEventListener('click', dismissWelcome);
+  $('welcome-dialog').addEventListener('cancel', event => {
+    event.preventDefault();
+    dismissWelcome();
   });
   $('welcome-import').addEventListener('click', () => $('import-file').click());
   $('weekly-report').addEventListener('click', exportWeeklyReport);
   $('export-data').addEventListener('click', exportData);
+  $('export-retained-legacy').addEventListener('click', exportRetainedLegacyRawRecords);
   $('import-data').addEventListener('click', () => $('import-file').click());
+  $('import-file').addEventListener('change', e => { if (e.target.files[0]) importData(e.target.files[0]); e.target.value = ''; });
+
 }
 
-SUBJECTS.forEach(buildSubjectPanel);
-if (window.isSecureContext && 'serviceWorker' in navigator && ['https:', 'http:'].includes(location.protocol)) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
-}
+// Syllabus panels are initialized by navigate(), including direct subject links.
 initEvents();
 refreshAll();
-restoreFocusTimer();
 try {
   const hashPanel = location.hash.replace('#','');
   if (['command','physics','chemistry','biology','repairs','course','daily','planner','attempts','guide','review'].includes(hashPanel)) navigate(hashPanel);
   const queryParams = new URLSearchParams(location.search);
-  if (queryParams.get('share') === '1' && !shareSafeMode) toggleShareSafe();
-  if (!shareSafeMode && queryParams.get('log') === '1') {
+  if (globalThis.__POWERHOUSE_SHARE_BOOT__ && !shareSafeMode) setShareSafeMode(true, queryParams.getAll('share').includes('1') ? 'url' : 'boot');
+  if (queryParams.get('log') === '1' && !shareSafeMode) {
     const requestedSubject = queryParams.get('subject');
     const requestedType = queryParams.get('attemptType') || 'topic-question';
     setTimeout(() => {
@@ -2708,19 +3610,62 @@ try {
     }, 0);
   }
 } catch (_) {}
-setTimeout(showWelcome, 0);
+setTimeout(() => {
+  if (!shareSafeMode) restoreFocusTimer();
+  if (!$('attempt-dialog').open) showWelcome();
+}, 0);
 </script>
-<script src="/data-safety/powerhouse-backup-import.js"></script>
-<script src="/data-safety/powerhouse-record-review.js"></script><script src="./powerhouse/app.js"></script>
-<script src="./powerhouse/verification.js"></script>
-<script src="./powerhouse/verification-ui.js"></script>
-<script src="./powerhouse/planning.js"></script>
-<script src="./powerhouse/planning-ui.js"></script>
-<script src="./practical-lab/model.js"></script>
-<script src="./practical-lab/host.js"></script>
-<script src="./powerhouse/launchpad-model.js"></script>
-<script src="./powerhouse/launchpad-ui.js"></script>
-<script src="/workspace-shell/shell.js"></script>
-<script src="/powerhouse/execution-v10.js"></script>
-<script type="module" src="/workflow-studio/home.js"></script><script src="/powerhouse/review-model.js"></script><script src="/powerhouse/workspace-v12.js"></script><link rel="stylesheet" href="/powerhouse/workspace-v12.css"><link rel="stylesheet" href="/powerhouse/command-plan-shared.css"><link rel="stylesheet" href="/powerhouse/command-workspace-v13.css"><script src="/powerhouse/command-plan-model.js"></script><script src="/powerhouse/command-plan-ui.js"></script><script src="/powerhouse/command-workspace-v13.js"></script><link rel="stylesheet" href="/powerhouse/repair-board.css"><script src="/powerhouse/repair-inspector-model.js"></script><script src="/powerhouse/repair-board-model.js"></script><script src="/powerhouse/repair-session-model.js"></script><script src="/powerhouse/repair-board-ui.js"></script><link rel="stylesheet" href="/data-safety/powerhouse-v14.css"><script src="/data-safety/powerhouse-core-ui.js"></script><script src="/data-safety/powerhouse-evidence-v14.js"></script></body>
+<script type="application/x-powerhouse-private" data-private-src="/data-safety/powerhouse-record-review.js"></script><script type="application/x-powerhouse-private" data-private-src="./powerhouse/app.js"></script>
+<script type="application/x-powerhouse-private" data-private-src="./powerhouse/verification.js"></script>
+<script type="application/x-powerhouse-private" data-private-src="./powerhouse/verification-ui.js"></script>
+<script type="application/x-powerhouse-private" data-private-src="./powerhouse/planning.js"></script>
+<script type="application/x-powerhouse-private" data-private-src="./powerhouse/planning-ui.js"></script>
+<script type="application/x-powerhouse-private" data-private-src="./practical-lab/model.js"></script>
+<script type="application/x-powerhouse-private" data-private-src="./practical-lab/host.js"></script>
+<script type="application/x-powerhouse-private" data-private-src="./powerhouse/launchpad-model.js"></script>
+<script type="application/x-powerhouse-private" data-private-src="./powerhouse/launchpad-ui.js"></script>
+<script type="application/x-powerhouse-private" data-private-src="/workspace-shell/shell.js"></script>
+<script type="application/x-powerhouse-private" data-private-src="/powerhouse/execution-v10.js"></script>
+<script type="application/x-powerhouse-private" data-module="true" data-private-src="/workflow-studio/home.js"></script><script type="application/x-powerhouse-private" data-private-src="/powerhouse/review-model.js"></script><script type="application/x-powerhouse-private" data-private-src="/powerhouse/workspace-v12.js"></script><link rel="stylesheet" href="/powerhouse/workspace-v12.css"><link rel="stylesheet" href="/powerhouse/command-plan-shared.css"><link rel="stylesheet" href="/powerhouse/command-workspace-v13.css"><script type="application/x-powerhouse-private" data-private-src="/powerhouse/command-plan-model.js"></script><script type="application/x-powerhouse-private" data-private-src="/powerhouse/command-plan-ui.js"></script><script type="application/x-powerhouse-private" data-private-src="/powerhouse/command-workspace-v13.js"></script><link rel="stylesheet" href="/powerhouse/repair-board.css"><script type="application/x-powerhouse-private" data-private-src="/powerhouse/repair-inspector-model.js"></script><script type="application/x-powerhouse-private" data-private-src="/powerhouse/repair-board-model.js"></script><script type="application/x-powerhouse-private" data-private-src="/powerhouse/repair-session-model.js"></script><script type="application/x-powerhouse-private" data-private-src="/powerhouse/repair-board-ui.js"></script><link rel="stylesheet" href="/data-safety/powerhouse-v14.css"><script type="application/x-powerhouse-private" data-private-src="/data-safety/powerhouse-core-ui.js"></script><script type="application/x-powerhouse-private" data-private-src="/data-safety/powerhouse-evidence-v14.js"></script><script type="application/x-powerhouse-private" data-module="true" data-private-src="/powerhouse/recall-ui.mjs"></script>
+<script>
+// The offline worker installs public static files only. Private views and APIs bypass it.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname))) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+if (!globalThis.__POWERHOUSE_SHARE_BOOT__) {
+  (async () => {
+    // A private script may finish downloading after Share-safe detached its target.
+    // Keep the same editor and resume each initializer only after the nodes return.
+    globalThis.powerhouseMountPrivate = function mountWhenPrivate(mount) {
+      if (!globalThis.__POWERHOUSE_SHARE_SAFE__) { mount(); return; }
+      document.addEventListener('powerhouse-share-state', () => mountWhenPrivate(mount), { once: true });
+    };
+    const placeholders = [...document.querySelectorAll('script[data-private-src], script#private-dashboard-inline')];
+    for (const placeholder of placeholders) {
+      if (globalThis.__POWERHOUSE_SHARE_SAFE__) await new Promise(globalThis.powerhouseMountPrivate);
+      if (placeholder.id === 'private-dashboard-inline') {
+        const script = document.createElement('script');
+        script.textContent = placeholder.textContent;
+        placeholder.replaceWith(script);
+        continue;
+      }
+      await new Promise(resolve => {
+        const script = document.createElement('script');
+        if (placeholder.dataset.module === 'true') script.type = 'module';
+        script.async = false;
+        script.src = placeholder.dataset.privateSrc;
+        script.onload = resolve;
+        script.onerror = resolve;
+        placeholder.replaceWith(script);
+      });
+    }
+  })();
+} else {
+  // A shared URL has no private session to resume. Keep only the public view.
+  document.body.classList.add('share-safe');
+  for (const node of [...document.body.children]) {
+    if (node.id !== 'share-safe-view' && node.tagName !== 'SCRIPT') node.remove();
+  }
+}
+</script></body>
 </html>

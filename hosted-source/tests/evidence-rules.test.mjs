@@ -175,3 +175,18 @@ test('a restored delayed check needs a proven transfer and four days even if its
   const early = '2026-10-09';
   invalid([{ ...retained, due: early, completedAt: early }, transferred], { ...backupDelayed, date: early });
 });
+
+test('a backup preserves matching legacy links and rejects conflicting originals without changing the input', () => {
+  for (const sourceAttemptId of [backupSource.id, null, '']) {
+    const answer = { ...backupTransfer, sourceAttemptId, chainId: backupSource.id };
+    const data = { ratings: {}, attempts: [backupSource, answer], retests: [transferred] };
+    const saved = structuredClone(data);
+    assert.equal(validate(data), data);
+    assert.deepEqual(data, saved);
+    const conflict = structuredClone(data);
+    conflict.attempts[1].chainId = 'another-original';
+    const originalBytes = JSON.stringify(conflict);
+    assert.throws(() => validate(conflict), /retest answer.*different original/i);
+    assert.equal(JSON.stringify(conflict), originalBytes);
+  }
+});

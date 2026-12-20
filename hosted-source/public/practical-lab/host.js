@@ -1,5 +1,5 @@
 /* Read-only bridge to Command/Repairs. Never marks or edits the core ledger. */
-(()=>{'use strict';
+(globalThis.powerhouseMountPrivate || (mount => mount()))(() => {'use strict';
 const M=PowerhousePractical,esc=escapeHTML,host=document.createElement('section');host.className='panel';host.id='practical-repairs';document.getElementById('panel-repairs').append(host);let catalog=null,notice='Loading Practical Lab references…';
 function read(){if(!catalog)return null;const raw=localStorage.getItem(M.KEY);return raw===null?M.blank(catalog):M.validate(JSON.parse(raw),catalog);}
 function actions(){try{const p=read();if(!p)return [];return M.queue(p).map(q=>({id:'practical:'+q.chainId,subject:q.subject,title:catalog.activities.find(a=>a.id===q.activityId)?.title||q.activityId,due:q.due||todayISO(),priority:q.due&&q.due>todayISO()?3:1,action:q.label,href:'./practical-lab/?activity='+encodeURIComponent(q.activityId)+'&chain='+encodeURIComponent(q.chainId)+'&stage='+(['reattempt','transfer','delayed'].includes(q.stage)?q.stage:'original'),note:q.next+' · '+q.activityId+' · Exact original: '+q.chainId}));}catch{return [];}}
@@ -10,4 +10,4 @@ function render(){if(shareSafeMode){host.innerHTML='<h3>Practical Lab repairs</h
 window.PracticalLabHost={actions};
 const before=window.PowerhouseUpgrade?.onRender;if(window.PowerhouseUpgrade)window.PowerhouseUpgrade.onRender=function(){before?.apply(this,arguments);render();};document.getElementById('share-safe-btn').addEventListener('click',render);window.addEventListener('storage',e=>{if(e.key===M.KEY)render();});
 render();fetch('./practical-lab/practical-lab-catalog-v3.json').then(r=>{if(!r.ok)throw Error('Catalog unavailable');return r.json();}).then(c=>{catalog=M.catalog(c);notice='Student-prepared companions; supervised laboratory performance requires its own explicit evidence.';render();window.PowerhouseUpgrade?.onRender?.();}).catch(()=>{notice='Catalog unavailable. Reconnect to load Practical Lab; existing core evidence is unchanged.';render();});
-})();
+});

@@ -2,18 +2,31 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 
-test("renders the V22 Latest Attempt Recovery metadata and seven-stage cycle", async () => {
+test("renders the V28 Practice &amp; Recall metadata and seven-stage cycle", async () => {
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
-  assert.match(html, /<title>A\/L Performance Powerhouse · V22 Latest Attempt Recovery<\/title>/i);
+  const layout = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
+  const home = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  assert.match(html, /<title>A\/L Performance Powerhouse · V28 Practice &amp; Recall<\/title>/i);
   assert.match(html, /Attempt → mark → diagnose → repair → reattempt → fresh transfer → delayed retest/i);
-  assert.match(html, /<h1>Performance Powerhouse V22<\/h1>/);
+  assert.match(html, /<h1>Performance Powerhouse V28<\/h1>/);
+  assert.match(layout, /title: "A\/L Performance Powerhouse · V28 Practice & Recall"/);
+  assert.match(home, /title="A\/L Performance Powerhouse V28 with Study Execution Studio and Practical Mastery V5"/);
+  assert.match(home, /\[params\.share\]\.flat\(\)\.includes\("1"\)/);
+  assert.match(home, /const source = shared \? "\/index\.html\?share=1" : "\/index\.html"/);
   assert.match(html, /id="cycle-steps"/);
   assert.match(html, /id="cycle-subject"/);
   assert.match(html, /const CYCLE_STEPS = \[/);
   assert.match(html, /CYCLE_KEY = 'alpp_evidence_cycle_v1'/);
-  assert.match(html, /cycle-action'\)\.disabled = evidenceCycle\.step > 0/);
+  assert.match(html, /cycle-action'\)\.disabled = display\.step > 0 && !display\.done\.includes\(display\.step - 1\)/);
   assert.match(html, /fresh-transfer/);
   assert.match(html, /delayed-retest/);
+});
+
+test("the retained direction plan mounts when the retired V12 log button is absent", async () => {
+  const script = await readFile(new URL("../public/powerhouse/command-workspace-v13.js", import.meta.url), "utf8");
+  assert.match(script, /const legacyLog=el\('v12-log'\);if\(legacyLog\)/);
+  assert.doesNotMatch(script, /el\('v12-log'\)\.textContent/);
+  assert.match(script, /const controller=mountCommandPlan/);
 });
 
 test("ships the current core, Community Share, PWA shell and Physics Intelligence", async () => {
@@ -34,6 +47,8 @@ test("ships the current core, Community Share, PWA shell and Physics Intelligenc
   assert.match(community, /href="\.\/\?share=1"/i);
   assert.match(community, /href="\.\/physics-intelligence\/\?share=1"/i);
   assert.equal(manifest.start_url, "./");
+  assert.equal(manifest.name, "A/L Performance Powerhouse V28");
+  assert.equal(manifest.short_name, "Powerhouse V28");
   assert.match(serviceWorker, /powerhouse-v11-practice-review-/);
   assert.match(serviceWorker, /community-share\.html/);
   assert.match(physicsModule, /Physics Intelligence \| Performance Powerhouse/i);

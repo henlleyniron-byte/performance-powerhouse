@@ -38,6 +38,8 @@
     const ids=new Set(),years=new Map(),counts={biology:0,chemistry:0,physics:0};
     for(const r of p.records) {
       if(!plain(r)||!SUBJECTS.includes(r.subject)||!integer(r.exam_year,2000,2100)||r.paper_part!=='I'||!integer(r.question_number,1,denominator(r.subject,r.exam_year))||r.subpart!==''||r.stable_id!==id(r)||ids.has(r.stable_id))fail('Invalid or duplicate question identity.');
+      if(r.exam_year===2026)fail('The 2026 official paper is outside this release. Your original file is unchanged.');
+      if(r.subject==='biology'&&(r.exam_year<2019||r.exam_year>2025||/\b(?:old|legacy)\b/i.test(r.syllabus??'')))fail('Biology imports here need 2019–2025 new-syllabus references. Your original file is unchanged.');
       if(r.principal_unit!==null&&!unit(r.principal_unit,r.subject))fail('Invalid primary unit.');
       if(!STATUSES.includes(r.classification_status)||!str(r.concept_focus_paraphrase)||r.answer_status!=='WITHHELD'||typeof r.official_paper_verified!=='boolean')fail('Invalid classification or answer boundary.');
       if(r.principal_unit===null && r.classification_status!=='UNCLASSIFIED')fail('Missing unit must remain UNCLASSIFIED.');

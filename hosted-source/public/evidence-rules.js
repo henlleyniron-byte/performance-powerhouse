@@ -80,6 +80,11 @@ globalThis.PowerhouseEvidence = Object.freeze({
 
         // Some older exact links exist only on the check. Use a temporary
         // open check and the live grading rules without rewriting the backup.
+        for (const link of [answer.sourceAttemptId, answer.chainId]) {
+          if (link != null && link !== '' && link !== source.id) {
+            throw Error('A retest answer is linked to a different original attempt');
+          }
+        }
         const proof = answer.sourceAttemptId ? answer : { ...answer, sourceAttemptId: source.id };
         const pending = { ...row, completedAt: null };
         const checks = transfer ? [transfer, pending] : [pending];

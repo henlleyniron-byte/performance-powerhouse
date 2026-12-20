@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'powerhouse-';
-const CACHE = `${CACHE_PREFIX}v5-20261119-1`;
+const CACHE = `${CACHE_PREFIX}static-academy-6672ba4ed0bc7151`;
 const ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,8 @@ const ASSETS = [
   './biology-academy/index.html',
   './biology-academy/academy.css',
   './biology-academy/academy.js',
+  './biology-academy/sim-engine.js',
+  './biology-academy/labs.js',
   './biology-academy/content.js',
   './study-tracker/',
   './study-tracker/index.html',

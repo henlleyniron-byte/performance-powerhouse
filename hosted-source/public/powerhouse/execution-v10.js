@@ -1,5 +1,5 @@
 /* V10: task routing and capacity choice. Existing ledgers own all marked evidence. */
-(() => {
+(globalThis.powerhouseMountPrivate || (mount => mount()))(() => {
  if(typeof navigate!=='function')return;
  const host=document.createElement('section');host.className='panel v10-execution';host.id='execution-desk';
  const hero=document.querySelector('.fs-hero');if(hero)hero.after(host);else document.getElementById('panel-command').prepend(host);
@@ -27,4 +27,4 @@
  document.getElementById('share-safe-btn')?.addEventListener('click',render);
  // The React home is a same-origin frame. Carry incoming tool-directory deep links into it.
  if(window.parent!==window){try{const sync=()=>{const route=window.parent.location.hash.slice(1);if(route&&document.getElementById('panel-'+route))navigate(route);};sync();window.parent.addEventListener('hashchange',sync);}catch{/* A foreign embed cannot control navigation. */}}
-})();
+});

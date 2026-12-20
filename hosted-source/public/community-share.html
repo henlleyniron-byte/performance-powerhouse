@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0c1118">
-  <meta name="description" content="Try a fictional Physics repair with the V22 retest rules, then open the A/L study workbench.">
+  <meta name="description" content="Try a fictional Physics repair with the retest rules, then open the A/L study workbench.">
   <title>Community Share · A/L Performance Powerhouse</title>
   <link rel="icon" href="/favicon.svg">
   <link rel="stylesheet" href="/ui-theme/theme.css">
   <link rel="stylesheet" href="/workspace-shell/shell.css">
   <script src="/ui-theme/theme.js"></script>
+  <script>if (new URLSearchParams(location.search).getAll("share").includes("1")) document.documentElement.classList.add("community-share-safe");</script>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--ui-bg); color: var(--ui-text); font: 1rem/1.5 system-ui, sans-serif; }
@@ -22,7 +23,7 @@
     .community .context { font-size: .8rem; letter-spacing: .055em; font-weight: 700; color: var(--ui-link); margin-bottom: .65rem; }
     .community .lead { max-width: 42ch; margin: 1.25rem 0 1.5rem; font-size: 1.1rem; }
     .community .privacy, .community .example-note { color: var(--ui-muted); font-size: .93rem; margin-top: 1rem; }
-    .community [hidden] { display: none; }
+    .community-share-safe #full-dashboard, .community [hidden] { display: none; }
     .actions, .example-actions { display: flex; gap: .65rem; flex-wrap: wrap; align-items: center; }
     .community a { color: var(--ui-link); }
     .community .action, .community button, .community select {
@@ -55,8 +56,9 @@
     @media (max-width: 48rem) { .opening { grid-template-columns: 1fr; } .modules ul { grid-template-columns: 1fr 1fr; } }
     @media (max-width: 24rem) { .modules ul { grid-template-columns: 1fr; } .example header { flex-wrap: wrap; } }
   </style>
-</head>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"></head>
 <body>
+  <script>document.body.classList.toggle("share-safe", document.documentElement.classList.contains("community-share-safe"));</script>
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <main class="community" id="main-content" tabindex="-1">
     <div class="opening">
@@ -94,7 +96,7 @@
           <li><span>Day 7 · Delayed retest</span><strong id="delayed-status">Open</strong></li>
         </ol>
         <p class="result" id="example-result" role="status">The student must earn full marks on two different, unaided questions on the scheduled days or later.</p>
-        <p class="example-note">The example uses the V22 dashboard’s retest rules. Its marks stay on this page.</p>
+        <p class="example-note">This example uses the dashboard’s retest rules. Its fictional marks stay on this page.</p>
       </section>
     </div>
     <nav class="modules" aria-labelledby="modules-title">
@@ -110,10 +112,6 @@
   <script src="/workspace-shell/shell.js"></script>
   <script src="/evidence-rules.js"></script>
   <script>
-    if (new URLSearchParams(location.search).get('share') === '1') {
-      document.getElementById('full-dashboard').hidden = true;
-    }
-
     const form = document.getElementById('example-form');
     const result = document.getElementById('example-result');
     const introduction = result.textContent;

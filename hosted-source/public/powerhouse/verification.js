@@ -73,6 +73,37 @@
     return {stage:'retained', label:'Chosen weakness retained — self-reported', next:'This is evidence for the chosen weakness, not proof of whole-topic mastery. Reopen if a later check fails.'};
   }
 
+  const checks = Object.freeze({
+    reattempt: {type:'reattempt', field:'reattemptId', label:'Closed-book reattempt'},
+    transfer: {type:'fresh-transfer', field:'transferId', label:'Fresh transfer'},
+    delayed: {type:'delayed-retest', field:'delayedId', label:'Delayed retest'}
+  });
+
+  function reviewChecks(chain, attempts, today, recentId='') {
+    const source = attempts.find(row => row.id === chain.originalId);
+    if (!source) return [];
+    const prior = assess(chain, attempts, today);
+    const linked = attempts.filter(row => row.id !== source.id && row.subject === source.subject &&
+      (row.sourceAttemptId === source.id || row.chainId === source.id) &&
+      Object.values(checks).some(check => check.type === row.type));
+    const failure = prior.reopenedBy && linked.find(row => row.id === prior.reopenedBy);
+    const recent = linked.slice().sort((a,b) =>
+      Number(b.id === recentId) - Number(a.id === recentId) ||
+      String(b.date).localeCompare(String(a.date)) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    const stage = checks[prior.stage];
+    return recent.slice(0, 5).map(record => {
+      const check = Object.values(checks).find(check => check.type === record.type);
+      const base = {record, label:check.label, field:check.field, ready:false};
+      if (chain[check.field] === record.id) return {...base, status:'Selected in this chain'};
+      if (!fullPass(record)) return {...base, status:'Needs a fully marked, unaided pass with no guesses or unresolved errors'};
+      if (stage !== check) return {...base, status:prior.label};
+      if (failure && record.date < failure.date) return {...base, status:'Use a check completed after the recorded failure'};
+      const proposed = assess({...chain, [check.field]:record.id, confirmSkill:false}, attempts, today);
+      if (proposed.stage === prior.stage) return {...base, status:proposed.next};
+      return {...base, ready:true, status:'Ready to review for this stage'};
+    });
+  }
+
   function validate(chain, attempts, today) {
     if (!validDate(today)) throw Error('Invalid assessment date.');
     if (!chain || typeof chain !== 'object' || Array.isArray(chain)) throw Error('Invalid chain.');
@@ -89,5 +120,5 @@
     }
     return clean;
   }
-  root.PowerhouseVerification = Object.freeze({assess, validate, fullPass, validDate, days, reference, selectionProblem});
+  root.PowerhouseVerification = Object.freeze({assess, validate, fullPass, validDate, days, reference, selectionProblem, reviewChecks});
 })(globalThis);

@@ -32,3 +32,25 @@ domTest('unsupported checkpoint recovery preserves the full checkpoint and refus
 domTest('turning Share-safe on while a backup file is reading stops its private import',async()=>{
  const q=await mount(),before=q.legacyStored,file=q.document.querySelector('#v7-file');let finish;const reading=new Promise(resolve=>{finish=resolve;});Object.defineProperty(file,'files',{value:[{size:100,text:()=>reading}]});const pending=file.onchange({target:file});q.context.shareSafeMode=true;finish(JSON.stringify({schema:'powerhouse-verification-v7',records:{a:{originalId:'a',skill:'Must not import while shared'}}}));await pending;assert.equal(q.legacyStored,before);assert.equal(q.writes,0);
 });
+
+domTest('new linked check opens its chain and stages evidence without saving or keeping an old scope confirmation',async()=>{
+ const raw=JSON.stringify({a:{originalId:'a',skill:'Saved weakness',diagnosis:'Saved diagnosis',repair:'Saved repair',markingSource:'Scheme',confirmSkill:true}});
+ const q=await mount({raw});
+ q.context.state.attempts.push({id:'checked',sourceAttemptId:'a',type:'reattempt',question:'<Exact checked question>',date:'2026-10-19',subject:'physics',earned:5,total:5,guesses:0,unaided:true});
+ q.api.open('a');edit(q,'diagnosis','Keep my in-tab diagnosis');
+ assert.equal(q.api.reviewSavedCheck('checked'),true);
+ assert.match(q.document.querySelector('#v25-check-review').textContent,/<Exact checked question>/);
+ const select=q.document.querySelector('[data-check-id="checked"]');
+ select.click();
+ assert.equal(q.document.querySelector('[name=reattemptId]').value,'checked');
+ assert.equal(q.document.querySelector('[name=confirmSkill]').hasAttribute('checked'),false);
+ assert.equal(q.document.querySelector('[name=diagnosis]').value,'Keep my in-tab diagnosis');
+ assert.equal(q.writes,0);
+ assert.match(q.document.querySelector('#v25-check-review').textContent,/Save the chain to apply/);
+ q.document.querySelector('form').dispatchEvent(new q.window.Event('submit',{bubbles:true,cancelable:true}));
+ assert.equal(JSON.parse(q.stored).a.reattemptId,'checked');
+ assert.equal(JSON.parse(q.stored).a.confirmSkill,false);
+ q.context.shareSafeMode=true;q.context.PowerhouseUpgrade.onSave();
+ assert.equal(q.document.querySelector('#v25-check-review'),null);
+ assert.equal(q.api.reviewSavedCheck('checked'),false);
+});

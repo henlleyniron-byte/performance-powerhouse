@@ -1,1 +1,198 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"><title>Paper Observatory · Powerhouse V22</title><link rel="stylesheet" href="styles.css"><script defer src="model.js"></script><script defer src="app.js"></script></head><body><a class="skip" href="#workspace">Skip to analysis</a><header><a href="/index.html">← Performance Powerhouse</a><span class="edition">V22 / PAPER OBSERVATORY</span><label class="share"><input id="share" type="checkbox"> Share-safe view</label></header><main id="workspace"><section class="intro"><p class="eyebrow">EVIDENCE BEFORE PATTERNS</p><h1>Read the papers.<br><em>See what the data supports.</em></h1><p>MCQ coverage and topic heatmaps for Chemistry and Physics from 1980, and Biology from 2019. Inspect the source, denominator and review status behind every count.</p><a class="button private" href="#practice-packet">Prepare a practice packet ↓</a></section><aside class="notice" id="scope-note"><strong>Historical scope is a target, not a completion claim.</strong><p>Bundled evidence: inherited Physics2000–2025 summaries, inherited Chemistry2025mapping, and a provisional Biology2019classification after visual inspection. Other years remain missing until valid records are supplied. Biology has no official-key or independent second review; boundary classifications remain held. Structured-question collections are not MCQ evidence.</p></aside><section class="panel" aria-labelledby="dataset-title"><div class="section-top"><div><p class="eyebrow">YOUR EVIDENCE SET</p><h2 id="dataset-title">Loading source inventory…</h2></div><div class="actions private"><button id="import-open" type="button">Review a JSON dataset</button><input type="file" id="import" accept=".json,application/json" hidden><button id="template" type="button">Get import template</button><button id="reset" type="button">Use bundled records</button></div></div><p id="dataset-notes"></p><p class="quiet">Imported datasets stay in this tab's memory. They are never uploaded, synced, written to academic stores, or counted as your attempted work. Keep your original file.</p><p id="status" role="status" aria-live="polite"></p></section><section class="filters panel" aria-label="Analysis filters"><label>Subject<select id="subject"><option value="physics">Physics</option><option value="chemistry">Chemistry</option><option value="biology">Biology</option></select></label><label>From year<input id="from" type="number" value="1980" min="1980" max="2026"></label><label>Through year<input id="to" type="number" value="2026" min="1980" max="2026"></label><label>Medium<select id="medium"><option>English</option><option>Tamil</option><option>Sinhala</option><option>Unspecified</option></select></label><label>Syllabus / variant<select id="variant"><option value="all">All declared variants</option></select></label><label class="check"><input id="reviewed" type="checkbox"> Question-reviewed sources only</label><label>Heatmap metric<select id="metric"><option value="share">Share of declared paper size (%)</option><option value="count">Observed primary-unit count</option></select></label></section><section class="metrics" id="metrics" aria-label="Selected dataset coverage"></section><section class="panel" aria-labelledby="coverage-title"><div class="section-top"><h2 id="coverage-title">Coverage before conclusions</h2><p class="quiet">Each tile counts registered sittings, not every possible version.</p></div><div id="coverage" class="coverage"></div><p class="legend">— Missing · ◐ Partial · ● All declared MCQs accounted for · ✓ Complete and question-reviewed. A complete inherited count is still an inherited classification.</p></section><section class="panel" aria-labelledby="heat-title"><div class="section-top"><div><h2 id="heat-title">Primary-unit × examination-year heatmap</h2><p id="heat-description">Missing or unclassified cells stay unknown. Use arrow keys to inspect populated cells.</p></div><button id="csv" class="private" type="button">Export filtered counts CSV</button></div><div class="table-scroll" tabindex="0" aria-label="Scrollable MCQ heatmap"><table id="heatmap" aria-describedby="heat-description"></table></div><p class="quiet">One primary unit per question. Percentages use declared paper size, preserving 60-question versus 50-question formats. Incomplete mappings produce lower-bound shares. Frequency describes this dataset; it does not forecast your exam or measure question difficulty.</p></section><section class="analysis-grid"><div class="panel"><h2>Observed unit distribution</h2><div id="ranking"></div><p class="quiet">The ranking uses observed primary-unit labels only. Paper-hit counts depend on the papers actually present; absent years are excluded from the denominator.</p></div><div class="panel"><h2 id="inspect-title">Inspect a cell</h2><div id="inspector"><p>Select a heatmap count to inspect its sitting, review status and source locator. Aggregate summaries do not supply invented question numbers.</p></div></div></section><section class="panel private" id="practice-packet" aria-labelledby="packet-title"><div class="section-top"><div><p class="eyebrow">FROM SOURCES TO A MARKED OUTPUT</p><h2 id="packet-title">Prepare a small practice packet.</h2></div><span class="quiet">Private · memory only</span></div><p>Use the current subject, years, medium and syllabus filters above. Only supplied question/page references can be selected. Review the actual paper before attempting it; this tool supplies no paper text or answer key.</p><p id="packet-inventory" class="quiet"></p><div class="filters packet-controls"><label for="packet-unit">Named primary unit<select id="packet-unit"><option value="">All named units</option></select></label><label for="packet-review">Declared record review<select id="packet-review"><option value="any">Include all declared statuses</option><option value="reviewed">Question-reviewed declaration</option><option value="provisional">Provisional</option><option value="inherited">Inherited</option></select></label><label for="packet-count">Question limit (1–20)<input id="packet-count" type="number" min="1" max="20" step="1" value="5"></label><label for="packet-minutes">Planned minutes (5–120)<input id="packet-minutes" type="number" min="5" max="120" step="1" value="20"></label></div><div class="actions packet-controls"><button id="packet-build" type="button">Prepare exact references</button><button id="packet-clear" type="button" disabled>Clear packet</button></div><p id="packet-status" role="status" aria-live="polite"></p><div id="packet-results" hidden><div class="actions packet-controls"><button id="packet-print" type="button" disabled>Print packet</button><button id="packet-markdown" type="button" disabled>Export Markdown</button><button id="packet-json" type="button" disabled>Export packet JSON</button></div><section class="worksheet-workspace packet-controls" aria-labelledby="worksheet-title"><h3 id="worksheet-title">Take a blank sheet to the actual paper.</h3><p>Keep answers and confidence on paper, then use a separate unverified marking and one-error repair sheet. These sheets collect no responses and create no marks or completion credit.</p><div class="actions worksheet-actions"><label for="worksheet-phase">Worksheet phase<select id="worksheet-phase" disabled><option value="attempt">1. Closed-book answer &amp; confidence</option><option value="review">2. Strict marking &amp; one-error repair</option></select></label><button id="worksheet-prepare" type="button" disabled>Prepare blank worksheet</button></div><p id="worksheet-status" role="status" aria-live="polite"></p><div id="worksheet-results" hidden><div class="actions"><button id="worksheet-html" type="button" disabled>Download printable HTML</button><button id="worksheet-markdown" type="button" disabled>Download worksheet Markdown</button></div><p class="quiet">Open the private downloaded HTML file in your browser, then print it. It contains no scripts, external resources or supplied answer key. Markdown is a readable normalized view; packet JSON retains the original strings.</p><details><summary>Inspect the blank worksheet text</summary><pre id="worksheet-output"></pre></details></div><p class="quiet">After doing and strictly marking the real work, <a href="/index.html#attempts">open the existing evidence ledger</a> to log it manually. No source, answer or mark is sent through this link.</p></section><div id="packet-output" class="packet-output"></div></div><p class="quiet packet-controls">Changing the dataset or any filter clears this packet. Share-safe also clears it. Downloads and printouts are private artifacts you control; saved copies cannot be recalled by this page. Record completed work in your existing evidence ledger.</p></section><section class="panel" aria-labelledby="method-title"><h2 id="method-title">Turn a pattern into a marked output</h2><ol><li>Choose an actual paper and exact MCQ references. Check the syllabus and variant.</li><li>Attempt the set closed-book under the paper's authentic time allowance; record confidence and guesses separately.</li><li>Use the correct official marking scheme. Diagnose the reasoning or knowledge error; repair from the prescribed resource.</li><li>Reattempt closed-book, test a fresh transfer question, then schedule and complete a delayed retest.</li></ol><p>A historical high count is a reason to inspect practice coverage, not permission to skip other syllabus units.</p><div class="actions private"><button id="export" type="button">Export full current dataset</button><button id="original" type="button" disabled>Export exact imported original</button></div></section><footer><a href="/physics-intelligence/">Existing Physics Intelligence</a><a href="/chemistry-intelligence/">Existing Chemistry Intelligence</a><a href="/biology-intelligence/">Existing Biology Intelligence</a><span>Independent local analysis · no academic record mutations</span></footer></main><dialog id="preview" aria-labelledby="preview-title"><div class="dialog-body"><h2 id="preview-title">Review before opening</h2><p id="preview-summary"></p><pre id="preview-details"></pre><p>Your existing academic records and the bundled data will not be overwritten. This replacement affects only this tab.</p><div class="actions"><button id="apply" type="button">Use reviewed dataset in this tab</button><button id="cancel" type="button">Cancel</button></div></div></dialog></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"><title>Paper Observatory · Performance Powerhouse</title><link rel="stylesheet" href="styles.css"><script defer src="model.js"></script><script defer src="app.js"></script><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head><body class="shared"><a class="skip" href="#workspace">Skip to analysis</a><header><a href="/index.html">← Performance Powerhouse</a><span class="edition">PAPER OBSERVATORY</span><label class="share"><input id="share" type="checkbox"> Share-safe view</label></header><main id="workspace"><section class="intro"><p class="eyebrow">EVIDENCE BEFORE PATTERNS</p><h1>Read the papers.<br><em>See what the data supports.</em></h1><p>MCQ coverage and topic heatmaps for Chemistry and Physics from 1980, and Biology from 2019. Inspect the source, denominator and review status behind every count.</p><div class="actions"><a class="button" href="#position-map">Explore MCQ positions</a><a href="#timed-builder" class="button private" id="timed-link" hidden>Timed practice</a><a class="button private" id="retest-link" href="#retest-panel" hidden>Open saved retest</a><a class="button private" href="#practice-packet">Prepare a practice packet</a></div><nav class="p36 p36-jumps" id="practice-jumps36" aria-label="Private practice shortcuts" hidden></nav></section><section class="panel private" id="retest-panel" aria-labelledby="retest-title" hidden>
+  <div class="retest-copy">
+    <p class="eyebrow">24–72 HOURS AFTER REPAIR</p>
+    <h2 id="retest-title">Return to a saved retest</h2>
+    <p class="quiet" id="retest-help">Use your own paper and keep the key closed. Opening a file leaves the timer stopped.</p>
+    <div id="retest-status" role="status" aria-live="polite"></div>
+  </div>
+  <div class="retest-picker">
+    <label class="retest-browse" for="retest-file"><span id="retest-browse">Choose retest file (.json)</span>
+    <input id="retest-file" type="file" accept=".json,application/json" autocomplete="off" aria-describedby="retest-help">
+    </label>
+    <small class="quiet">Only your saved retest files for bundled papers. Nothing is uploaded.</small>
+    <div id="retest-controls" hidden>
+      <label for="retest-minutes">Minutes for this set (5–120)</label>
+      <input id="retest-minutes" type="number" inputmode="numeric" min="5" max="120" step="1" autocomplete="off">
+      <div class="actions">
+        <button type="button" id="retest-start" disabled>Start retest</button>
+        <button type="button" id="retest-clear">Clear preview</button>
+      </div>
+    </div>
+  </div>
+</section>
+<aside class="notice" id="scope-note"><strong>Historical scope is a target, not a completion claim.</strong><p>For 1980–1999, inspect the historical sittings for numbered Physics and Chemistry references, scan pages and gaps by medium. Physics also covers 2000–2025. The 2019 sitting has 50 inherited question-number references. The other 25 sittings have annual counts. Chemistry has provisional 2019 question locators and inherited 2025 mappings. Biology covers seven English papers from 2019 to 2025. Unit labels are provisional. Use the Biology comparison to see assignments that need review. Missing years and held labels stay visible as gaps.</p></aside><section class="panel" aria-labelledby="dataset-title"><div class="section-top"><div><p class="eyebrow">YOUR EVIDENCE SET</p><h2 id="dataset-title">Loading source inventory…</h2></div><div class="actions private"><button id="import-open" type="button">Review a JSON dataset</button><input type="file" id="import" accept=".json,application/json" hidden><button id="template" type="button">Get import template</button><button id="reset" type="button">Use bundled records</button></div></div><p id="dataset-notes"></p><p class="quiet">Imported files stay in this tab. Keep your original. Inventories containing the 2026 examination year stay sealed until the site confirms 1 July 2027 in Sri Lanka.</p><p id="status" role="status" aria-live="polite"></p></section><section class="filters panel" aria-label="Analysis filters"><label>Subject<select id="subject"><option value="physics">Physics</option><option value="chemistry">Chemistry</option><option value="biology">Biology</option></select></label><label>From year<input id="from" type="number" value="1980" min="1980" max="2026"></label><label>Through year<input id="to" type="number" value="2026" min="1980" max="2026"></label><label>Medium<select id="medium"><option>English</option><option>Tamil</option><option>Sinhala</option><option>Unspecified</option></select></label><label>Syllabus / variant<select id="variant"><option value="all">All declared variants</option></select></label><label class="check"><input id="reviewed" type="checkbox"> Question-reviewed sources only</label><label>Heatmap metric<select id="metric"><option value="share">Share of declared paper size (%)</option><option value="count">Observed primary-unit count</option></select></label></section><section class="metrics" id="metrics" aria-label="Selected dataset coverage"></section><section class="panel" aria-labelledby="coverage-title"><div class="section-top"><h2 id="coverage-title">Coverage before conclusions</h2><p class="quiet">Each tile counts registered sittings, not every possible version.</p></div><div id="historical-controls" class="historical-controls" hidden><button id="historical-range" type="button">Inspect 1980–1999</button></div><div id="coverage" class="coverage"></div>
+<details id="historical-records" hidden>
+  <summary>Historical paper evidence</summary>
+  <p id="historical-summary" role="status"></p>
+  <section class="cross-unit-index" aria-labelledby="cross-title">
+    <h3 id="cross-title">Find a unit across sittings</h3>
+    <label for="cross-unit">Historical unit</label>
+    <select id="cross-unit" aria-describedby="cross-status" disabled>
+      <option value="">Choose a unit</option>
+    </select>
+    <label class="check"><input id="cross-topics" type="checkbox"> Show question topic labels</label>
+      <p class="private">Select initial questions within one sitting. Open its reserve questions to choose a second set and download a two-round practice plan.</p>
+    <p id="cross-status" role="status"></p>
+    <div id="cross-results"></div>
+  </section>
+  <div id="historical-list"></div>
+</details><p class="legend">— Missing · ◐ Partial · ● All declared MCQs accounted for · ✓ Complete and question-reviewed. A complete inherited count is still an inherited classification.</p></section>
+<section id="shelf34" aria-label="English digital papers" class="panel" hidden></section>
+<section id="physics38" aria-label="Physics structured question guide" class="panel private" hidden></section>
+<section id="history34" class="panel" hidden>
+ <details><summary>My practice history · <span id="history-count"></span></summary>
+ <p>Private to this window. Load your latest history before saving another attempt. Sharing or closing clears this view. Keep downloaded files private.</p>
+ <div class="actions"><label>Load private history <input id="history-input" type="file" accept=".json"></label><button type="button" id="history-export">Download history</button><button id="compat37" type="button" hidden>Older version copy · marks only</button></div><p id="proofNotice37" class="quiet" role="status"></p>
+ <p id="history-status" role="status"></p><div id="insight36"></div>
+ <details id="points-store36" class="p36"><summary>Reopen a private marking-point review</summary>
+ <p class="quiet">This private file can contain written answers. If the session is missing, review the details before restoring it. Share-safe clears these notes.</p>
+ <label>Choose a private points file<input type="file" id="points-input36" accept=".json"></label>
+ <p role="status" id="points-state36"></p><div id="points-confirm36"></div><div id="notes36"></div></details>
+ <div id="history-start"></div><div id="history-target"></div><div id="history-queue"></div><div id="history-calendar"></div><div id="history-data"></div>
+ </details>
+</section>
+<section class="panel" id="bio-lab" hidden aria-labelledby="bio-title">
+  <div class="section-top"><div><p class="eyebrow">BIOLOGY · ENGLISH · PAPER I</p><h2 id="bio-title" tabindex="-1">Compare question patterns</h2></div>
+    <span id="bio-period"></span></div>
+  <p class="quiet">Explore unit patterns by question format. Counts use examination years, including papers sat the following year. Unit classifications are provisional. These counts describe past papers only.</p>
+  <div class="bio-controls">
+    <label>Unit<select id="bio-unit"></select></label>
+    <label>Question format<select id="bio-form"><option value="all">Whole paper · Q1–50</option><option value="single">Single best answer · Q1–40</option><option value="combination">Combination · Q41–50</option></select></label>
+  </div>
+  <div id="bio-summary" role="status" aria-live="polite"></div>
+  <div id="bio-layout">
+    <div><h3>Unit distribution</h3><p class="quiet">Select a unit to isolate its references.</p><div id="bio-ranking"></div></div>
+    <div><h3>By examination year</h3><p class="quiet">Read each row left to right, ten positions at a time. Teal marks the selection. Stripes mark questions set aside.</p><div id="bio-years"></div></div>
+  </div>
+  <div id="bio-detail"></div>
+  <details id="bio-audit"><summary>How to read the gaps</summary>
+    <p>All positions stay in the denominator. A missing match may reflect an unresolved classification. A striped position is held for review or disputed between two unit maps. A disagreement can also be a held question. Count it once.</p>
+    <p>The original 2019 map remains unchanged for existing reviews. This comparison sets aside its additional disputed assignments. Other map and transfer tools retain the legacy 2019 labels. Verify the principle before using that paper.</p>
+    <p>The question format split comes from the seven-paper reference atlas. Use your original papers for the questions and verify your written work separately.</p>
+  </details>
+</section>
+<section class="panel position-map" id="position-map" aria-labelledby="position-title" hidden>
+  <h2 id="position-title" tabindex="-1">MCQ position map</h2>
+  <div class="position-filters">
+    <label>Paper sitting<select id="position-paper"></select></label>
+    <label>Highlight a unit<select id="position-unit"></select></label>
+  </div>
+  <p id="position-summary" role="status"></p>
+  <div id="position-layout" class="position-layout">
+    <div>
+      <ul class="position-key" aria-label="Question status">
+        <li data-state="other">Assigned</li>
+        <li data-state="match">Highlighted unit</li>
+        <li data-state="held">Unit under review</li>
+        <li data-state="missing">Missing reference</li>
+      </ul>
+      <div id="position-grid" role="group" aria-label="Original MCQ numbers" aria-describedby="position-help"></div>
+      <p id="position-help" class="quiet">Choose a number to inspect its source. Use the arrow keys to move, or Home and End to jump.</p>
+    </div>
+    <div id="position-inspector" aria-live="polite" aria-atomic="true"></div>
+  </div>
+  <div id="position-distribution" hidden>
+    <div class="section-top">
+      <h3>Where questions appear</h3>
+      <span id="band-unit" class="quiet"></span>
+    </div>
+    <div id="position-bands"></div>
+    <p id="band-note" class="quiet"></p>
+    <details id="band-detail">
+      <summary>Compare all units in this sitting</summary>
+      <div id="band-matrix"></div>
+    </details>
+  </div>
+  <section id="timed-builder" class="private" aria-labelledby="timed-title" hidden>
+    <div class="section-top">
+      <h3 id="timed-title" tabindex="-1">Timed practice</h3>
+      <button id="timed-reset" type="button">All recorded positions</button>
+    </div>
+    <p id="timed-scope"></p>
+    <div class="timed-fields">
+      <label>From Q<input type="number" id="timed-from" min="1" max="200" step="1" inputmode="numeric"></label>
+      <label>Through Q<input type="number" id="timed-to" min="1" max="200" step="1" inputmode="numeric"></label>
+      <label>Set size<input type="number" id="timed-count" min="1" max="20" step="1" value="5" inputmode="numeric"></label>
+      <label>Minutes<input type="number" id="timed-minutes" min="5" max="120" step="1" value="10" inputmode="numeric"></label>
+      <label>Review status<select id="timed-review"><option value="any">All labels</option><option value="reviewed">Reviewed</option><option value="provisional">Provisional</option><option value="inherited">Inherited</option></select></label>
+    </div>
+    <div class="timed-card">
+      <div id="timed-selection" role="status" aria-live="polite"></div>
+      <div class="actions">
+        <button type="button" id="timed-prev-set" disabled>Previous set</button>
+        <button type="button" id="timed-next-set" disabled>Next set</button>
+      </div>
+    </div>
+    <p class="quiet">Use your original paper and write answers on paper. Keep notes and the key closed. Choose 1–20 questions and 5–120 minutes. Your timer runs continuously, even in another tab. Download your review before closing or switching to Share-safe.</p>
+    <div class="actions">
+      <button type="button" id="timed-start" disabled>Start timed set</button>
+      <button type="button" id="timed-sheet" disabled>Download blank sheet</button>
+    </div>
+  </section>
+  <p id="position-source" class="quiet"></p>
+</section>
+<section class="panel" aria-labelledby="heat-title"><div class="section-top"><div><h2 id="heat-title">Primary-unit × examination-year heatmap</h2><p id="heat-description">Missing or unclassified cells stay unknown. Use arrow keys to inspect populated cells.</p></div><button id="csv" class="private" type="button">Export filtered counts CSV</button></div><div class="table-scroll" tabindex="0" aria-label="Scrollable MCQ heatmap"><table id="heatmap" aria-describedby="heat-description"></table></div><p class="quiet">One primary unit per question. Percentages use declared paper size, preserving 60-question versus 50-question formats. Incomplete mappings produce lower-bound shares. Frequency describes this dataset; it does not forecast your exam or measure question difficulty.</p></section><section class="panel unit-history" aria-labelledby="history-title">
+  <div class="section-top"><h2 id="history-title">Unit history across sittings</h2>
+  <label for="history-unit">Primary unit<select id="history-unit"></select></label></div>
+  <p id="unit-history-status" role="status" aria-live="polite"></p>
+  <details id="paper-pair" class="paper-pair">
+    <summary>Compare two sittings</summary>
+    <div class="pair-selectors">
+      <label for="pair-reference">Reference sitting<select id="pair-reference"></select></label>
+      <label for="pair-comparison">Comparison sitting<select id="pair-comparison"></select></label>
+    </div>
+    <p id="pair-summary" role="status"></p>
+    <div id="pair-sources" class="pair-sources"></div>
+    <div class="table-scroll" id="pair-scroll" tabindex="0" aria-label="Unit comparison table" hidden>
+      <table id="pair-table"></table>
+    </div>
+  </details>
+  <div id="history-groups"></div>
+</section>
+<section class="analysis-grid"><div class="panel"><h2>Observed unit distribution</h2><div id="ranking"></div><p class="quiet">The ranking uses observed primary-unit labels only. Paper-hit counts depend on the papers actually present; absent years are excluded from the denominator.</p></div><div class="panel"><h2 id="inspect-title">Inspect a cell</h2><div id="inspector"><p>Select a heatmap count to inspect its sitting, review status and source locator. Aggregate summaries do not supply invented question numbers.</p></div></div></section><section class="panel private" id="practice-packet" aria-labelledby="packet-title"><div class="section-top"><div><p class="eyebrow">FROM SOURCES TO A MARKED OUTPUT</p><h2 id="packet-title" tabindex="-1">Prepare a small practice packet.</h2></div><span class="quiet">Private · memory only</span></div><p>Use the current subject, years, medium and syllabus filters above. Only supplied question/page references can be selected. Review the actual paper before attempting it; this tool supplies no paper text or answer key.</p><p id="packet-inventory" class="quiet"></p><div class="filters packet-controls"><label for="packet-sitting">Practice sitting<select id="packet-sitting"><option value="">All matching sittings</option></select></label><label for="packet-unit">Named primary unit<select id="packet-unit"><option value="">All named units</option></select></label><label for="packet-review">Declared record review<select id="packet-review"><option value="any">Include all declared statuses</option><option value="reviewed">Question-reviewed declaration</option><option value="provisional">Provisional</option><option value="inherited">Inherited</option></select></label><label for="packet-count">Question limit (1–20)<input id="packet-count" type="number" min="1" max="20" step="1" value="5"></label><label for="packet-minutes">Planned minutes (5–120)<input id="packet-minutes" type="number" min="5" max="120" step="1" value="20"></label></div><div class="actions packet-controls"><button id="packet-build" type="button">Prepare exact references</button><button id="packet-clear" type="button" disabled>Clear packet</button></div><p id="packet-status" role="status" aria-live="polite"></p><div id="packet-results" hidden><div class="actions packet-controls"><button id="packet-print" type="button" disabled>Print packet</button><button id="packet-markdown" type="button" disabled>Export Markdown</button><button id="packet-json" type="button" disabled>Export packet JSON</button></div><section class="worksheet-workspace packet-controls" aria-labelledby="worksheet-title"><h3 id="worksheet-title">Take a blank sheet to the actual paper.</h3><p>Keep answers and confidence on paper, then use a separate unverified marking and one-error repair sheet. These sheets collect no responses and create no marks or completion credit.</p><div class="actions worksheet-actions"><label for="worksheet-phase">Worksheet phase<select id="worksheet-phase" disabled><option value="attempt">1. Closed-book answer &amp; confidence</option><option value="review">2. Strict marking &amp; one-error repair</option></select></label><button id="worksheet-prepare" type="button" disabled>Prepare blank worksheet</button></div><p id="worksheet-status" role="status" aria-live="polite"></p><div id="worksheet-results" hidden><div class="actions"><button id="worksheet-html" type="button" disabled>Download printable HTML</button><button id="worksheet-markdown" type="button" disabled>Download worksheet Markdown</button></div><p class="quiet">Open the private downloaded HTML file in your browser, then print it. It contains no scripts, external resources or supplied answer key. Markdown is a readable normalized view; packet JSON retains the original strings.</p><details><summary>Inspect the blank worksheet text</summary><pre id="worksheet-output"></pre></details></div><p class="quiet">After doing and strictly marking the real work, <a href="/index.html#attempts">open the existing evidence ledger</a> to log it manually. No source, answer or mark is sent through this link.</p></section><div id="packet-output" class="packet-output"></div></div><p class="quiet packet-controls">Changing the dataset or any filter clears this packet. Share-safe also clears it. Downloads and printouts are private artifacts you control; saved copies cannot be recalled by this page. Record completed work in your existing evidence ledger.</p></section><section class="panel" aria-labelledby="method-title"><h2 id="method-title">Turn a pattern into a marked output</h2><ol><li>Choose an actual paper and exact MCQ references. Check the syllabus and variant.</li><li>Attempt the set closed-book under the paper's authentic time allowance; record confidence and guesses separately.</li><li>Use the correct official marking scheme. Diagnose the reasoning or knowledge error; repair from the prescribed resource.</li><li>Reattempt closed-book, test a fresh transfer question, then schedule and complete a delayed retest.</li></ol><p>A historical high count is a reason to inspect practice coverage, not permission to skip other syllabus units.</p><div class="actions private"><button id="export" type="button">Export full current dataset</button><button id="original" type="button" disabled>Export exact imported original</button></div></section><footer><a href="/physics-intelligence/">Existing Physics Intelligence</a><a href="/chemistry-intelligence/">Existing Chemistry Intelligence</a><a href="/biology-intelligence/">Existing Biology Intelligence</a><span>Independent local analysis · no academic record mutations</span></footer></main>
+<dialog id="timed-session" class="private" aria-labelledby="timed-heading" aria-describedby="timed-paper">
+  <div class="section-top">
+    <h2 id="timed-heading" tabindex="-1">Timed practice</h2>
+    <button type="button" id="timed-share">Clear for Share-safe</button>
+  </div>
+  <p id="timed-paper"></p>
+  <div id="reader34"></div>
+  <div id="timed-running">
+    <div class="timer-readout">
+      <div><span class="eyebrow">REMAINING</span><strong id="timed-clock" role="timer" aria-live="off"></strong></div>
+      <div id="timed-progress"></div>
+    </div>
+    <progress id="timed-meter" max="1" value="1" aria-label="Time remaining"></progress>
+    <div id="timed-question" aria-live="polite" aria-atomic="true"></div><div id="writing36" class="p36" hidden></div><div id="why36" class="p36" hidden></div><div id="aid37" class="p36" hidden></div>
+    <p class="quiet">Write your answer on paper first. Select one option below to move on. Leave the key closed until the set ends.</p>
+    <div class="actions" id="choices34">
+<label>My choice <select id="answer34"><option value="">On paper</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+<label>Confidence <select id="confidence34"><option value="unknown">Unrated</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label></div>
+    <div class="actions timed-record">
+      <button type="button" id="timed-answered">Answered</button>
+      <button type="button" id="timed-guessed">Guessed</button>
+      <button type="button" id="timed-blank">Left blank</button>
+    </div>
+    <div class="actions timed-nav">
+      <button type="button" id="timed-undo">Back one question</button>
+      <button type="button" id="timed-finish">Finish early</button>
+    </div>
+  </div>
+  <div id="timed-results" hidden>
+    <p id="timed-outcome"></p>
+    <p class="quiet">Check only answers you wrote against a verified key. Leave disputed results unmarked. A correct guess still needs checking.</p>
+    <div id="timed-summary" role="status"></div>
+    <p id="writing-status36" class="quiet" role="status"></p><div id="timed-rows"></div><div id="keys37" class="p36" hidden></div>
+    <p id="timed-repair"></p><div class="p36" id="reason36" hidden></div>
+    <div id="retest-outcome"></div>
+    <div id="points36" hidden></div><div id="repair-analysis"></div>
+    <p id="timed-retry-note" class="quiet"></p>
+    <p class="quiet">Finish marking and confirming repairs first. Save once to add a snapshot and download your combined history. Choices and marking notes stay in separate private reviews. Check your download before closing.</p><button type="button" id="history-save">Save session &amp; queue retests</button><p id="save-status" role="status"></p>
+    <div class="actions">
+      <button type="button" id="timed-report">Download review (.md)</button>
+      <button type="button" id="timed-retry" disabled>Download retry sheet</button>
+      <button type="button" id="timed-close">Close and clear</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="preview" aria-labelledby="preview-title"><div class="dialog-body"><h2 id="preview-title">Review before opening</h2><p id="preview-summary"></p><pre id="preview-details"></pre><p>Your existing academic records and the bundled data will not be overwritten. This replacement affects only this tab.</p><div class="actions"><button id="apply" type="button">Use reviewed dataset in this tab</button><button id="cancel" type="button">Cancel</button></div></div></dialog></body></html>

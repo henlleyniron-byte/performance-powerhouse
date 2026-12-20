@@ -1,4 +1,4 @@
-(()=>{'use strict';const $=id=>document.getElementById(id),M=SubscriptionJobLab,names={chatgpt:'ChatGPT',claude:'Claude',gemini:'Gemini / source notebook'},share=new URLSearchParams(location.search).get('share')==='1';let state=M.blank(),exported='';
+(()=>{'use strict';const $=id=>document.getElementById(id),M=SubscriptionJobLab,names={chatgpt:'ChatGPT',claude:'Claude',gemini:'Gemini / source notebook'},share=new URLSearchParams(location.search).getAll('share').includes('1');let state=M.blank(),exported='';
 const notify=t=>$('lab-status').textContent=t;
 if(share){$('private-lab').hidden=true;$('share-notice').hidden=false;return;}
 const input=(tag,value,type)=>{const n=document.createElement(tag);if(type)n.type=type;n.value=value??'';return n};

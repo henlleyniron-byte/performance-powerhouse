@@ -21,10 +21,23 @@ test('Chemistry source reconciles 50 unique keys, all 14 units and actual label 
 test('Biology retains 86 sub-question records and distinguishes unavailable previous-year evidence',()=>{
  assert.equal(bio.year_pairs.reduce((n,r)=>n+r.essay_records,0),86);assert.equal(bio.year_pairs[0].previous_year_exact,null);
  for(const r of bio.year_pairs){assert.equal(r.direct+r.complementary+r.conceptual_foreshadowing+r.same_unit+r.no_link,r.essay_records);assert.equal(r.direct,r.same_year_exact);}
- assert.equal(bio.revision_bank.length,40);assert.equal(bio.recent_evidence_families.length,15);assert.equal(bio.unit_allocations.reduce((n,r)=>n+r.periods,0),603);
+ assert.equal(bio.revision_bank.length,40);assert.equal(bio.recent_evidence_families.length,15);
+ assert.deepEqual(bio.unit_allocations.map(r=>r.periods),[5,85,61,77,193,22,42,41,50,24]);
+ assert.equal(bio.unit_allocations.reduce((n,r)=>n+r.periods,0),600);
+ assert.match(bio.syllabus_reference.url,/^https:\/\/www\.nie\.lk\//);
  const rows=M.items(bio,'biology');assert.equal(rows.length,55);assert.equal(new Set(rows.map(r=>r.id)).size,55);
  assert.equal(rows.find(r=>r.id==='bio-bank4').unit,2);assert.equal(rows.find(r=>r.id==='bio-bank4').sourceUnit,6);
  assert.equal(rows.find(r=>r.id==='bio-bank28').unit,3);
+});
+test('Biology companion retains practice IDs without exposing protected benchmark evidence',()=>{
+ const rows=M.items(bio,'biology');
+ assert.deepEqual([...rows.map(r=>r.id)].sort(),[...Array.from({length:40},(_,i)=>'bio-bank'+(i+1)),...Array.from({length:15},(_,i)=>'bio-recent'+i)].sort());
+ assert.ok(bio.revision_bank.every(r=>r.benchmark_band===null));
+ assert.ok(bio.recent_evidence_families.every(r=>/^2025 Q\d+(?:, Q\d+)*$/.test(r.mcq_evidence)));
+ assert.ok(bio.year_pairs.every(r=>r.year>=2019&&r.year<=2025));
+ assert.doesNotMatch(read('biology-intelligence/index.html'),/bio-essay-analysis\.vercel\.app|2025–2026/);
+ assert.doesNotMatch(read('biology-intelligence/source-audit.json'),/2019–2026|2026 Q\d/);
+ assert.doesNotMatch(read('subject-intelligence/app.js'),/2025–2026 MCQ references/);
 });
 test('filters search exact references and return empty syllabus gaps honestly',()=>{
  const c=M.items(chem,'chemistry');assert.equal(M.filter(c,{unit:'12'}).length,7);assert.equal(M.filter(c,{search:'2022 Q14'}).length,2);

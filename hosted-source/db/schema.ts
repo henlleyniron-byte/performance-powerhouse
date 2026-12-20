@@ -14,6 +14,15 @@ export const powerhouseSnapshots = sqliteTable("powerhouse_snapshots", {
   updatedAt: text("updated_at").notNull(),
 });
 
+export const biologyPracticeRevisions = sqliteTable("biology_practice_revisions", {
+  userId: text("user_id").notNull(),
+  entryId: text("entry_id").notNull(),
+  revision: integer("revision").notNull(),
+  schemaVersion: text("schema_version").notNull(),
+  payloadJson: text("payload_json").notNull(),
+  savedAt: text("saved_at").notNull(),
+}, (table) => [primaryKey({ columns: [table.userId, table.entryId, table.revision] })]);
+
 export const studySessions = sqliteTable(
   "study_sessions",
   {

@@ -562,7 +562,7 @@
     .repair-hero h2, .guide-hero h2 { font-size:25px; }
   }
 </style>
-<link rel="stylesheet" href="/ui-theme/theme.css"><meta name="color-scheme" content="dark light"><script src="/ui-theme/theme.js"></script></head>
+<link rel="stylesheet" href="/ui-theme/theme.css"><meta name="color-scheme" content="dark light"><script src="/ui-theme/theme.js"></script><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head>
 <body>
 <aside style="padding:16px;background:#182f3b;color:#e8eaf0">Legacy workspace · retain/export any older local records here. <a style="color:#8cdae8" href="./index.html">Open current Powerhouse</a> · <a style="color:#8cdae8" href="./subscription-playbook/">AI Subscription Playbook</a></aside>
 
@@ -1278,24 +1278,28 @@ function blankDailyValues() {
   return out;
 }
 
+function recoveryBytes() {
+  return localStorage.getItem(RECOVERY_KEY) ?? localStorage.getItem(PREVIOUS_POWERHOUSE_RECOVERY_KEY) ?? localStorage.getItem(PREVIOUS_RECOVERY_KEY);
+}
 function snapshotState(label = 'manual') {
   try {
-    if (!localStorage.getItem(RECOVERY_KEY) && localStorage.getItem(PREVIOUS_POWERHOUSE_RECOVERY_KEY)) localStorage.setItem(RECOVERY_KEY, localStorage.getItem(PREVIOUS_POWERHOUSE_RECOVERY_KEY));
-    if (!localStorage.getItem(RECOVERY_KEY) && localStorage.getItem(PREVIOUS_RECOVERY_KEY)) localStorage.setItem(RECOVERY_KEY, localStorage.getItem(PREVIOUS_RECOVERY_KEY));
-    const snapshots = JSON.parse(localStorage.getItem(RECOVERY_KEY) || '[]');
-    snapshots.unshift({ id: uid(), at: new Date().toISOString(), label, state });
-    const next = JSON.stringify(snapshots.slice(0, 10));
-    localStorage.setItem(RECOVERY_KEY, next);
-    return localStorage.getItem(RECOVERY_KEY) === next;
+    const raw = recoveryBytes();
+    const snapshots = raw === null ? [] : JSON.parse(raw);
+    if (!Array.isArray(snapshots) || snapshots.some(item => !item || typeof item !== 'object' || Array.isArray(item) || !item.state || typeof item.state !== 'object' || Array.isArray(item.state))) return false;
+    const next = [{ id:uid(), at:new Date().toISOString(), label, state:JSON.parse(JSON.stringify(state)) }, ...snapshots];
+    if (recoveryBytes() !== raw) return false;
+    const encoded = JSON.stringify(next.slice(0,10));
+    localStorage.setItem(RECOVERY_KEY, encoded);
+    return localStorage.getItem(RECOVERY_KEY) === encoded;
   } catch { return false; }
 }
-
 function recoveryCount() {
   try {
-    if (!localStorage.getItem(RECOVERY_KEY) && localStorage.getItem(PREVIOUS_POWERHOUSE_RECOVERY_KEY)) localStorage.setItem(RECOVERY_KEY, localStorage.getItem(PREVIOUS_POWERHOUSE_RECOVERY_KEY));
-    if (!localStorage.getItem(RECOVERY_KEY) && localStorage.getItem(PREVIOUS_RECOVERY_KEY)) localStorage.setItem(RECOVERY_KEY, localStorage.getItem(PREVIOUS_RECOVERY_KEY));
-    return JSON.parse(localStorage.getItem(RECOVERY_KEY) || '[]').length || 0; }
-  catch (_) { return 0; }
+    const raw = recoveryBytes();
+    if (raw === null) return 0;
+    const snapshots = JSON.parse(raw);
+    return Array.isArray(snapshots) ? snapshots.length : null;
+  } catch { return null; }
 }
 
 function defaultState() {
@@ -2319,6 +2323,7 @@ function deleteAttempt(id) {
   const attempt = state.attempts.find(a => a.id === id);
   if (!attempt || !confirm(`Delete the logged attempt “${attempt.question}”?`)) return;
   const previousState = state;
+  if (!backupImportPrivate() || snapshotState('pre-attempt-delete') === false) { toast('Deletion paused. Check your recovery copies first.'); return; }
   rebuildRetests(state.attempts.filter(a => a.id !== id), { id });
   if (!saveState()) {
     state = previousState;
@@ -2391,17 +2396,15 @@ function finishTimer() {
 function resetTimer() { clearInterval(timerHandle); timerHandle = null; timerDeadline = null; timerRemaining = timerPresetMinutes * 60; renderTimer(); }
 
 function exportData() {
-  if (shareSafeMode) return;
+  if (!backupImportPrivate() || !$('data-dialog')?.open) return;
   if (PowerhouseCoreStore.readOnly) { const recovery={...PowerhouseCoreStore.copies(),inMemoryDraft:state},url=URL.createObjectURL(new Blob([JSON.stringify(recovery,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='powerhouse-paused-recovery-copies.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Saving is paused. Recovery copies exported without replacing any record.');return; }
-  snapshotState('pre-export');
-  state.lastExportedAt = new Date().toISOString();
-  saveState();
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const lastExportedAt = new Date().toISOString();
+  const blob = new Blob([JSON.stringify({ ...state, lastExportedAt }, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob); const link = document.createElement('a');
   link.href = url; link.download = `al-performance-powerhouse-v4-backup-${todayISO()}.json`; document.body.appendChild(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  $('backup-status').textContent = `Last backup exported: ${new Date(state.lastExportedAt).toLocaleString()}`;
-  toast('Backup exported.');
+  $('backup-status').textContent = `Download requested at ${new Date(lastExportedAt).toLocaleString()}`;
+  toast('Backup download requested. Check your downloads.');
 }
 
 function showWelcome() {
@@ -2490,6 +2493,7 @@ function initEvents() {
   $('welcome-import').addEventListener('click', () => $('import-file').click());
   $('export-data').addEventListener('click', exportData);
   $('import-data').addEventListener('click', () => $('import-file').click());
+
 }
 
 SUBJECTS.forEach(buildSubjectPanel);
@@ -2500,7 +2504,7 @@ try {
   const hashPanel = location.hash.replace('#','');
   if (['command','physics','chemistry','biology','repairs','course','daily','planner','attempts','guide'].includes(hashPanel)) navigate(hashPanel);
   const queryParams = new URLSearchParams(location.search);
-  if (queryParams.get('share') === '1' && !shareSafeMode) toggleShareSafe();
+  if (queryParams.getAll('share').includes('1') && !shareSafeMode) toggleShareSafe();
   if (!shareSafeMode && queryParams.get('log') === '1') {
     const requestedSubject = queryParams.get('subject');
     const requestedType = queryParams.get('attemptType') || 'topic-question';

@@ -1,7 +1,7 @@
 {
   "schema": "al-paper-observatory-v1",
   "title": "Existing source inventory · review status retained",
-  "notes": "Physics:26inherited2000–2025aggregate mappings (1410MCQs); Chemistry:50inherited2025mappings; Biology2019:50visually inspected question references with provisional single-analyst classifications and Q42held as a boundary case. No official answer key or second-review certification. This is not complete Chemistry/Physics1980-onward or Biology2019-onward coverage. Scanned ChemistryMCQbooks contain observed1980s questions despite misleadingfilenames; OCR citation extraction and complete historical/variant coverage remain under review. Missing data is never a zero or exam prediction.",
+  "notes": "Physics has 1,410 mapped MCQs across 26 inherited sittings from 2000–2025, including 50 exact question numbers for English-medium New Syllabus Paper I in 2019. The other 25 Physics sittings supply annual totals. Chemistry has 50 inherited 2025 references and 50 provisional August 2019 references. Chemistry 2019 Q11 and Q14 have unresolved units. Biology has 50 provisional 2019 references, including Q42 with an unresolved unit. These counts describe the available inventory. Earlier Chemistry collections and remaining sittings still need examination-level verification.",
   "papers": [
     {
       "id": "inherited-physics-2000",
@@ -577,31 +577,433 @@
       "id": "inherited-physics-2019",
       "subject": "physics",
       "examYear": 2019,
-      "sitting": "National examination 2019",
+      "sitting": "National examination 2019 · AL/2019/01/E-I(NEW)",
       "medium": "English",
       "syllabus": "Source format era: current_2019_2025",
       "expectedQuestions": 50,
       "source": {
-        "label": "Existing packaged Physics Intelligence primary-unit aggregate",
-        "locator": "/physics-intelligence/assets/physics-intelligence-data.json · byYear 2019",
+        "label": "Existing published Physics Intelligence question-number and primary-unit inventory",
+        "locator": "/physics-intelligence/assets/physics-intelligence-data.json · currentFamilies, 2019 question references",
         "sha256": "0e8a0733aabe830b41cc3995926bcd246a39096d3c2f5949445729d0ce26eddc",
         "review": "inherited",
-        "basis": "aggregate"
+        "basis": "question-records"
       },
-      "questions": [],
-      "unitCounts": {
-        "Measurement": 3,
-        "Mechanics": 7,
-        "Oscillations and Waves": 7,
-        "Thermal Physics": 5,
-        "Gravitational Field": 2,
-        "Electrostatic Field": 5,
-        "Magnetic Field": 4,
-        "Current Electricity": 4,
-        "Electronics": 3,
-        "Mechanical Properties of Matter": 6,
-        "Matter and Radiation": 4
-      }
+      "questions": [
+        {
+          "number": 1,
+          "unit": "Measurement",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q1",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 2,
+          "unit": "Measurement",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q2",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 3,
+          "unit": "Electronics",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q3",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 4,
+          "unit": "Matter and Radiation",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q4",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 5,
+          "unit": "Gravitational Field",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q5",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 6,
+          "unit": "Thermal Physics",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q6",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 7,
+          "unit": "Oscillations and Waves",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q7",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 8,
+          "unit": "Mechanics",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q8",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 9,
+          "unit": "Mechanics",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q9",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 10,
+          "unit": "Matter and Radiation",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q10",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 11,
+          "unit": "Oscillations and Waves",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q11",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 12,
+          "unit": "Matter and Radiation",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q12",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 13,
+          "unit": "Thermal Physics",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q13",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 14,
+          "unit": "Mechanical Properties of Matter",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q14",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 15,
+          "unit": "Thermal Physics",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q15",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 16,
+          "unit": "Oscillations and Waves",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q16",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 17,
+          "unit": "Electrostatic Field",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q17",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 18,
+          "unit": "Electrostatic Field",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q18",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 19,
+          "unit": "Magnetic Field",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q19",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 20,
+          "unit": "Magnetic Field",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q20",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 21,
+          "unit": "Electrostatic Field",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q21",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 22,
+          "unit": "Gravitational Field",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q22",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 23,
+          "unit": "Mechanical Properties of Matter",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q23",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 24,
+          "unit": "Electronics",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q24",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 25,
+          "unit": "Mechanics",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q25",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 26,
+          "unit": "Measurement",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q26",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 27,
+          "unit": "Electrostatic Field",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q27",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 28,
+          "unit": "Mechanical Properties of Matter",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q28",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 29,
+          "unit": "Electrostatic Field",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q29",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 30,
+          "unit": "Thermal Physics",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q30",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 31,
+          "unit": "Mechanics",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q31",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 32,
+          "unit": "Matter and Radiation",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q32",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 33,
+          "unit": "Oscillations and Waves",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q33",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 34,
+          "unit": "Oscillations and Waves",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q34",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 35,
+          "unit": "Mechanical Properties of Matter",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q35",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 36,
+          "unit": "Mechanics",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q36",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 37,
+          "unit": "Electronics",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q37",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 38,
+          "unit": "Mechanical Properties of Matter",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q38",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 39,
+          "unit": "Mechanical Properties of Matter",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q39",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 40,
+          "unit": "Mechanics",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q40",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 41,
+          "unit": "Oscillations and Waves",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q41",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 42,
+          "unit": "Thermal Physics",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q42",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 43,
+          "unit": "Oscillations and Waves",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q43",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 44,
+          "unit": "Magnetic Field",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q44",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 45,
+          "unit": "Current Electricity",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q45",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 46,
+          "unit": "Current Electricity",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q46",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 47,
+          "unit": "Current Electricity",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q47",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 48,
+          "unit": "Magnetic Field",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q48",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 49,
+          "unit": "Current Electricity",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q49",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        },
+        {
+          "number": 50,
+          "unit": "Mechanics",
+          "topic": "Paper I question locator",
+          "review": "inherited",
+          "locator": "AL/2019/01/E-I(NEW), Paper I, Q50",
+          "rationale": "Question number and primary unit inherited from the published Physics Intelligence inventory. Printed page not supplied."
+        }
+      ],
+      "unitCounts": {},
+      "unitRegister": [
+        "Measurement",
+        "Mechanics",
+        "Oscillations and Waves",
+        "Thermal Physics",
+        "Gravitational Field",
+        "Electrostatic Field",
+        "Magnetic Field",
+        "Current Electricity",
+        "Electronics",
+        "Mechanical Properties of Matter",
+        "Matter and Radiation"
+      ]
     },
     {
       "id": "inherited-physics-2020",
@@ -782,6 +1184,442 @@
         "Mechanical Properties of Matter": 5,
         "Matter and Radiation": 3
       }
+    },
+    {
+      "id": "chemistry-2019-new-en-provisional",
+      "subject": "chemistry",
+      "examYear": 2019,
+      "sitting": "August 2019 · AL/2019/02/E-I (NEW)",
+      "medium": "English",
+      "syllabus": "New syllabus · NIE 2017",
+      "expectedQuestions": 50,
+      "source": {
+        "label": "August 2019 Chemistry Paper I editorial locator index",
+        "locator": "https://github.com/henlleyniron-byte/performance-powerhouse/blob/76b64133e5e77a4f79cbf6614e1f90b7a686c436/demo/chemistry-2019-paper-index.html#paper-2019",
+        "sha256": "2e81975b4ffb35eceda6ec6717d849fa6002a3b304ec4f3f2e30ab30ca7eb8c5",
+        "review": "provisional",
+        "basis": "question-records"
+      },
+      "questions": [
+        {
+          "number": 1,
+          "unit": "Atomic Structure",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 1, Q1",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 2,
+          "unit": "Atomic Structure",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 1, Q2",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 3,
+          "unit": "Structure & Bonding",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 1, Q3",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 4,
+          "unit": "Basic Concepts of Organic Chemistry",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 1, Q4",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 5,
+          "unit": "Atomic Structure",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 1, Q5",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 6,
+          "unit": "Structure & Bonding",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 2, Q6",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 7,
+          "unit": "Hydrocarbons & Halo-hydrocarbons",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 2, Q7",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 8,
+          "unit": "Chemical Calculations",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 2, Q8",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 9,
+          "unit": "Gaseous State of Matter",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 2, Q9",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 10,
+          "unit": "Electrochemistry",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 2, Q10",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 11,
+          "unit": "Unclassified / boundary review",
+          "topic": "Primary unit unresolved",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 2, Q11",
+          "rationale": "Primary unit held for further review in the published editorial index."
+        },
+        {
+          "number": 12,
+          "unit": "Equilibrium",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 3, Q12",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 13,
+          "unit": "Oxygen-containing Organic Compounds",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 3, Q13",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 14,
+          "unit": "Unclassified / boundary review",
+          "topic": "Primary unit unresolved",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 3, Q14",
+          "rationale": "Primary unit held for further review in the published editorial index."
+        },
+        {
+          "number": 15,
+          "unit": "Electrochemistry",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 3, Q15",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 16,
+          "unit": "Energetics",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 3, Q16",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 17,
+          "unit": "Nitrogen-containing Organic Compounds",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 3, Q17",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 18,
+          "unit": "Chemical Calculations",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 3, Q18",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 19,
+          "unit": "Chemical Kinetics",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 4, Q19",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 20,
+          "unit": "Oxygen-containing Organic Compounds",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 4, Q20",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 21,
+          "unit": "Equilibrium",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 4, Q21",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 22,
+          "unit": "Equilibrium",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 4, Q22",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 23,
+          "unit": "Chemistry of s, p and d Block Elements",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 4, Q23",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 24,
+          "unit": "Chemical Calculations",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 4, Q24",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 25,
+          "unit": "Chemical Calculations",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 5, Q25",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 26,
+          "unit": "Energetics",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 5, Q26",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 27,
+          "unit": "Chemical Kinetics",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 5, Q27",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 28,
+          "unit": "Equilibrium",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 5, Q28",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 29,
+          "unit": "Industrial Chemistry & Environmental Pollution",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 5, Q29",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 30,
+          "unit": "Energetics",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 5, Q30",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 31,
+          "unit": "Chemistry of s, p and d Block Elements",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 6, Q31",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 32,
+          "unit": "Hydrocarbons & Halo-hydrocarbons",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 6, Q32",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 33,
+          "unit": "Energetics",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 6, Q33",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 34,
+          "unit": "Equilibrium",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 6, Q34",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 35,
+          "unit": "Hydrocarbons & Halo-hydrocarbons",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 6, Q35",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 36,
+          "unit": "Industrial Chemistry & Environmental Pollution",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 7, Q36",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 37,
+          "unit": "Chemistry of s, p and d Block Elements",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 7, Q37",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 38,
+          "unit": "Equilibrium",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 7, Q38",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 39,
+          "unit": "Electrochemistry",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 7, Q39",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 40,
+          "unit": "Basic Concepts of Organic Chemistry",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 7, Q40",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 41,
+          "unit": "Structure & Bonding",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 8, Q41",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 42,
+          "unit": "Energetics",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 8, Q42",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 43,
+          "unit": "Industrial Chemistry & Environmental Pollution",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 8, Q43",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 44,
+          "unit": "Energetics",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 8, Q44",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 45,
+          "unit": "Oxygen-containing Organic Compounds",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 8, Q45",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 46,
+          "unit": "Hydrocarbons & Halo-hydrocarbons",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 8, Q46",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 47,
+          "unit": "Industrial Chemistry & Environmental Pollution",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 8, Q47",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 48,
+          "unit": "Structure & Bonding",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 8, Q48",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 49,
+          "unit": "Gaseous State of Matter",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 8, Q49",
+          "rationale": "Primary unit from the published editorial index."
+        },
+        {
+          "number": 50,
+          "unit": "Industrial Chemistry & Environmental Pollution",
+          "topic": "Paper I question locator",
+          "review": "provisional",
+          "locator": "AL/2019/02/E-I (NEW), printed page 8, Q50",
+          "rationale": "Primary unit from the published editorial index."
+        }
+      ],
+      "unitCounts": {},
+      "unitRegister": [
+        "Atomic Structure",
+        "Structure & Bonding",
+        "Chemical Calculations",
+        "Gaseous State of Matter",
+        "Energetics",
+        "Chemistry of s, p and d Block Elements",
+        "Basic Concepts of Organic Chemistry",
+        "Hydrocarbons & Halo-hydrocarbons",
+        "Oxygen-containing Organic Compounds",
+        "Nitrogen-containing Organic Compounds",
+        "Chemical Kinetics",
+        "Equilibrium",
+        "Electrochemistry",
+        "Industrial Chemistry & Environmental Pollution",
+        "Unclassified / boundary review"
+      ]
     },
     {
       "id": "inherited-chemistry-2025",
@@ -1648,6 +2486,2598 @@
         "Microbiology",
         "Applied Biology",
         "Unclassified / boundary review"
+      ]
+    },
+    {
+      "id": "biology-2020-new-en-provisional",
+      "subject": "biology",
+      "examYear": 2020,
+      "sitting": "AL/2020/09/E-I(NEW) · Date printed 2020-10-12 · sitting year 2020",
+      "medium": "English",
+      "syllabus": "New syllabus · NIE2017 · provisional mapping",
+      "expectedQuestions": 50,
+      "unitCounts": {},
+      "unitRegister": [
+        "Introduction to Biology",
+        "Chemical & cellular basis of life",
+        "Evolution and diversity of organisms",
+        "Plant form and function",
+        "Animal form and function",
+        "Genetics",
+        "Molecular Biology & Recombinant DNA Technology",
+        "Environmental Biology",
+        "Microbiology",
+        "Applied Biology",
+        "Unclassified / boundary review"
+      ],
+      "source": {
+        "label": "English Biology I · numbered pages checked · provisional unit mapping",
+        "locator": "AL/2020/09/E-I(NEW) · Paper I mirror, pages 1–7 · NIE 2017 unit register",
+        "sha256": "68be7f368d8d73c5864e1e6b653d64244a09ad25846e84b51d9244ca49269080",
+        "review": "provisional",
+        "basis": "question-records"
+      },
+      "questions": [
+        {
+          "number": 1,
+          "unit": "Evolution and diversity of organisms",
+          "topic": "Earliest life",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 1, source PDF page 1, Q1",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 2,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Protein chemistry",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 1, source PDF page 1, Q2",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 3,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Microscope operation",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 1, source PDF page 1, Q3",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 4,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Cellular organization",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 1, source PDF page 1, Q4",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 5,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Cell-cycle events",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 2, source PDF page 2, Q5",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 6,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "ATP energetics",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 2, source PDF page 2, Q6",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 7,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Enzyme properties",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 2, source PDF page 2, Q7",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 8,
+          "unit": "Evolution and diversity of organisms",
+          "topic": "Biochemical evolution",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 2, source PDF page 2, Q8",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 9,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 2, source PDF page 2, Q9",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 10,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 2, source PDF page 2, Q10",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 11,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 2, source PDF page 2, Q11",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 12,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 3, source PDF page 3, Q12",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 13,
+          "unit": "Plant form and function",
+          "topic": "Plant-tissue comparison",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 3, source PDF page 3, Q13",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 14,
+          "unit": "Plant form and function",
+          "topic": "Meristem properties",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 3, source PDF page 3, Q14",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 15,
+          "unit": "Plant form and function",
+          "topic": "Water-potential relationships",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 3, source PDF page 3, Q15",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 16,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 3, source PDF page 3, Q16",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 17,
+          "unit": "Plant form and function",
+          "topic": "Mineral-deficiency patterns",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 3, source PDF page 3, Q17",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 18,
+          "unit": "Plant form and function",
+          "topic": "Seed development",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 3, source PDF page 3, Q18",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 19,
+          "unit": "Plant form and function",
+          "topic": "Plant-hormone effects",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 3, source PDF page 3, Q19",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 20,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 3, source PDF page 3, Q20",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 21,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 4, source PDF page 4, Q21",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 22,
+          "unit": "Animal form and function",
+          "topic": "Circulatory causal-links",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 4, source PDF page 4, Q22",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 23,
+          "unit": "Animal form and function",
+          "topic": "Respiratory-volume calculation",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 4, source PDF page 4, Q23",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 24,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 4, source PDF page 4, Q24",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 25,
+          "unit": "Animal form and function",
+          "topic": "Brain-region functions",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 4, source PDF page 4, Q25",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 26,
+          "unit": "Animal form and function",
+          "topic": "Retinal organization",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 4, source PDF page 4, Q26",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 27,
+          "unit": "Animal form and function",
+          "topic": "Autonomic responses",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 4, source PDF page 4, Q27",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 28,
+          "unit": "Animal form and function",
+          "topic": "Endocrine action-types",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 4, source PDF page 4, Q28",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 29,
+          "unit": "Animal form and function",
+          "topic": "Animal reproductive-modes",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 4, source PDF page 4, Q29",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 30,
+          "unit": "Animal form and function",
+          "topic": "Skull anatomy",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 5, source PDF page 5, Q30",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 31,
+          "unit": "Genetics",
+          "topic": "Breeding principles",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 5, source PDF page 5, Q31",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 32,
+          "unit": "Molecular Biology & Recombinant DNA Technology",
+          "topic": "DNA-replication enzymes",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 5, source PDF page 5, Q32",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 33,
+          "unit": "Molecular Biology & Recombinant DNA Technology",
+          "topic": "Translation comparison",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 5, source PDF page 5, Q33",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 34,
+          "unit": "Environmental Biology",
+          "topic": "Biome rainfall-patterns",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 5, source PDF page 5, Q34",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 35,
+          "unit": "Environmental Biology",
+          "topic": "Threatened-species categories",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 5, source PDF page 5, Q35",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 36,
+          "unit": "Environmental Biology",
+          "topic": "Environmental agreements",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 5, source PDF page 5, Q36",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 37,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 6, source PDF page 6, Q37",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 38,
+          "unit": "Microbiology",
+          "topic": "Bacterial virulence",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 6, source PDF page 6, Q38",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 39,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 6, source PDF page 6, Q39",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 40,
+          "unit": "Microbiology",
+          "topic": "Pathogen-disease associations",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 6, source PDF page 6, Q40",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 41,
+          "unit": "Animal form and function",
+          "topic": "Respiratory histology",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 6, source PDF page 6, Q41",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 42,
+          "unit": "Animal form and function",
+          "topic": "Digestive secretions",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 6, source PDF page 6, Q42",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 43,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 7, source PDF page 7, Q43",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 44,
+          "unit": "Animal form and function",
+          "topic": "Antibody properties",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 7, source PDF page 7, Q44",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 45,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 7, source PDF page 7, Q45",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 46,
+          "unit": "Animal form and function",
+          "topic": "Vertebral-column anatomy",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 7, source PDF page 7, Q46",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 47,
+          "unit": "Genetics",
+          "topic": "Mendelian inheritance",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 7, source PDF page 7, Q47",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 48,
+          "unit": "Molecular Biology & Recombinant DNA Technology",
+          "topic": "Substitution consequences",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 7, source PDF page 7, Q48",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 49,
+          "unit": "Environmental Biology",
+          "topic": "Food-web interpretation",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 7, source PDF page 7, Q49",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 50,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2020/09/E-I(NEW), paper printed page 7, source PDF page 7, Q50",
+          "rationale": "Unit maps disagree. Withheld from assigned practice."
+        }
+      ]
+    },
+    {
+      "id": "biology-2021-new-en-provisional",
+      "subject": "biology",
+      "examYear": 2021,
+      "sitting": "AL/2021(2022)/09/E-I · Date printed 2022-02-07 · sitting year 2022",
+      "medium": "English",
+      "syllabus": "New syllabus · NIE2017 · provisional mapping",
+      "expectedQuestions": 50,
+      "unitCounts": {},
+      "unitRegister": [
+        "Introduction to Biology",
+        "Chemical & cellular basis of life",
+        "Evolution and diversity of organisms",
+        "Plant form and function",
+        "Animal form and function",
+        "Genetics",
+        "Molecular Biology & Recombinant DNA Technology",
+        "Environmental Biology",
+        "Microbiology",
+        "Applied Biology",
+        "Unclassified / boundary review"
+      ],
+      "source": {
+        "label": "English Biology I · numbered pages checked · provisional unit mapping",
+        "locator": "AL/2021(2022)/09/E-I · Department of Examinations review PDF, use only pages 5–11 · NIE 2017 unit register",
+        "sha256": "2441d05706acce7168928a363a1c82acd1851f2f6d6a335ebedd1d85aa1307d0",
+        "review": "provisional",
+        "basis": "question-records"
+      },
+      "questions": [
+        {
+          "number": 1,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Carbohydrate classification",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 1, source PDF page 5, Q1",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 2,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Membrane organization",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 1, source PDF page 5, Q2",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 3,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Organelle functions",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 1, source PDF page 5, Q3",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 4,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Meiotic event-order",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 1, source PDF page 5, Q4",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 5,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Photosynthetic pigments",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 1, source PDF page 5, Q5",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 6,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Photosynthetic electron-flow",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 2, source PDF page 6, Q6",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 7,
+          "unit": "Evolution and diversity of organisms",
+          "topic": "Natural-selection theory",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 2, source PDF page 6, Q7",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 8,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 2, source PDF page 6, Q8",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 9,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 2, source PDF page 6, Q9",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 10,
+          "unit": "Evolution and diversity of organisms",
+          "topic": "Protist identification",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 2, source PDF page 6, Q10",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 11,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 2, source PDF page 6, Q11",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 12,
+          "unit": "Plant form and function",
+          "topic": "Companion-cell function",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 3, source PDF page 7, Q12",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 13,
+          "unit": "Plant form and function",
+          "topic": "Leaf structure-architecture",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 3, source PDF page 7, Q13",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 14,
+          "unit": "Plant form and function",
+          "topic": "Phloem-flow sequence",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 3, source PDF page 7, Q14",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 15,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 3, source PDF page 7, Q15",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 16,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 3, source PDF page 7, Q16",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 17,
+          "unit": "Plant form and function",
+          "topic": "Plant water-deficit-signals",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 3, source PDF page 7, Q17",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 18,
+          "unit": "Animal form and function",
+          "topic": "Human tissue-locations",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 3, source PDF page 7, Q18",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 19,
+          "unit": "Animal form and function",
+          "topic": "Digestive endocrine-control",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 3, source PDF page 7, Q19",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 20,
+          "unit": "Animal form and function",
+          "topic": "Cardiac-valve consequences",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 4, source PDF page 8, Q20",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 21,
+          "unit": "Animal form and function",
+          "topic": "Respiratory feedback-control",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 4, source PDF page 8, Q21",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 22,
+          "unit": "Animal form and function",
+          "topic": "B-cell properties",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 4, source PDF page 8, Q22",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 23,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 4, source PDF page 8, Q23",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 24,
+          "unit": "Animal form and function",
+          "topic": "Human-brain organization",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 4, source PDF page 8, Q24",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 25,
+          "unit": "Animal form and function",
+          "topic": "Action-potential sequence",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 4, source PDF page 8, Q25",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 26,
+          "unit": "Animal form and function",
+          "topic": "Hormone-function matching",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 4, source PDF page 8, Q26",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 27,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 5, source PDF page 9, Q27",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 28,
+          "unit": "Animal form and function",
+          "topic": "Foetal-membrane functions",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 5, source PDF page 9, Q28",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 29,
+          "unit": "Animal form and function",
+          "topic": "Vertebral-curve development",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 5, source PDF page 9, Q29",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 30,
+          "unit": "Animal form and function",
+          "topic": "Human skeletal-anatomy",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 5, source PDF page 9, Q30",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 31,
+          "unit": "Genetics",
+          "topic": "Inheritance-cross design",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 5, source PDF page 9, Q31",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 32,
+          "unit": "Molecular Biology & Recombinant DNA Technology",
+          "topic": "Noncoding genomic-regions",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 5, source PDF page 9, Q32",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 33,
+          "unit": "Molecular Biology & Recombinant DNA Technology",
+          "topic": "Polypeptide-synthesis principles",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 5, source PDF page 9, Q33",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 34,
+          "unit": "Molecular Biology & Recombinant DNA Technology",
+          "topic": "Restriction-map applications",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 5, source PDF page 9, Q34",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 35,
+          "unit": "Environmental Biology",
+          "topic": "Biome fauna",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 5, source PDF page 9, Q35",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 36,
+          "unit": "Environmental Biology",
+          "topic": "Relict-endemic categories",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 6, source PDF page 10, Q36",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 37,
+          "unit": "Environmental Biology",
+          "topic": "Environmental-pollutant effects",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 6, source PDF page 10, Q37",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 38,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 6, source PDF page 10, Q38",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 39,
+          "unit": "Microbiology",
+          "topic": "Applied microbial-roles",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 6, source PDF page 10, Q39",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 40,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 6, source PDF page 10, Q40",
+          "rationale": "Unit maps disagree. Withheld from assigned practice."
+        },
+        {
+          "number": 41,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 6, source PDF page 10, Q41",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 42,
+          "unit": "Plant form and function",
+          "topic": "Root primary-growth",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 6, source PDF page 10, Q42",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 43,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 7, source PDF page 11, Q43",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 44,
+          "unit": "Animal form and function",
+          "topic": "Sensory-receptor properties",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 7, source PDF page 11, Q44",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 45,
+          "unit": "Animal form and function",
+          "topic": "Testicular endocrine-cells",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 7, source PDF page 11, Q45",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 46,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 7, source PDF page 11, Q46",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 47,
+          "unit": "Environmental Biology",
+          "topic": "Ecological-pyramid interpretation",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 7, source PDF page 11, Q47",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 48,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 7, source PDF page 11, Q48",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 49,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 7, source PDF page 11, Q49",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 50,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2021(2022)/09/E-I, paper printed page 7, source PDF page 11, Q50",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        }
+      ]
+    },
+    {
+      "id": "biology-2022-new-en-provisional",
+      "subject": "biology",
+      "examYear": 2022,
+      "sitting": "AL/2022(2023)/09/E-I · Exact held day unverified · sitting year 2023",
+      "medium": "English",
+      "syllabus": "New syllabus · NIE2017 · provisional mapping",
+      "expectedQuestions": 50,
+      "unitCounts": {},
+      "unitRegister": [
+        "Introduction to Biology",
+        "Chemical & cellular basis of life",
+        "Evolution and diversity of organisms",
+        "Plant form and function",
+        "Animal form and function",
+        "Genetics",
+        "Molecular Biology & Recombinant DNA Technology",
+        "Environmental Biology",
+        "Microbiology",
+        "Applied Biology",
+        "Unclassified / boundary review"
+      ],
+      "source": {
+        "label": "English Biology I · numbered pages checked · provisional unit mapping",
+        "locator": "AL/2022(2023)/09/E-I · Paper I mirror, pages 1–8 · NIE 2017 unit register",
+        "sha256": "0b391f469329ce5a8273662af991c4292387da3c2d83e627c48a3d4f3b54ac53",
+        "review": "provisional",
+        "basis": "question-records"
+      },
+      "questions": [
+        {
+          "number": 1,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Lipid chemistry",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 1, Q1",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 2,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Light microscopy",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 1, Q2",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 3,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Endoplasmic reticulum functions",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 1, Q3",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 4,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Eukaryotic organelles",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 1, Q4",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 5,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Enzyme action and regulation",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 1, Q5",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 6,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Respiratory electron transport",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 2, Q6",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 7,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Aerobic respiration sequence",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 2, Q7",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 8,
+          "unit": "Evolution and diversity of organisms",
+          "topic": "Geological eras and evolutionary events",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 2, Q8",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 9,
+          "unit": "Evolution and diversity of organisms",
+          "topic": "Artificial classification groups",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 2, Q9",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 10,
+          "unit": "Evolution and diversity of organisms",
+          "topic": "Taxonomic relatedness",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 2, Q10",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 11,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 2, Q11",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 12,
+          "unit": "Evolution and diversity of organisms",
+          "topic": "Chordate class characteristics",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 2, Q12",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 13,
+          "unit": "Plant form and function",
+          "topic": "Meristematic tissues",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 3, Q13",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 14,
+          "unit": "Plant form and function",
+          "topic": "Stomatal opening",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 3, Q14",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 15,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 3, Q15",
+          "rationale": "Unit maps disagree. Withheld from assigned practice."
+        },
+        {
+          "number": 16,
+          "unit": "Plant form and function",
+          "topic": "Plant mineral nutrition",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 3, Q16",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 17,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 3, Q17",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 18,
+          "unit": "Plant form and function",
+          "topic": "Plant growth regulators",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 3, Q18",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 19,
+          "unit": "Animal form and function",
+          "topic": "Connective tissue structure and support",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 3, Q19",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 20,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 3, Q20",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 21,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 3, Q21",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 22,
+          "unit": "Animal form and function",
+          "topic": "Human lymphatic system",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 4, Q22",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 23,
+          "unit": "Animal form and function",
+          "topic": "Antibody function",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 4, Q23",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 24,
+          "unit": "Animal form and function",
+          "topic": "Brain control centres",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 4, Q24",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 25,
+          "unit": "Animal form and function",
+          "topic": "Autonomic nervous control",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 4, Q25",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 26,
+          "unit": "Animal form and function",
+          "topic": "Human sensory receptors",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 4, Q26",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 27,
+          "unit": "Animal form and function",
+          "topic": "Pituitary hormone functions",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 4, Q27",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 28,
+          "unit": "Animal form and function",
+          "topic": "Male reproductive structures",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 4, Q28",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 29,
+          "unit": "Animal form and function",
+          "topic": "Female reproductive cycle",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 4, Q29",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 30,
+          "unit": "Animal form and function",
+          "topic": "Lactation and infant protection",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 4, Q30",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 31,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 5, Q31",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 32,
+          "unit": "Genetics",
+          "topic": "Sex-linked inheritance",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 5, Q32",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 33,
+          "unit": "Genetics",
+          "topic": "Non-Mendelian dominance",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 5, Q33",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 34,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 5, Q34",
+          "rationale": "Unit maps disagree. Withheld from assigned practice."
+        },
+        {
+          "number": 35,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 5, Q35",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 36,
+          "unit": "Environmental Biology",
+          "topic": "Food-web trophic levels",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 5, Q36",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 37,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 6, Q37",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 38,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 6, Q38",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 39,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 6, Q39",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 40,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 6, Q40",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 41,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 6, Q41",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 42,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 7, Q42",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 43,
+          "unit": "Animal form and function",
+          "topic": "Blood coagulation",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 7, Q43",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 44,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 7, Q44",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 45,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 7, Q45",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 46,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 7, Q46",
+          "rationale": "Unit maps disagree. Withheld from assigned practice."
+        },
+        {
+          "number": 47,
+          "unit": "Environmental Biology",
+          "topic": "Sri Lankan ecosystems and altitude",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 7, Q47",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 48,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 7, Q48",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 49,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 8, Q49",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 50,
+          "unit": "Applied Biology",
+          "topic": "Aquarium maintenance",
+          "review": "provisional",
+          "locator": "AL/2022(2023)/09/E-I, PDF page 8, Q50",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        }
+      ]
+    },
+    {
+      "id": "biology-2023-new-en-provisional",
+      "subject": "biology",
+      "examYear": 2023,
+      "sitting": "AL/2023(2024)/09/E-I · Exact held day unverified · sitting year 2024",
+      "medium": "English",
+      "syllabus": "New syllabus · NIE2017 · provisional mapping",
+      "expectedQuestions": 50,
+      "unitCounts": {},
+      "unitRegister": [
+        "Introduction to Biology",
+        "Chemical & cellular basis of life",
+        "Evolution and diversity of organisms",
+        "Plant form and function",
+        "Animal form and function",
+        "Genetics",
+        "Molecular Biology & Recombinant DNA Technology",
+        "Environmental Biology",
+        "Microbiology",
+        "Applied Biology",
+        "Unclassified / boundary review"
+      ],
+      "source": {
+        "label": "English Biology I · numbered pages checked · provisional unit mapping",
+        "locator": "AL/2023(2024)/09/E-I · Paper I mirror, pages 1–8 · NIE 2017 unit register",
+        "sha256": "675d8e0379754de5ad4487691e77c36bae76cc9e557cee9538ec74601cd76aa4",
+        "review": "provisional",
+        "basis": "question-records"
+      },
+      "questions": [
+        {
+          "number": 1,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Membrane-bound organelles",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 1, Q1",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 2,
+          "unit": "Introduction to Biology",
+          "topic": "Characteristics of life",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 1, Q2",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 3,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Transmission electron microscopy",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 1, Q3",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 4,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Cell-cycle phases",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 1, Q4",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 5,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Allosteric enzyme regulation",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 1, Q5",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 6,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 2, Q6",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 7,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Glycolysis",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 2, Q7",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 8,
+          "unit": "Evolution and diversity of organisms",
+          "topic": "Evolution of an oxygenated environment",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 2, Q8",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 9,
+          "unit": "Evolution and diversity of organisms",
+          "topic": "Taxonomic relatedness",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 2, Q9",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 10,
+          "unit": "Evolution and diversity of organisms",
+          "topic": "Animal-phyla characteristics",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 2, Q10",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 11,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 2, Q11",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 12,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 2, Q12",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 13,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 3, Q13",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 14,
+          "unit": "Plant form and function",
+          "topic": "Stomatal movement sequence",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 3, Q14",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 15,
+          "unit": "Plant form and function",
+          "topic": "Mineral deficiency symptoms",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 3, Q15",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 16,
+          "unit": "Plant form and function",
+          "topic": "Plant hormones and root formation",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 3, Q16",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 17,
+          "unit": "Animal form and function",
+          "topic": "Epithelial tissues",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 3, Q17",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 18,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 3, Q18",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 19,
+          "unit": "Animal form and function",
+          "topic": "Digestive regulation",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 3, Q19",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 20,
+          "unit": "Animal form and function",
+          "topic": "Blood flow through the heart",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 4, Q20",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 21,
+          "unit": "Animal form and function",
+          "topic": "Carbon dioxide transport",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 4, Q21",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 22,
+          "unit": "Animal form and function",
+          "topic": "Lung volumes and vital capacity",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 4, Q22",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 23,
+          "unit": "Animal form and function",
+          "topic": "Parasympathetic control",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 4, Q23",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 24,
+          "unit": "Animal form and function",
+          "topic": "Human vision",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 4, Q24",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 25,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 4, Q25",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 26,
+          "unit": "Animal form and function",
+          "topic": "Spermatogenesis",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 4, Q26",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 27,
+          "unit": "Animal form and function",
+          "topic": "Human embryonic development",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 5, Q27",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 28,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 5, Q28",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 29,
+          "unit": "Animal form and function",
+          "topic": "Lower-limb skeleton",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 5, Q29",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 30,
+          "unit": "Genetics",
+          "topic": "Dihybrid inheritance",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 5, Q30",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 31,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 5, Q31",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 32,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 5, Q32",
+          "rationale": "Unit maps disagree. Withheld from assigned practice."
+        },
+        {
+          "number": 33,
+          "unit": "Molecular Biology & Recombinant DNA Technology",
+          "topic": "DNA isolation",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 5, Q33",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 34,
+          "unit": "Environmental Biology",
+          "topic": "World biome distribution",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 5, Q34",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 35,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 6, Q35",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 36,
+          "unit": "Microbiology",
+          "topic": "Viroids and prions",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 6, Q36",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 37,
+          "unit": "Microbiology",
+          "topic": "Bacterial toxins",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 6, Q37",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 38,
+          "unit": "Microbiology",
+          "topic": "Microbial industrial metabolites",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 6, Q38",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 39,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 6, Q39",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 40,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 6, Q40",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 41,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Nucleotide coenzymes",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 7, Q41",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 42,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 7, Q42",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 43,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 7, Q43",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 44,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 7, Q44",
+          "rationale": "Unit maps disagree. Withheld from assigned practice."
+        },
+        {
+          "number": 45,
+          "unit": "Animal form and function",
+          "topic": "Nitrogenous excretion",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 7, Q45",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 46,
+          "unit": "Animal form and function",
+          "topic": "Human brain organization",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 8, Q46",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 47,
+          "unit": "Animal form and function",
+          "topic": "Extraembryonic membranes",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 8, Q47",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 48,
+          "unit": "Molecular Biology & Recombinant DNA Technology",
+          "topic": "Transcription",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 8, Q48",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 49,
+          "unit": "Environmental Biology",
+          "topic": "High-altitude Sri Lankan vegetation",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 8, Q49",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 50,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2023(2024)/09/E-I, PDF page 8, Q50",
+          "rationale": "Unit maps disagree. Withheld from assigned practice."
+        }
+      ]
+    },
+    {
+      "id": "biology-2024-new-en-provisional",
+      "subject": "biology",
+      "examYear": 2024,
+      "sitting": "AL/2024/09/E-I · Exact held day unverified · sitting year 2024",
+      "medium": "English",
+      "syllabus": "New syllabus · NIE2017 · provisional mapping",
+      "expectedQuestions": 50,
+      "unitCounts": {},
+      "unitRegister": [
+        "Introduction to Biology",
+        "Chemical & cellular basis of life",
+        "Evolution and diversity of organisms",
+        "Plant form and function",
+        "Animal form and function",
+        "Genetics",
+        "Molecular Biology & Recombinant DNA Technology",
+        "Environmental Biology",
+        "Microbiology",
+        "Applied Biology",
+        "Unclassified / boundary review"
+      ],
+      "source": {
+        "label": "English Biology I · numbered pages checked · provisional unit mapping",
+        "locator": "AL/2024/09/E-I · Education portal PDF, use only pages 1–8 · NIE 2017 unit register",
+        "sha256": "5e475f205f94e8cf60cf970770f116c691b7ec1a5b427ca2fd45dc5c26d146d8",
+        "review": "provisional",
+        "basis": "question-records"
+      },
+      "questions": [
+        {
+          "number": 1,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page1, Q1",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 2,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Carbohydrate structure",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page1, Q2",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 3,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Mitochondrial structure and function",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page1, Q3",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 4,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Meiotic stages",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page1, Q4",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 5,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Photorespiration compartments",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page1, Q5",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 6,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Calvin-cycle products",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page2, Q6",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 7,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Glycolytic energetics",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page2, Q7",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 8,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page2, Q8",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 9,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page2, Q9",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 10,
+          "unit": "Evolution and diversity of organisms",
+          "topic": "Animal-phylum body plans",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page2, Q10",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 11,
+          "unit": "Evolution and diversity of organisms",
+          "topic": "Cephalization and animal diversity",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page2, Q11",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 12,
+          "unit": "Plant form and function",
+          "topic": "Plant-tissue functions",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page2, Q12",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 13,
+          "unit": "Plant form and function",
+          "topic": "Meristems and secondary growth",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page3, Q13",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 14,
+          "unit": "Plant form and function",
+          "topic": "Transpiration and guttation",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page3, Q14",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 15,
+          "unit": "Plant form and function",
+          "topic": "Plant mineral deficiencies",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page3, Q15",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 16,
+          "unit": "Plant form and function",
+          "topic": "Embryo-sac organization",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page3, Q16",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 17,
+          "unit": "Plant form and function",
+          "topic": "Hormonal control of germination",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page3, Q17",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 18,
+          "unit": "Animal form and function",
+          "topic": "Supportive connective tissues",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page3, Q18",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 19,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page3, Q19",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 20,
+          "unit": "Animal form and function",
+          "topic": "Vitamin nutrition",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page4, Q20",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 21,
+          "unit": "Animal form and function",
+          "topic": "Cardiac conduction and cycle",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page4, Q21",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 22,
+          "unit": "Animal form and function",
+          "topic": "Regulation of respiration",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page4, Q22",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 23,
+          "unit": "Animal form and function",
+          "topic": "Renal homeostatic functions",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page4, Q23",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 24,
+          "unit": "Animal form and function",
+          "topic": "Synaptic signaling",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page4, Q24",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 25,
+          "unit": "Animal form and function",
+          "topic": "Cutaneous mechanoreceptors",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page4, Q25",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 26,
+          "unit": "Animal form and function",
+          "topic": "Thermoregulatory responses",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page4, Q26",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 27,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page5, Q27",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 28,
+          "unit": "Animal form and function",
+          "topic": "Male accessory reproductive glands",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page5, Q28",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 29,
+          "unit": "Animal form and function",
+          "topic": "Vertebral anatomy",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page5, Q29",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 30,
+          "unit": "Animal form and function",
+          "topic": "Cranial bone anatomy",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page5, Q30",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 31,
+          "unit": "Genetics",
+          "topic": "Gene-interaction ratios",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page5, Q31",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 32,
+          "unit": "Genetics",
+          "topic": "Mendelian probability",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page5, Q32",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 33,
+          "unit": "Molecular Biology & Recombinant DNA Technology",
+          "topic": "Complementary-DNA technology",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page5, Q33",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 34,
+          "unit": "Molecular Biology & Recombinant DNA Technology",
+          "topic": "DNA repair",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page6, Q34",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 35,
+          "unit": "Environmental Biology",
+          "topic": "Sri Lankan ecosystem vegetation",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page6, Q35",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 36,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page6, Q36",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 37,
+          "unit": "Microbiology",
+          "topic": "Industrial fermentation",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page6, Q37",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 38,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page6, Q38",
+          "rationale": "Unit maps disagree. Withheld from assigned practice."
+        },
+        {
+          "number": 39,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page6, Q39",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 40,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page7, Q40",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 41,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Cell junctions",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page7, Q41",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 42,
+          "unit": "Evolution and diversity of organisms",
+          "topic": "Evolutionary chronology",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page7, Q42",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 43,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page7, Q43",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 44,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page7, Q44",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 45,
+          "unit": "Animal form and function",
+          "topic": "Brain structure and function",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page7, Q45",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 46,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page8, Q46",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 47,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page8, Q47",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 48,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page8, Q48",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 49,
+          "unit": "Environmental Biology",
+          "topic": "Invasive species and biodiversity",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page8, Q49",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 50,
+          "unit": "Environmental Biology",
+          "topic": "Sri Lankan vegetation and rainfall",
+          "review": "provisional",
+          "locator": "AL/2024/09/E-I, printed/PDF page8, Q50",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        }
+      ]
+    },
+    {
+      "id": "biology-2025-new-en-provisional",
+      "subject": "biology",
+      "examYear": 2025,
+      "sitting": "AL/2025/09/E-I · Exact held day unverified · sitting year 2025",
+      "medium": "English",
+      "syllabus": "New syllabus · NIE2017 · provisional mapping",
+      "expectedQuestions": 50,
+      "unitCounts": {},
+      "unitRegister": [
+        "Introduction to Biology",
+        "Chemical & cellular basis of life",
+        "Evolution and diversity of organisms",
+        "Plant form and function",
+        "Animal form and function",
+        "Genetics",
+        "Molecular Biology & Recombinant DNA Technology",
+        "Environmental Biology",
+        "Microbiology",
+        "Applied Biology",
+        "Unclassified / boundary review"
+      ],
+      "source": {
+        "label": "English Biology I · numbered pages checked · provisional unit mapping",
+        "locator": "AL/2025/09/E-I · Paper I mirror, pages 1–8 · NIE 2017 unit register",
+        "sha256": "03f95ca701e224e8c675470481389d481de8c7f5ae13579a67ed02951edb8f58",
+        "review": "provisional",
+        "basis": "question-records"
+      },
+      "questions": [
+        {
+          "number": 1,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Nuclear structure",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page1, Q1",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 2,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page1, Q2",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 3,
+          "unit": "Introduction to Biology",
+          "topic": "Characteristics of organisms",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page1, Q3",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 4,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page1, Q4",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 5,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Membrane-protein functions",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page2, Q5",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 6,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Mitotic phases",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page2, Q6",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 7,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Enzyme properties",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page2, Q7",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 8,
+          "unit": "Chemical & cellular basis of life",
+          "topic": "Photosystem organization",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page2, Q8",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 9,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page2, Q9",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 10,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page2, Q10",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 11,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page2, Q11",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 12,
+          "unit": "Plant form and function",
+          "topic": "Wood types and secondary tissues",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page3, Q12",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 13,
+          "unit": "Plant form and function",
+          "topic": "Bark tissues",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page3, Q13",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 14,
+          "unit": "Plant form and function",
+          "topic": "Phloem loading",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page3, Q14",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 15,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page3, Q15",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 16,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page3, Q16",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 17,
+          "unit": "Plant form and function",
+          "topic": "Plant growth-regulator responses",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page3, Q17",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 18,
+          "unit": "Animal form and function",
+          "topic": "Salivary functions",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page3, Q18",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 19,
+          "unit": "Animal form and function",
+          "topic": "Pancreatic digestion",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page3, Q19",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 20,
+          "unit": "Animal form and function",
+          "topic": "Heart physiology",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page3, Q20",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 21,
+          "unit": "Animal form and function",
+          "topic": "Lung structure",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page4, Q21",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 22,
+          "unit": "Animal form and function",
+          "topic": "Nephron transport",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page4, Q22",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 23,
+          "unit": "Animal form and function",
+          "topic": "Autonomic nervous responses",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page4, Q23",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 24,
+          "unit": "Animal form and function",
+          "topic": "Inner-ear compartments",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page4, Q24",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 25,
+          "unit": "Animal form and function",
+          "topic": "ADH and osmoregulation",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page4, Q25",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 26,
+          "unit": "Animal form and function",
+          "topic": "Female reproductive cycles",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page4, Q26",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 27,
+          "unit": "Animal form and function",
+          "topic": "Embryonic membranes",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page5, Q27",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 28,
+          "unit": "Animal form and function",
+          "topic": "Vertebral column",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page5, Q28",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 29,
+          "unit": "Animal form and function",
+          "topic": "Appendicular skeleton and joints",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page5, Q29",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 30,
+          "unit": "Genetics",
+          "topic": "Hardy-Weinberg equilibrium",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page5, Q30",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 31,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page5, Q31",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 32,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page5, Q32",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 33,
+          "unit": "Molecular Biology & Recombinant DNA Technology",
+          "topic": "DNA repair",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page5, Q33",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 34,
+          "unit": "Environmental Biology",
+          "topic": "Food-chain ecological efficiency",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page6, Q34",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 35,
+          "unit": "Environmental Biology",
+          "topic": "World-biome fauna",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page6, Q35",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 36,
+          "unit": "Environmental Biology",
+          "topic": "Global environmental cause and effect",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page6, Q36",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 37,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page6, Q37",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 38,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page6, Q38",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 39,
+          "unit": "Microbiology",
+          "topic": "Coliform indicators",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page6, Q39",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 40,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page7, Q40",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 41,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page7, Q41",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 42,
+          "unit": "Evolution and diversity of organisms",
+          "topic": "Protist diversity",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page7, Q42",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 43,
+          "unit": "Plant form and function",
+          "topic": "Cross-pollination adaptations",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page7, Q43",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 44,
+          "unit": "Animal form and function",
+          "topic": "Epithelial tissue functions",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page7, Q44",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 45,
+          "unit": "Animal form and function",
+          "topic": "Leucocyte functions",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page7, Q45",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 46,
+          "unit": "Animal form and function",
+          "topic": "Cortical association areas",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page8, Q46",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 47,
+          "unit": "Animal form and function",
+          "topic": "Human sperm structure",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page8, Q47",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        },
+        {
+          "number": 48,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page8, Q48",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 49,
+          "unit": "Unclassified / boundary review",
+          "topic": "Unit review pending",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page8, Q49",
+          "rationale": "Flagged during classification. Withheld from assigned practice."
+        },
+        {
+          "number": 50,
+          "unit": "Molecular Biology & Recombinant DNA Technology",
+          "topic": "DNA probes",
+          "review": "provisional",
+          "locator": "AL/2025/09/E-I, printed/PDF page8, Q50",
+          "rationale": "Provisional unit shared by the annual analysis and the 350-item atlas. Not an official classification."
+        }
       ]
     }
   ]

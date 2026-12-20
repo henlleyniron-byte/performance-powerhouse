@@ -53,3 +53,21 @@ test('matching links and older manual paper selections still support a complete 
     assert.equal(result.due, d.date);
   }
 });
+
+test('the Stage 50 review list and inspector agree on a conflicting transfer and keep a valid alternative', () => {
+  const pending = { ...chain, transferId: '', delayedId: '', confirmSkill: false };
+  const conflict = { ...checks[1], id: 'conflict', chainId: other.id };
+  const matching = checks[1];
+  const rows = [a, other, checks[0], conflict, matching];
+  const before = structuredClone({ pending, rows });
+  const suggestions = E.reviewChecks(pending, rows, today, conflict.id);
+  const blocked = suggestions.find(item => item.record.id === conflict.id);
+  assert.equal(blocked.ready, false);
+  assert.match(blocked.status, /another original/);
+  assert.equal(suggestions.find(item => item.record.id === matching.id).ready, true);
+  assert.equal(E.selectionProblem(conflict, a.id, 'transfer'), blocked.status);
+  const inspected = I.inspect({ ...pending, transferId: conflict.id }, rows, today);
+  assert.equal(inspected.assessment.next, blocked.status);
+  assert.equal(inspected.assessment.stage, 'transfer');
+  assert.deepEqual({ pending, rows }, before);
+});
