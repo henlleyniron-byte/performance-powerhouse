@@ -1,5 +1,83 @@
 import { test, expect } from '@playwright/test';
 
+async function openTimedSprint(page, url) {
+  await page.clock.install({ time: '2026-01-01T09:00:00Z' });
+  await page.goto(url);
+  await page.clock.pauseAt('2026-01-01T09:01:00Z');
+  const sprint = page.locator('#bioatlas-exam-sprint');
+  await sprint.locator('summary').click();
+  return {
+    sprint,
+    timer: sprint.locator('.sprint-timer'),
+    start: sprint.getByRole('button', { name: /Start 10:00 Timer/ }),
+    choice: sprint.getByRole('radio').first(),
+  };
+}
+
+test('the offline sprint counts elapsed time through sleep and can restart after expiry', async ({ page }) => {
+  const url = new URL('../../demo/biology-academy.html', import.meta.url).href;
+  const { sprint, timer, start, choice } = await openTimedSprint(page, url);
+  await choice.check();
+  await start.click();
+  // Simulate a suspended tab receiving one late callback.
+  await page.clock.fastForward('03:30');
+  expect(await timer.textContent()).toBe('06:30');
+  await expect(timer).toHaveRole('timer');
+  await expect(timer).toHaveAccessibleName('Time remaining');
+  // Restore visibility before any suspended timer callback has run.
+  await page.clock.setSystemTime('2026-01-01T09:11:01Z');
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  expect(await timer.textContent()).toBe('00:00');
+  await expect(sprint.getByText(/Time is up/)).toBeVisible();
+  await expect(choice).toBeChecked();
+  await expect(sprint.locator('[data-sprint-summary]')).toContainText('not recorded');
+
+  await start.click();
+  await page.clock.runFor(1000);
+  expect(await timer.textContent()).toBe('09:59');
+  await sprint.getByRole('button', { name: 'Reset Timer' }).click();
+  await page.clock.fastForward('01:00');
+  expect(await timer.textContent()).toBe('10:00');
+  await expect(choice).toBeChecked();
+  await expect(sprint.getByText(/Time is up/)).toHaveCount(0);
+});
+
+test('pause, sharing, grading and clearing keep the sprint clock with its own attempt', async ({ page }) => {
+  const { sprint, timer, start, choice } = await openTimedSprint(page, '/biology-academy/');
+  const resume = sprint.getByRole('button', { name: /Resume Timer/ });
+  await choice.check();
+  await start.click();
+  await page.clock.runFor(1500);
+  await sprint.getByRole('button', { name: /Pause Timer/ }).click();
+  await page.clock.fastForward('02:00');
+  expect(await timer.textContent()).toBe('09:59');
+  await sprint.getByRole('button', { name: /Resume Timer|Start 10:00 Timer/ }).click();
+  await page.clock.runFor(500);
+  expect(await timer.textContent()).toBe('09:58');
+
+  await page.evaluate(() => history.replaceState(null, '', '?share=1'));
+  await sprint.locator('summary').click();
+  expect(await timer.textContent()).toBe('10:00');
+  await expect(choice).not.toBeChecked();
+  await start.click();
+  await page.clock.fastForward('01:00');
+  expect(await timer.textContent()).toBe('09:00');
+  await page.evaluate(() => history.replaceState(null, '', '?share=0'));
+  expect(await timer.textContent()).toBe('09:58');
+  await expect(choice).toBeChecked();
+  await resume.click();
+  await page.clock.runFor(1000);
+  await sprint.getByRole('button', { name: 'Grade Exam Sprint' }).click();
+  await page.clock.fastForward('01:00');
+  expect(await timer.textContent()).toBe('09:57');
+  await resume.click();
+  await sprint.getByRole('button', { name: 'Clear Sprint' }).click();
+  await page.clock.fastForward('01:00');
+  expect(await timer.textContent()).toBe('10:00');
+  await expect(choice).not.toBeChecked();
+  await expect(start).toBeVisible();
+});
+
 test('offline sprint withdraws the grade and feedback when a marked choice changes', async ({ page, context }) => {
   const requests = [];
   await context.route(/^https?:/, route => {

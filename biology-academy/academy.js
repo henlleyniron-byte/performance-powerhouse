@@ -387,6 +387,68 @@
     window.print();
   });
 
+  function createSprintTimer() {
+    const bar = element('div', undefined, 'lab-timeline');
+    const durationMs = 10 * 60 * 1000;
+    let remainingMs = durationMs;
+    let deadline = null;
+    let timerId = null;
+    const timerOut = element('span', '10:00', 'sprint-timer');
+    timerOut.setAttribute('role', 'timer');
+    timerOut.setAttribute('aria-label', 'Time remaining');
+    const timerStatus = element('span', '', 'quiet');
+    timerStatus.setAttribute('role', 'status');
+    const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    const startLabel = '▶ Start 10:00 Timer';
+    const startBtn = element('button', startLabel, 'lab-chip');
+    startBtn.type = 'button';
+    const resetTimerBtn = element('button', 'Reset Timer', 'lab-chip');
+    resetTimerBtn.type = 'button';
+
+    // Background tabs can miss many ticks. Count elapsed time and use the
+    // timeout only to repaint at the next second boundary, even after a pause.
+    function syncTimer({ pause = false } = {}) {
+      if (deadline === null) return;
+      clearTimeout(timerId);
+      timerId = null;
+      remainingMs = Math.max(0, Math.min(remainingMs, deadline - Date.now()));
+      timerOut.textContent = fmt(Math.ceil(remainingMs / 1000));
+      if (!pause && remainingMs > 0) {
+        timerId = setTimeout(syncTimer, remainingMs % 1000 || 1000);
+        return;
+      }
+      deadline = null;
+      document.removeEventListener('visibilitychange', syncTimer);
+      window.removeEventListener('pageshow', syncTimer);
+      startBtn.textContent = remainingMs > 0 ? '▶ Resume Timer' : startLabel;
+      startBtn.classList.remove('lab-chip-active');
+      if (remainingMs === 0) timerStatus.textContent = 'Time is up.';
+    }
+    function stopTimer() {
+      syncTimer({ pause: true });
+    }
+    function resetTimer() {
+      stopTimer();
+      remainingMs = durationMs;
+      timerOut.textContent = fmt(durationMs / 1000);
+      timerStatus.textContent = '';
+      startBtn.textContent = startLabel;
+    }
+    startBtn.addEventListener('click', () => {
+      if (deadline !== null) { stopTimer(); return; }
+      if (remainingMs === 0) resetTimer();
+      deadline = Date.now() + remainingMs;
+      startBtn.textContent = '⏸ Pause Timer';
+      startBtn.classList.add('lab-chip-active');
+      document.addEventListener('visibilitychange', syncTimer);
+      window.addEventListener('pageshow', syncTimer);
+      syncTimer();
+    });
+    resetTimerBtn.addEventListener('click', resetTimer);
+    bar.append(startBtn, resetTimerBtn, timerOut, timerStatus);
+    return { bar, stopTimer, resetTimer };
+  }
+
   function renderExamSprint() {
     if (!simEngine || !Array.isArray(simEngine.EXAM_SPRINT_BANK) || !simEngine.EXAM_SPRINT_BANK.length) return;
     const sprintWrap = element('section', undefined, 'card sprint-card');
@@ -395,41 +457,8 @@
     const summary = element('summary', 'Rapid 10-Lab A/L Exam Sprint (10 NIE Invariants · Optional 10:00 Timer)');
     sprintDetails.append(summary);
 
-    const intro = element('p', 'Test all 10 BioAtlas LK laboratory invariants in one closed-book pass. Blank answers remain unmarked (distinct from 0/10); every missed item links straight to its interactive simulator.', 'quiet');
-    const bar = element('div', undefined, 'lab-timeline');
-    let remainingSec = 600;
-    let timerId = null;
-    const timerOut = element('strong', '10:00', 'sprint-timer');
-    timerOut.setAttribute('aria-live', 'off');
-    const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-    const startBtn = element('button', '▶ Start 10:00 Timer', 'lab-chip');
-    startBtn.type = 'button';
-    const resetTimerBtn = element('button', 'Reset Timer', 'lab-chip');
-    resetTimerBtn.type = 'button';
-
-    function stopTimer() {
-      if (timerId !== null) { clearInterval(timerId); timerId = null; }
-      startBtn.textContent = '▶ Start 10:00 Timer';
-      startBtn.classList.remove('lab-chip-active');
-    }
-    startBtn.addEventListener('click', () => {
-      if (timerId !== null) { stopTimer(); return; }
-      startBtn.textContent = '⏸ Pause Timer';
-      startBtn.classList.add('lab-chip-active');
-      timerId = setInterval(() => {
-        if (!sprintWrap.isConnected) { stopTimer(); return; }
-        remainingSec = Math.max(0, remainingSec - 1);
-        timerOut.textContent = fmt(remainingSec);
-        if (remainingSec === 0) stopTimer();
-      }, 1000);
-    });
-    resetTimerBtn.addEventListener('click', () => {
-      stopTimer();
-      remainingSec = 600;
-      timerOut.textContent = fmt(remainingSec);
-    });
-    bar.append(startBtn, resetTimerBtn, timerOut);
-
+    const intro = element('p', 'Try all ten questions closed-book. An empty sprint stays unmarked. After grading, you can open the lab for each missed question. The timer keeps running if you switch tabs. You can still finish and grade your answers after time runs out.', 'quiet');
+    const { bar, stopTimer, resetTimer } = createSprintTimer();
     const form = element('div', undefined, 'sprint-list');
     const radioMap = new Map();
     const explainMap = new Map();
@@ -518,7 +547,7 @@
     });
 
     clearBtn.addEventListener('click', () => {
-      stopTimer();
+      resetTimer();
       for (const inputs of radioMap.values()) for (const i of inputs) i.checked = false;
       resultShown = false;
       clearFeedback(blankSummary);
@@ -527,7 +556,7 @@
     actions.append(gradeBtn, clearBtn);
     sprintDetails.append(intro, bar, form, actions, summaryBox);
     sprintWrap.append(sprintDetails);
-    return sprintWrap;
+    return { view: sprintWrap, stopTimer };
   }
 
   function renderReferenceExtras() {
@@ -638,12 +667,13 @@
   window.addEventListener('hashchange', selectFromHash);
   function mountSprint() {
     if (!practice.sprint) practice.sprint = renderExamSprint();
-    if (practice.sprint) printTools.before(practice.sprint);
+    if (practice.sprint) printTools.before(practice.sprint.view);
   }
   syncPracticeMode = (shared) => {
     if (shared === showingShared) return;
     showingShared = shared;
-    practice.sprint?.remove();
+    practice.sprint?.stopTimer();
+    practice.sprint?.view.remove();
     practice = shared ? { lessons: new Map(), sprint: null } : privatePractice;
     mountSprint();
     const track = modules.find(entry => entry.id === activeId);

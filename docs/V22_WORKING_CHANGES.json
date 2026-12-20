@@ -138,7 +138,7 @@
     },
     {
       "path": "public/biology-academy/academy.js",
-      "sha256": "d540a9973ee48f9bd968eaf437ba478be7a6ddc98da82252135c7bc62df7e741",
+      "sha256": "bc3f75d1b51761063482300adc7c94ccc780aeba8d392831b66f362d298382c2",
       "mode": "100644"
     },
     {
@@ -518,7 +518,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "336f0a3488a3232e86c62188da36dd91f673f9b000c6234448713dadaf798160",
+      "sha256": "dd0bbfc7d91200eabbbf988b2d168632a1b4e01709352d8d229e7055d4699c28",
       "mode": "100644"
     },
     {
