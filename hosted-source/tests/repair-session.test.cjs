@@ -23,3 +23,19 @@ test('missing source gets recovery guidance and later failures keep the original
  const missing=M.plan('original',[],{original:chain},'2026-10-24');assert.equal(missing.stage,'missing-source');assert.equal(missing.type,null);
  const delayed=attempt('delayed','2026-10-24'),failure={...attempt('failed','2026-10-25',1),sourceAttemptId:'original'};const reopened=M.plan('original',[...attempts,delayed,failure],{original:{...chain,delayedId:'delayed'}},'2026-10-25');assert.equal(reopened.reopenedBy,'failed');assert.equal(reopened.type,'reattempt');assert.equal(reopened.id,'original');
 });
+
+test('saved-check review requires the exact source, stage and verifier conditions',()=>{
+ const candidate={...attempt('new','2026-10-24'),type:'delayed-retest',sourceAttemptId:'original'};
+ const guessed={...candidate,id:'guess',guesses:1};
+ const early={...candidate,id:'early',date:'2026-10-23'};
+ const same={...candidate,id:'same',question:attempts[2].question};
+ const unrelated={...candidate,id:'other',sourceAttemptId:'someone-else'};
+ const all=[...attempts,candidate,guessed,early,same,unrelated],before=JSON.stringify({chain,all});
+ const result=E.reviewChecks(chain,all,'2026-10-24','new');
+ assert.equal(result[0].record.id,'new');
+ assert.equal(result[0].ready,true);
+ assert.equal(result[0].field,'delayedId');
+ assert.equal(result.some(row=>row.record.id==='other'),false);
+ assert.equal(result.filter(row=>row.ready).length,1);
+ assert.equal(JSON.stringify({chain,all}),before);
+});

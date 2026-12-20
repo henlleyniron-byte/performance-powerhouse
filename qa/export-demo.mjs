@@ -48,10 +48,13 @@ for (const link of doc.querySelectorAll('a[href]')) {
   if (!href.startsWith('#')) link.setAttribute('href', new URL(href, liveSite).href);
 }
 doc.querySelector('.context').textContent = 'Sri Lankan G.C.E. A/L · Offline demo';
-doc.querySelector('.example-note').textContent = 'This example runs offline using the V22 retest rules. The dashboard and study module links open the hosted site.';
+doc.querySelector('.example-note').textContent = 'This example runs offline using the Powerhouse retest rules. The dashboard and study module links open the hosted site.';
 writeOfflinePage(community, 'repair-loop.html');
 
 const academy = readPage('biology-academy/index.html');
+// Offline demos have no account or private journal service.
+academy.document.querySelector('script[src="./journal-entry.js"]')?.remove();
+academy.document.querySelector('[data-owner-journal]')?.remove();
 const academyOrigin = new URL('biology-academy/', liveSite);
 for (const link of academy.document.querySelectorAll('[data-academy-destination]')) {
   // Keep the hosted destinations out of the local file:// directory.

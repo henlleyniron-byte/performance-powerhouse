@@ -37,7 +37,7 @@ function normalizeSession(raw){
   const now = new Date().toISOString();
   return {
     id:String(raw?.id||uid()),subject:['physics','chemistry','biology','other'].includes(raw?.subject)?raw.subject:'other',
-    topic:String(raw?.topic||'').slice(0,240),sessionType:TYPE_LABELS[raw?.sessionType]?raw.sessionType:'targeted-theory-repair',
+    topic:String(raw?.topic||'').slice(0,240),sessionType:typeof raw?.sessionType==='string'&&Object.hasOwn(TYPE_LABELS,raw.sessionType)?raw.sessionType:'targeted-theory-repair',
     status:raw?.status==='active'?'active':'completed',startedAt:validIso(raw?.startedAt)||now,endedAt:validIso(raw?.endedAt)||null,
     durationSeconds:boundedInt(raw?.durationSeconds,0,86400),plannedDurationSeconds:boundedInt(raw?.plannedDurationSeconds,0,86400),
     notes:String(raw?.notes||'').slice(0,4000),linkedAttemptId:String(raw?.linkedAttemptId||'').slice(0,100),
@@ -54,7 +54,7 @@ function boundedInt(value,min,max){const n=Number(value);return Number.isFinite(
 function loadState(){
   let raw;try{if(trackerStore.readOnly){storageFailed=true;return volatileState||defaultState();}raw=trackerStore.value;}catch{storageFailed=true;raw=volatileState}const base={...defaultState(),...(raw||{})};
   if(!raw||typeof raw!=='object')return base;
-  base.sessions=Array.isArray(raw.sessions)?raw.sessions.map(row=>({...normalizeSession(row),...row})):[];
+  base.sessions=Array.isArray(raw.sessions)?raw.sessions.map(row=>({...row,...normalizeSession(row)})):[];
   base.goals=Array.isArray(raw.goals)?raw.goals:[];base.migrations=Array.isArray(raw.migrations)?raw.migrations:[];
   base.preferences={...base.preferences,...(raw.preferences||{})};base.active=raw.active&&typeof raw.active==='object'?raw.active:null;
   base.sync={...base.sync,...(raw.sync||{}),queue:Array.isArray(raw.sync?.queue)?raw.sync.queue:[]};return base;
@@ -95,7 +95,7 @@ function applyCommandBridge(){
   if(Number.isFinite(minutes)&&minutes>0&&minutes<=720)$('plannedMinutes').value=String(minutes);
   if(topic)$('topic').value=topic.slice(0,240);
   if(subject||type||minutes||topic){$('commandBridge').hidden=false;$('bridgeTitle').textContent=topic||`${SUBJECT_LABELS[subject]||'Recommended'} block ready`;$('bridgeCopy').textContent=`${SUBJECT_LABELS[subject]||'Powerhouse'} · ${TYPE_LABELS[type]||'focused session'} · ${minutes||$('plannedMinutes').value} minutes`;}
-  if(q.get('share')==='1')toggleShareSafe(true);
+  if(q.getAll('share').includes('1'))toggleShareSafe(true);
 }
 
 function activeElapsed(active=state.active,now=Date.now()){
@@ -210,9 +210,13 @@ function saveEdit(event){event.preventDefault();const s=state.sessions.find(x=>x
 
 function deleteSession(id){const s=state.sessions.find(x=>x.id===id);if(!s||!confirm(`Delete “${s.topic||TYPE_LABELS[s.sessionType]}”? This removes the session from local and synced history.`))return;state.sessions=state.sessions.filter(x=>x.id!==id);queueSync({action:'delete-session',id});saveState();renderAll();toast('Session deleted.');}
 
-function download(name,content,type='application/json'){if(document.body.classList.contains('share-safe')||new URLSearchParams(location.search).get('share')==='1')return;const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function download(name,content,type='application/json'){if(document.body.classList.contains('share-safe')||new URLSearchParams(location.search).getAll('share').includes('1'))return;const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function exportJson(){download(`powerhouse-study-tracker-${colomboDay()}.json`,JSON.stringify({kind:'performance-powerhouse-study-tracker-backup',version:1,exportedAt:new Date().toISOString(),studyTracker:state},null,2))}
-function csvCell(v){const s=String(v??'');return /[",\n]/.test(s)?`"${s.replaceAll('"','""')}"`:s}
+function csvCell(value){
+  let text=String(value??'');
+  if(typeof value!=='number'&&/^(?:[\t\r\n]|[\s\uFEFF]*[=+@\-＝＋＠－])/u.test(text))text='[text] '+text;
+  return '"'+text.replaceAll('"','""')+'"';
+}
 function exportCsv(){const columns=['id','startedAt','endedAt','subject','sessionType','topic','durationSeconds','plannedDurationSeconds','evidenceKind','outputCount','outputUnit','linkedAttemptId','notes','source'];const lines=[columns.join(','),...state.sessions.map(s=>columns.map(c=>csvCell(s[c])).join(','))];download(`powerhouse-study-tracker-${colomboDay()}.csv`,lines.join('\n'),'text/csv')}
 
 async function checksum(value){const bytes=new TextEncoder().encode(value),digest=await crypto.subtle.digest('SHA-256',bytes);return [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('')}
@@ -238,7 +242,7 @@ async function importPayload(file){
   saveState();renderAll();$('migrationStatus').textContent=migration?`Source ${sourceRows} rows → ${sessions.length} output records transformed → ${sessions.length} imported locally. SHA-256 ${migration.sourceChecksum.slice(0,16)}… retained for verification.`:`${sessions.length} tracker sessions restored from backup.`;toast(`${sessions.length} tracker records imported safely.`);syncNow();
 }
 
-function completeBackup(){if(document.body.classList.contains('share-safe')||new URLSearchParams(location.search).get('share')==='1')return;const current=key=>{try{return TrinityRead.raw(localStorage,key);}catch{return null;}},keys=['al_performance_powerhouse_v4',STORAGE_KEY,'al_performance_powerhouse_physics_intelligence_v1','alpp_verification_chains_v7'],trinityRecovery=keys.map(key=>TrinityRead.copies(localStorage,key));const core=safeJson(current('al_performance_powerhouse_v4'),null),physics=safeJson(current('al_performance_powerhouse_physics_intelligence_v1'),null);download('performance-powerhouse-complete-backup-'+colomboDay()+'.json',JSON.stringify({kind:'performance-powerhouse-complete-backup',version:1,exportedAt:new Date().toISOString(),powerhouseCore:core,studyTracker:state,physicsIntelligence:physics,trinityRecovery,moduleSnapshots:{scienceSessions:localStorage.getItem('alpp_science_sessions_v1'),verification:current('alpp_verification_chains_v7'),calendar:localStorage.getItem('alpp_calendar_projection_v1')},subjectIntelligence:{chemistry:localStorage.getItem('al_performance_powerhouse_chemistry_intelligence_v1'),biology:localStorage.getItem('al_performance_powerhouse_biology_intelligence_v1')}},null,2))}
+function completeBackup(){if(document.body.classList.contains('share-safe')||new URLSearchParams(location.search).getAll('share').includes('1'))return;const current=key=>{try{return TrinityRead.raw(localStorage,key);}catch{return null;}},keys=['al_performance_powerhouse_v4',STORAGE_KEY,'al_performance_powerhouse_physics_intelligence_v1','alpp_verification_chains_v7'],trinityRecovery=keys.map(key=>TrinityRead.copies(localStorage,key));const core=safeJson(current('al_performance_powerhouse_v4'),null),physics=safeJson(current('al_performance_powerhouse_physics_intelligence_v1'),null);download('performance-powerhouse-complete-backup-'+colomboDay()+'.json',JSON.stringify({kind:'performance-powerhouse-complete-backup',version:1,exportedAt:new Date().toISOString(),powerhouseCore:core,studyTracker:state,physicsIntelligence:physics,trinityRecovery,moduleSnapshots:{scienceSessions:localStorage.getItem('alpp_science_sessions_v1'),verification:current('alpp_verification_chains_v7'),calendar:localStorage.getItem('alpp_calendar_projection_v1')},subjectIntelligence:{chemistry:localStorage.getItem('al_performance_powerhouse_chemistry_intelligence_v1'),biology:localStorage.getItem('al_performance_powerhouse_biology_intelligence_v1')}},null,2))}
 
 async function deleteAllData(){
   if(prompt('This permanently deletes Study Tracker sessions, goals, settings and migration receipts. Type DELETE to continue.')!=='DELETE')return;

@@ -18,3 +18,13 @@ test('invalid evidence cannot silently enter the ledger',()=>{
   assert.equal(m.validateAttempt(a,'2026-10-07'),'');
   for(const patch of [{earned:11},{trustedEarned:6},{minutes:0},{minutes:NaN},{guesses:11},{items:1.5},{question:' '},{date:'2026-10-08'},{error:''}])assert.ok(m.validateAttempt({...a,...patch},'2026-10-07'));
 });
+test('unavailable marks stay unavailable while an explicit awarded zero remains valid',()=>{
+  for(const [earned,total] of [['','5'],['   ','5'],['2',''],[null,'5'],['unavailable','5'],['2','0']]){
+    const result=m.parseMarks(earned,total);
+    assert.ok(result.error,`${String(earned)} / ${String(total)}`);
+    assert.equal(result.earned,null);
+    assert.equal(result.total,null);
+  }
+  assert.deepEqual(m.parseMarks('0','5'),{earned:0,total:5,error:''});
+  assert.deepEqual(m.parseMarks(' 2.5 ',' 5 '),{earned:2.5,total:5,error:''});
+});

@@ -43,11 +43,28 @@ test('malformed V5 content cannot load partial coverage or impersonate teacher r
   const bad=structuredClone(b5);mutate(bad);assert.throws(()=>M.bank(b32,b31,c,b33,bad));
  }
 });
-test('all new shell/data references exist and books are linked without adding them to precache',()=>{
- const sw=fs.readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');const html=fs.readFileSync(new URL('../public/practical-lab/clinic/index.html',import.meta.url),'utf8');
- assert.match(sw,/practical-v5-r1/);assert.match(sw,/v5-content\.js/);assert.match(sw,/practical-lab-v5\.json/);assert.doesNotMatch(sw,/downloads\/Practical_Mastery_V5_Complete\.pdf/);
- for(const file of ['Practical_Mastery_V5_Complete.pdf','Practical_Mastery_V5_Student_Workbook.pdf','Practical_Mastery_V5_Model_Answers.pdf'])assert.match(html,new RegExp(file.replaceAll('.','\\.')));
- assert.match(html,/V4 originals/);
+test('V5 core assets are pre-cached and withheld downloads are absent from the public app',()=>{
+ const root=new URL('../public/',import.meta.url);
+ const sw=fs.readFileSync(new URL('sw.js',root),'utf8');
+ const precache=sw.match(/const ASSETS\s*=\s*\[([\s\S]*?)\];/)[1];
+ assert.match(sw,/practical-v5-r1/);
+ assert.match(precache,/v5-content\.js/);
+ assert.match(precache,/practical-lab-v5\.json/);
+ const lab=fs.readFileSync(new URL('practical-lab/index.html',root),'utf8');
+ const clinic=fs.readFileSync(new URL('practical-lab/clinic/index.html',root),'utf8');
+ const sums=fs.readFileSync(new URL('practical-lab/clinic/downloads/V5_SHA256SUMS.txt',root),'utf8');
+ const report=fs.readFileSync(new URL('practical-lab/clinic/downloads/V5_Source_and_QA_Report.md',root),'utf8');
+ assert.match(report,/those files are withheld while redistribution permission is checked/i);
+ for (const name of ['Complete.pdf', 'Student_Workbook.pdf', 'Model_Answers.pdf', 'Offline_Pack.zip', 'v4-source/00A_V4.0_Coverage_Completion_70_Cases.pdf']) {
+  const file=name.startsWith('v4-source/') ? name : 'Practical_Mastery_V5_'+name;
+  const path='practical-lab/clinic/downloads/'+file;
+  assert.equal(fs.existsSync(new URL(path,root)),false,file);
+  assert.ok(sw.includes('/'+path),file);
+  for (const surface of [lab,clinic,sums,precache]) assert.equal(surface.includes(file),false,file);
+ }
+ assert.match(clinic,/70 V4-origin cases with their original IDs/);
+ assert.match(clinic,/V4 source PDF and four V5 PDF or ZIP learning downloads are withheld/i);
+ assert.doesNotMatch(clinic,/complete 403-page collection is preserved|save PDF and ZIP downloads separately/i);
 });
 
 test('all70 original V4 IDs survive normalization, including concave-lens21.2, without source mutation',()=>{

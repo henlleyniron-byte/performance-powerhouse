@@ -1,5 +1,7 @@
 # Performance Powerhouse
 
+[Review the learning workflow and reproduce the checks](docs/POWERHOUSE-REVIEW.md). This source includes the Stage 50 candidate. The hosted site has a separate release process.
+
 A local-first study workbench for Sri Lankan G.C.E. A/L Physics, Chemistry and Biology. Record where a marked attempt went wrong, write a correction, then check the same skill on a fresh question and again after a delay.
 
 **[Offline Physics demo](demo/repair-loop.html)** · **[Offline Biology Academy](demo/biology-academy.html)** · [Open the hosted workbench](https://al-performance-powerhouse.phenlleyniron.chatgpt.site/) · [Contribute](CONTRIBUTING.md)
@@ -8,7 +10,7 @@ Choose either offline file, select **Download raw file** on GitHub, and open the
 
 ![A fictional Physics mistake scored 2 out of 5. The fresh transfer is recorded and the delayed retest is still open.](preview/repair-loop.webp)
 
-## Try V22 locally
+## Try the current workbench locally
 
 From a clone of this repository, run this command with Python 3:
 
@@ -20,13 +22,13 @@ On Windows PowerShell, use `py -3 scripts/preview-v22.py` if the Python launcher
 
 Open **[Community Share on your computer](http://127.0.0.1:4173/community-share.html)**. Try the fictional Physics example. Repeating the same question leaves both checks open. A fresh, unaided solution on day 3 earns transfer credit. Another fresh solution on day 7 closes the delayed retest. Reset the example to try a different order.
 
-**Open full dashboard** takes you to the actual V22 browser workbench. You can log your own attempt, link a retest, and export a backup. **Open in share mode** lets you preview the dashboard with personal details limited. The local preview serves static pages, including the proposed Community Share page. Cloud sync and sign-in require the hosted service.
+**Open full dashboard** takes you to the Stage 50 browser workbench. You can log your own attempt, link a retest, and export a backup. **Open in share mode** opens a screen that hides private study records and recovery controls. The local preview serves static pages, including the proposed Community Share page. Cloud sync and sign-in require the hosted service.
 
 ## Which code should I use?
 
 | Goal | Location |
 | --- | --- |
-| Read the V22 app, Worker, schema and tests | [working source](hosted-source/) · [original import](https://github.com/henlleyniron-byte/performance-powerhouse/tree/383c4f8dcb0cfe0adf6aad61be15596c7955c844/hosted-source) |
+| Read the current app, Worker, schema and tests | [working source](hosted-source/) · [original import](https://github.com/henlleyniron-byte/performance-powerhouse/tree/383c4f8dcb0cfe0adf6aad61be15596c7955c844/hosted-source) |
 | Improve or review the local Community Share preview | [Community Share source](hosted-source/public/community-share.html) |
 | Run the browser and data-integrity checks | [Contributor instructions](CONTRIBUTING.md#test-v22) |
 | Verify the origin of the V22 files or see the list of omissions | [Source guide](docs/V22_SOURCE.md) · [per-file manifest](docs/V22_SOURCE_MANIFEST.json) |

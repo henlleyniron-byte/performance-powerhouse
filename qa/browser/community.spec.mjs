@@ -43,7 +43,7 @@ test('the example records only eligible attempts and leaves browser records alon
   expect(errors).toEqual([]);
 });
 
-test('all community share links open V22 with sharing active', async ({ page }) => {
+test('all community share links open Powerhouse with sharing active', async ({ page }) => {
   const destinations = [
     ['Open in share mode', '/', 'share-safe'],
     ['Physics Intelligence', '/physics-intelligence/', 'share-mode'],
@@ -60,6 +60,6 @@ test('all community share links open V22 with sharing active', async ({ page }) 
   }
   await page.goto('/community-share.html');
   await page.getByRole('link', { name: 'Open full dashboard' }).click();
-  await expect(page).toHaveTitle(/V22 Latest Attempt Recovery/);
-  await expect(page.getByRole('dialog')).toContainText('Build your private A/L performance system');
+  await expect(page).toHaveTitle(/V28 Practice & Recall/);
+  await expect(page.getByRole('dialog')).toContainText('Set up your study profile');
 });

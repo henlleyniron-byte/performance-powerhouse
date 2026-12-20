@@ -7,6 +7,12 @@ test('printing a track separates unanswered questions, marking guidance and priv
   const track = await page.evaluate(() => window.PowerhouseBiologyAcademy.modules.find(item => item.id === 'inheritance'));
   const privateAnswer = 'Fictional draft for display only.';
   await lesson.locator('textarea').first().fill(privateAnswer);
+  for (const point of track.structured.points) {
+    const answer = lesson.getByText(point, { exact: true });
+    await expect(answer).toHaveCount(1);
+    await expect(answer).toBeHidden();
+  }
+  await expect(lesson.locator('[data-rubric-point]').first()).toBeHidden();
   await lesson.getByText('Compare with the marking points', { exact: true }).click();
   await expect(lesson.getByText(track.structured.points[0], { exact: true })).toBeVisible();
 

@@ -57,10 +57,10 @@ test('completing workflow navigation never announces assessed closure or writes 
   const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
   const source=html.slice(html.indexOf('function markCycleStepDone()'),html.indexOf('function runCycleAction()'));
   const messages=[],destinations=[],state={attempts:[]},evidenceCycle={step:0,done:[]};
-  const context=vm.createContext({CYCLE_STEPS:Array(7).fill({}),evidenceCycle,state,saveCycle(){},renderCycle(){},navigate:value=>destinations.push(value),toast:value=>messages.push(value),document:{getElementById:()=>({scrollIntoView(){}})}});
+  const context=vm.createContext({CYCLE_STEPS:Array(7).fill({}),evidenceCycle,state,backupImportPrivate:()=>true,saveCycle(value){context.evidenceCycle=value;return true;},renderCycle(){},navigate:value=>destinations.push(value),toast:value=>messages.push(value),document:{getElementById:()=>({scrollIntoView(){}})}});
   vm.runInContext(source,context);
   for(let index=0;index<7;index++)vm.runInContext('markCycleStepDone()',context);
-  assert.equal(evidenceCycle.done.length,7);
+  assert.equal(context.evidenceCycle.done.length,7);
   assert.equal(state.attempts.length,0);
   assert.deepEqual(destinations,['repairs']);
   assert.match(messages.at(-1),/does not close the error/);

@@ -1,0 +1,10 @@
+# The Paper Observatory verifies exact bytes when it installs an offline update.
+# Preserve the published inventory and stylesheet bytes on both Windows and Unix.
+public/paper-analysis/historical.json text eol=lf
+public/paper-analysis/seed.json text eol=lf
+public/paper-analysis/styles.css text eol=lf
+public/paper-analysis/app.js text eol=lf
+public/paper-analysis/model.js text eol=lf
+public/paper-analysis/index.html text eol=lf
+public/paper-analysis/index.html.txt text eol=lf
+public/sw.js text eol=lf

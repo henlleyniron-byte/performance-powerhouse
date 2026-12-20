@@ -40,7 +40,23 @@ const worker = {
       }, allowedWidths);
     }
 
-    return handler.fetch(request, env, ctx);
+    const response = await handler.fetch(request, env, ctx);
+    if (/^\/biology-practice(?:$|[/.])/.test(url.pathname)
+      || url.pathname === "/api/biology-practice" || url.pathname.startsWith("/api/biology-practice/")) {
+      const protectedResponse = new Response(response.body, response);
+      protectedResponse.headers.set("Cache-Control", "private, no-store, max-age=0");
+      protectedResponse.headers.set("Referrer-Policy", "no-referrer");
+      protectedResponse.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+      protectedResponse.headers.set("X-Frame-Options", "DENY");
+      protectedResponse.headers.set("X-DNS-Prefetch-Control", "off");
+      protectedResponse.headers.append("Content-Security-Policy", [
+        "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'",
+        "connect-src 'self'", "img-src 'self' data:", "font-src 'self'", "frame-src 'none'",
+        "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
+      ].join("; "));
+      return protectedResponse;
+    }
+    return response;
   },
 };
 

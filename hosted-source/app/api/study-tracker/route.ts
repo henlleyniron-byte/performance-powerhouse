@@ -1,5 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { getChatGPTUser } from "../../chatgpt-auth";
+import { privateJson, readBoundedJson, validateJsonWrite } from "../request-security";
 import { getDb } from "../../../db";
 import {
   studyGoals,
@@ -8,6 +9,7 @@ import {
   studySessions,
 } from "../../../db/schema";
 
+const MAX_BYTES = 2_000_000;
 const SUBJECTS = new Set(["physics", "chemistry", "biology", "other"]);
 const SESSION_TYPES = new Set([
   "timed-paper",
@@ -81,22 +83,22 @@ async function currentIdentity() {
 }
 
 function unauthorized() {
-  return Response.json(
+  return privateJson(
     { authenticated: false, error: "Sign in with ChatGPT to use cloud sync." },
-    { status: 401 },
+    401,
   );
 }
 
 function routeError(error: unknown) {
   const message = error instanceof Error ? error.message : "Unexpected error";
   const unavailable = message.includes("no such table");
-  return Response.json(
+  return privateJson(
     {
       error: unavailable
         ? "Study Tracker storage is not initialized yet. Apply the bundled D1 migration."
         : "Study Tracker request failed.",
     },
-    { status: 500 },
+    500,
   );
 }
 
@@ -126,7 +128,7 @@ export async function GET() {
         .from(studyMigrations)
         .where(eq(studyMigrations.userId, identity.userId)),
     ]);
-    return Response.json({
+    return privateJson({
       authenticated: true,
       displayName: identity.displayName,
       sessions: sessions.map((session) => ({
@@ -169,8 +171,15 @@ export async function GET() {
 export async function POST(request: Request) {
   const identity = await currentIdentity();
   if (!identity) return unauthorized();
+  const requestError = validateJsonWrite(request);
+  if (requestError) return privateJson({ error: requestError === 403 ? "Invalid request origin." : "Expected a JSON request." }, requestError);
+  const body = await readBoundedJson(request, MAX_BYTES);
+  if (body.status === 413) return privateJson({ error: "Study Tracker request is too large." }, 413);
+  if (body.status !== 200 || !body.value || typeof body.value !== "object" || Array.isArray(body.value)) {
+    return privateJson({ error: "Invalid Study Tracker JSON." }, 400);
+  }
   try {
-    const payload = (await request.json()) as Record<string, unknown>;
+    const payload = body.value as Record<string, unknown>;
     const action = cleanText(payload.action, 40);
     const db = getDb();
 
@@ -190,7 +199,7 @@ export async function POST(request: Request) {
         endedAt === null ||
         !clientUpdatedAt
       ) {
-        return Response.json({ error: "Invalid study session." }, { status: 400 });
+        return privateJson({ error: "Invalid study session." }, 400);
       }
       const values = {
         id,
@@ -224,13 +233,13 @@ export async function POST(request: Request) {
           target: [studySessions.userId, studySessions.id],
           set: values,
         });
-      return Response.json({ ok: true, id });
+      return privateJson({ ok: true, id });
     }
 
     if (action === "delete-session") {
       const id = validId(payload.id);
       if (!id)
-        return Response.json({ error: "Invalid session id." }, { status: 400 });
+        return privateJson({ error: "Invalid session id." }, 400);
       await db
         .delete(studySessions)
         .where(
@@ -239,7 +248,7 @@ export async function POST(request: Request) {
             eq(studySessions.id, id),
           ),
         );
-      return Response.json({ ok: true });
+      return privateJson({ ok: true });
     }
 
     if (action === "delete-all") {
@@ -253,7 +262,7 @@ export async function POST(request: Request) {
       await db
         .delete(studyMigrations)
         .where(eq(studyMigrations.userId, identity.userId));
-      return Response.json({ ok: true, deleted: "all-study-tracker-data" });
+      return privateJson({ ok: true, deleted: "all-study-tracker-data" });
     }
 
     if (action === "save-goal") {
@@ -262,7 +271,7 @@ export async function POST(request: Request) {
       const startDate = cleanText(goal.startDate, 10);
       const endDate = cleanText(goal.endDate, 10);
       if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
-        return Response.json({ error: "Invalid goal." }, { status: 400 });
+        return privateJson({ error: "Invalid goal." }, 400);
       }
       const values = {
         id,
@@ -281,7 +290,7 @@ export async function POST(request: Request) {
           target: [studyGoals.userId, studyGoals.id],
           set: values,
         });
-      return Response.json({ ok: true, id });
+      return privateJson({ ok: true, id });
     }
 
     if (action === "save-preferences") {
@@ -299,7 +308,7 @@ export async function POST(request: Request) {
           target: studyPreferences.userId,
           set: values,
         });
-      return Response.json({ ok: true });
+      return privateJson({ ok: true });
     }
 
     if (action === "record-migration") {
@@ -307,7 +316,7 @@ export async function POST(request: Request) {
       const id = validId(migration.id);
       const migratedAt = validIso(migration.migratedAt);
       if (!id || !migratedAt) {
-        return Response.json({ error: "Invalid migration receipt." }, { status: 400 });
+        return privateJson({ error: "Invalid migration receipt." }, 400);
       }
       const values = {
         id,
@@ -326,10 +335,10 @@ export async function POST(request: Request) {
           target: [studyMigrations.userId, studyMigrations.id],
           set: values,
         });
-      return Response.json({ ok: true, id });
+      return privateJson({ ok: true, id });
     }
 
-    return Response.json({ error: "Unsupported action." }, { status: 400 });
+    return privateJson({ error: "Unsupported action." }, 400);
   } catch (error) {
     return routeError(error);
   }

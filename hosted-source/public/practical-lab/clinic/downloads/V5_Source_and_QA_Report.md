@@ -2,6 +2,10 @@
 
 Release: 2026-10-16-v5.0. Final reconciliation completed 17 October 2026 (Sri Lanka).
 
+## Scope of this distribution
+
+This interactive website distributes the 247-question clinic and its verified corrections and audits. It does not currently offer the combined V5 collection, V5 workbook, V5 answer guide, offline package or V4 source PDF as downloads. Those files are withheld while redistribution permission is checked. Page counts and descriptions below document the reviewed source collection and do not list downloadable files in this website release.
+
 ## What is included
 
 | Component | Count |

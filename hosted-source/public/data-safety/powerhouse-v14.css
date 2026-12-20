@@ -3,3 +3,8 @@
 body.share-safe #trinity-data-status,body.share-safe .v14-draft-notice{display:none!important}
 
 .trinity-core-paused .kpi-value,.trinity-core-paused .subject-score,.trinity-core-paused #recent-attempts{visibility:hidden}.trinity-core-paused #attempt-table-body>tr{display:none}
+
+.trinity-mobile-guidance{display:none}
+.trinity-data-status[data-paused=true] #trinity-data-message,.trinity-restore-status[data-kind="error"]{color:#fff;background:#7f1d1d;border:2px solid #fca5a5;border-radius:8px;padding:12px;font-weight:750}
+.trinity-restore-status:not([hidden]){margin-top:12px;padding:12px 14px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);font-weight:650}
+@media(max-width:600px){.trinity-mobile-guidance{display:block}.trinity-data-status{padding:10px 14px;margin:6px auto 8px}}

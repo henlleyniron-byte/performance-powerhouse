@@ -1,6 +1,6 @@
 import {initRunDesk} from './run-ui.js';
 import {FIELDS,LIMIT,parse,merge,snapshot,persist,blank,filterMissions} from './model.js';
-const $=id=>document.getElementById(id),share=new URLSearchParams(location.search).get('share')==='1';
+const $=id=>document.getElementById(id),share=new URLSearchParams(location.search).getAll('share').includes('1');
 let config,current,drafts=[],baseline=null,writable=false,dirty=false;
 const fieldLabels=[['Task & boundary','What will you produce? Which inputs and help are allowed?'],['First attempt reference','Keep the original artifact. Note unaided/assisted conditions.'],['Observed check','Which rubric/source/check did you use, and what actually happened?'],['Failure & narrow repair','What failed, why, and what did you change?'],['Fresh transfer evidence','Changed task, date, assistance and actual outcome; leave blank if not attempted.'],['Next action','One concrete action and stopping condition; scheduled work is not completed work.']];
 const status=text=>$('status').textContent=text;

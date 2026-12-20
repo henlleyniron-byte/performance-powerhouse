@@ -4,8 +4,9 @@ const coreKey = 'al_performance_powerhouse_v4';
 
 export async function startPrivateWorkbench(page) {
   await page.goto('/index.html');
+  await page.waitForFunction(() => Boolean(window.PowerhouseAttemptDraft));
   await page.getByLabel('Your name').fill('Example Learner');
-  await page.getByRole('button', { name: 'Enter my Powerhouse' }).click();
+  await page.getByRole('button', { name: 'Save profile' }).click();
   await page.locator('#app-tabs [data-panel="attempts"]').click();
 }
 
@@ -17,6 +18,7 @@ export async function saveAttempt(page, { type = 'topic-question', question, dat
   const dialog = page.locator('#attempt-dialog');
   await page.locator('#log-from-ledger').click();
   await dialog.locator('#attempt-date').fill(date);
+  await dialog.locator('#attempt-subject').selectOption('physics');
   await dialog.locator('#attempt-type').selectOption(type);
   await dialog.locator('#attempt-topic').selectOption('physics|0|0');
   await dialog.locator('#attempt-question').fill(question);

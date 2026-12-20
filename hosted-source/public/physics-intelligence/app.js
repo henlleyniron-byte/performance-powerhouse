@@ -1,12 +1,16 @@
 const DATA_URL = "assets/physics-intelligence-data.json";
 const STORAGE_KEY = "al_performance_powerhouse_physics_intelligence_v1";
+const PRIVATE_STATUS = "Private attempts stay on this browser. Export before changing devices.";
+const ATTEMPT_DRAFT_IDS = ["attemptFamily", "attemptOutcome", "attemptTime", "attemptConfidence"];
 
 let physicsStore=null;
+let suspendedPrivateSession = null;
+let importEpoch = 0;
 const state = {
   data: null,
   attempts: [],
   visibleFamilies: 24,
-  shareMode: new URLSearchParams(location.search).get("share") === "1",
+  shareMode: new URLSearchParams(location.search).getAll("share").includes("1"),
 };
 
 const el = (id) => document.getElementById(id);
@@ -24,16 +28,43 @@ function normalizeAttempts(rows, strict=false) {
 }
 function reportData(message) { el('dataStatus').textContent=message; }
 function loadLocalState() {
+  if (state.shareMode) return;
   physicsStore=TrinityStore.open({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value),keys:()=>Object.keys(localStorage),removeItem:key=>localStorage.removeItem(key)},STORAGE_KEY,{isolated:true,validate:value=>{if(value.version!==1)throw Error('Unsupported Physics schema.');normalizeAttempts(value.attempts,true);}});
   if(physicsStore.readOnly){state.attempts=[];reportData(physicsStore.problem);return;}
   state.attempts=physicsStore.value?.attempts||[];
 }
 function saveLocalState() {
+  if (state.shareMode) return false;
   try{if(!physicsStore)throw Error('Storage is not ready.');physicsStore.save({...physicsStore.value,version:1,attempts:state.attempts});reportData('Attempt evidence saved in this browser.');return true;}catch(error){reportData(error.message+' Export a backup before leaving; your current visit still holds its work.');return false;}
 }
 
 function setShareMode(enabled) {
   state.shareMode = enabled;
+  if (enabled) {
+    importEpoch += 1;
+    if (physicsStore) {
+      // Keep unsaved attempts/recovery available when the owner returns, never in the share view.
+      suspendedPrivateSession = {
+        store: physicsStore,
+        attempts: state.attempts,
+        status: el("dataStatus").textContent,
+        draft: ATTEMPT_DRAFT_IDS.map(id => el(id).value),
+      };
+    }
+    physicsStore = null;
+    state.attempts = [];
+    el("attemptForm").reset();
+    el("importBackup").value = "";
+    el("recommendations").replaceChildren();
+    el("opportunityTable").replaceChildren();
+    reportData("");
+  }
+  document.querySelectorAll(".private-only").forEach(node => {
+    node.hidden = enabled;
+    node.inert = enabled;
+  });
+  el("exportBackup").disabled = enabled;
+  el("importBackup").disabled = enabled;
   document.body.classList.toggle("share-mode", enabled);
   el("shareBanner").hidden = !enabled;
   el("shareToggle").textContent = enabled ? "Exit share mode" : "Share mode";
@@ -45,6 +76,20 @@ function setShareMode(enabled) {
     if (enabled) target.searchParams.set('share', '1'); else target.searchParams.delete('share');
     a.href = target.href;
   });
+  if (!enabled) {
+    if (suspendedPrivateSession) {
+      const previous = suspendedPrivateSession;
+      suspendedPrivateSession = null;
+      physicsStore = previous.store;
+      state.attempts = previous.attempts;
+      reportData(previous.status);
+      ATTEMPT_DRAFT_IDS.forEach((id, index) => { el(id).value = previous.draft[index]; });
+    } else if (!physicsStore) {
+      reportData(PRIVATE_STATUS);
+      loadLocalState();
+    }
+    renderPerformance();
+  }
 }
 
 function populateControls() {
@@ -214,6 +259,7 @@ function actionFor(item) {
 }
 
 function renderPerformance() {
+  if (state.shareMode) return;
   const scored = familyScores();
   const usable = scored.filter((item) => item.score !== null);
   if (!usable.length) {
@@ -249,6 +295,7 @@ function bindEvents() {
   el("shareToggle").addEventListener("click", () => setShareMode(!state.shareMode));
   el("attemptForm").addEventListener("submit", (event) => {
     event.preventDefault();
+    if (state.shareMode || !physicsStore) return;
     if(physicsStore?.readOnly){reportData(physicsStore.problem);return;}
     state.attempts.push({
       familyId: el("attemptFamily").value,
@@ -261,22 +308,30 @@ function bindEvents() {
     renderPerformance();
   });
   el("exportBackup").addEventListener("click", () => {
+    if (state.shareMode || !physicsStore) return;
     const blob = new Blob([physicsStore?.readOnly?physicsStore.raw:JSON.stringify({ ...physicsStore?.value,version:1,storageKey:STORAGE_KEY,attempts:state.attempts },null,2)], { type: "application/json" });
     const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "physics-intelligence-private-backup.json" });
     link.click(); URL.revokeObjectURL(link.href);
   });
+  el("importBackup").addEventListener("cancel", () => { importEpoch += 1; });
   el("importBackup").addEventListener("change", async (event) => {
+    if (state.shareMode || !physicsStore) return;
+    const revision = ++importEpoch;
     const file = event.target.files?.[0];
     if (!file) return;
+    const mayApply = () => !state.shareMode && revision === importEpoch && event.target.files?.[0] === file;
     try {
       if(file.size>10000000)throw new Error("The backup is too large.");
-      const parsed=JSON.parse(await file.text());
+      const raw = await file.text();
+      if (!mayApply()) return;
+      const parsed=JSON.parse(raw);
       if(parsed.version!==1||parsed.storageKey!==STORAGE_KEY)throw new Error("Choose a Physics Intelligence backup.");
       normalizeAttempts(parsed.attempts,true);
       if(!confirm("Replace your Physics Intelligence attempts with this backup? Export first to keep the current evidence."))return;
+      if (!mayApply()) return;
       physicsStore.replace({...parsed,attempts:parsed.attempts});state.attempts=parsed.attempts;renderPerformance();reportData('Reviewed Physics backup restored; exact prior bytes retained.');
-    } catch(error) { reportData(`${error.message||'Invalid backup.'} Existing attempts were kept.`); }
-    finally { event.target.value=''; }
+    } catch(error) { if (mayApply()) reportData(`${error.message||'Invalid backup.'} Existing attempts were kept.`); }
+    finally { if (mayApply()) event.target.value=''; }
   });
 }
 
@@ -284,12 +339,10 @@ async function init() {
   const response = await fetch(DATA_URL, { cache: "no-store" });
   if (!response.ok) throw new Error(`Unable to load validated data (${response.status})`);
   state.data = await response.json();
-  loadLocalState();
   populateControls();
   renderOverview();
   renderDistribution();
   renderFamilies();
-  renderPerformance();
   bindEvents();
   setShareMode(state.shareMode);
 }

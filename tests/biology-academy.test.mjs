@@ -16,7 +16,7 @@ test('both Powerhouse entry points lead to a real Academy and hosted-only links 
     const page = await read(dir, 'biology-academy/index.html');
     assert.equal(page.includes('../biology-intelligence/'), showIntelligence);
     if (showIntelligence) assert.match(await read(dir, 'workspace-shell/shell.js'), /\['Biology Academy','\/biology-academy\//);
-    for (const file of ['academy.js', 'content.js', 'academy.css']) {
+    for (const file of ['academy.js', 'content.js', 'academy.css', 'sim-engine.js', 'labs.js']) {
       assert.match(page, new RegExp('\\./' + file.replace('.', '\\.')));
       assert.ok((await read(dir, 'biology-academy/' + file)).length > 0);
     }
@@ -24,7 +24,7 @@ test('both Powerhouse entry points lead to a real Academy and hosted-only links 
 });
 
 test('the two builds serve the same learning engine, lesson content, and styles', async () => {
-  for (const file of ['academy.js', 'content.js', 'academy.css']) {
+  for (const file of ['academy.js', 'content.js', 'academy.css', 'sim-engine.js', 'labs.js']) {
     assert.equal(await read(root, 'biology-academy/' + file), await read(hosted, 'biology-academy/' + file));
   }
 });
