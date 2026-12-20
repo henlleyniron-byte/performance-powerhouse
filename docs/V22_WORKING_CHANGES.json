@@ -48,7 +48,7 @@
     },
     {
       "path": "public/evidence-rules.js",
-      "sha256": "3919b1c9b71461d6be22548b16f2ba94566fc5b7eb9f941abb127663adac1233",
+      "sha256": "a2cb106c0f410d10b2381a3f687e97a94e7e64a989d35de27906717bd21f4888",
       "mode": "100644"
     },
     {
@@ -73,7 +73,7 @@
     },
     {
       "path": "tests/evidence-rules.test.mjs",
-      "sha256": "04b1dc7b86828bacbf6b7a14e10731f2d9717ba5e068b01cd7bcc05c414cf449",
+      "sha256": "770647f064d07ff23ce894a7fd7cbf141a5f15e753c79ba8c47e8bdc324e2793",
       "mode": "100644"
     },
     {

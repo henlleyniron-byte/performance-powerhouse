@@ -46,18 +46,54 @@ globalThis.PowerhouseEvidence = Object.freeze({
     if (data.retests !== undefined) {
       if (!Array.isArray(data.retests) || data.retests.length > 40000) fail('Invalid retest list');
       const retestIds = new Set();
+      const linked = [[], []];
       for (const r of data.retests) {
         if (!object(r) || typeof r.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(r.id) || retestIds.has(r.id) || !attemptsById.has(r.sourceAttemptId) || !known.has(r.topicKey) || ![1,2].includes(r.stage) || !this.validDate(r.due)) fail('Invalid retest reference');
         retestIds.add(r.id);
         const source = attemptsById.get(r.sourceAttemptId);
         if (source.topicKey !== r.topicKey || r.due < source.date) fail('Retest does not match its source');
         if (r.completedAt != null && (typeof r.completedAt !== 'string' || !Number.isFinite(Date.parse(r.completedAt)))) fail('Invalid retest completion');
+        // Older date-only records are history. Only explicit claims award credit.
+        if (r.completedByAttemptId) linked[r.stage - 1].push(r);
       }
+      this.validateRetestProofs(linked, attemptsById);
     }
     if (data.profile !== undefined && (!object(data.profile) || Object.values(data.profile).some(v => typeof v !== 'string'))) fail('Invalid profile');
     if (data.dailyEntries !== undefined && (!Array.isArray(data.dailyEntries) || data.dailyEntries.some(v => !object(v) || !this.validDate(v.date)))) fail('Invalid daily entries');
     if (data.courseCorrection !== undefined && !object(data.courseCorrection)) fail('Invalid course correction');
     return data;
+  },
+  validateRetestProofs(linked, attemptsById) {
+    const credited = new Set(), transfers = new Map();
+    // File order is arbitrary. Verify transfers first, then check each delayed
+    // answer against the first actual transfer for that exact original.
+    for (const stage of linked) {
+      for (const row of stage) {
+        const source = attemptsById.get(row.sourceAttemptId);
+        const answer = attemptsById.get(row.completedByAttemptId);
+        if (!answer || answer.date !== row.completedAt || credited.has(answer.id) ||
+            ['reattempt', 'fresh-transfer', 'delayed-retest'].includes(source.type)) {
+          throw Error('A retest has a missing, mismatched or reused answer');
+        }
+        const transfer = row.stage === 2 ? transfers.get(source.id) : null;
+        if (row.stage === 2 && !transfer) throw Error('A delayed retest has no verified transfer');
+
+        // Some older exact links exist only on the check. Use a temporary
+        // open check and the live grading rules without rewriting the backup.
+        const proof = answer.sourceAttemptId ? answer : { ...answer, sourceAttemptId: source.id };
+        const pending = { ...row, completedAt: null };
+        const checks = transfer ? [transfer, pending] : [pending];
+        const evidence = transfer ? [source, attemptsById.get(transfer.completedByAttemptId)] : [source];
+        const earliest = this.addDays(transfer?.completedAt ?? source.date, transfer ? 4 : 3);
+        if (answer.date < earliest || this.eligibleRetest(proof, checks, evidence) !== pending) {
+          throw Error('A retest answer does not meet the timing or marking rules');
+        }
+        credited.add(answer.id);
+        const first = transfers.get(source.id);
+        if (row.stage === 1 && (!first || row.completedAt < first.completedAt ||
+            (row.completedAt === first.completedAt && row.due < first.due))) transfers.set(source.id, row);
+      }
+    }
   },
   originalAttemptsForTopic(attempts, topicKey) {
     return attempts.filter(attempt => attempt.topicKey === topicKey &&
