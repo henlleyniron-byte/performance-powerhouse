@@ -52,3 +52,30 @@ test('every published NIE unit has a track with complete practice and feedback',
     assert.ok(module.transfer.prompt && module.transfer.answer);
   }
 });
+
+test('installing an Academy update refreshes its files even with a warm HTTP cache', async () => {
+  for (const dir of [root, hosted]) {
+    const scope = new URL(dir === root ? '/school/' : '/', 'https://example.test');
+    const requests = [];
+    let install;
+    vm.runInNewContext(await read(dir, 'sw.js'), {
+      URL, Request,
+      self: {
+        location: new URL('sw.js', scope),
+        registration: { scope: scope.href },
+        addEventListener(name, handler) { if (name === 'install') install = handler; },
+        skipWaiting() {},
+      },
+      caches: {
+        open: async () => ({ addAll: async assets => { requests.push(...assets); } }),
+      },
+    });
+    let pending;
+    install({ waitUntil(promise) { pending = promise; } });
+    await pending;
+    for (const file of ['academy.js', 'sim-engine.js', 'labs.js', 'content.js', 'academy.css', 'index.html']) {
+      const url = new URL('biology-academy/' + file, scope).href;
+      assert.equal(requests.find(req => req.url === url)?.cache, 'reload', url);
+    }
+  }
+});

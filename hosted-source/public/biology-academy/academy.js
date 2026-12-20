@@ -431,7 +431,6 @@
     bar.append(startBtn, resetTimerBtn, timerOut);
 
     const form = element('div', undefined, 'sprint-list');
-    const answers = {};
     const radioMap = new Map();
     const explainMap = new Map();
 
@@ -444,7 +443,7 @@
         inp.type = 'radio';
         inp.name = 'bio-sprint-' + q.id;
         inp.value = String(oIdx);
-        inp.addEventListener('change', () => { answers[q.id] = oIdx; });
+        inp.addEventListener('change', invalidateResult);
         lbl.append(inp, element('span', opt));
         item.append(lbl);
         return inp;
@@ -466,13 +465,36 @@
     const summaryBox = element('div', undefined, 'callout');
     summaryBox.setAttribute('role', 'status');
     summaryBox.setAttribute('data-sprint-summary', '1');
-    summaryBox.textContent = 'Sprint score: not recorded (blank — distinct from 0/10).';
+    const blankSummary = 'Sprint score: not recorded (blank — distinct from 0/10).';
+    summaryBox.textContent = blankSummary;
+    let resultShown = false;
+
+    function clearFeedback(message) {
+      for (const fb of explainMap.values()) {
+        fb.hidden = true;
+        fb.replaceChildren();
+      }
+      summaryBox.textContent = message;
+    }
+
+    function invalidateResult() {
+      if (!resultShown) return;
+      resultShown = false;
+      clearFeedback('Answers changed. Grade again to see your updated score and feedback.');
+    }
 
     gradeBtn.addEventListener('click', () => {
       stopTimer();
+      // Grade the visible choices, including any restored by the browser.
+      const answers = {};
+      for (const [id, inputs] of radioMap) {
+        const selected = inputs.find(input => input.checked);
+        if (selected) answers[id] = Number(selected.value);
+      }
       const res = simEngine.scoreExamSprint(answers);
+      resultShown = true;
       if (res.correct === null) {
-        summaryBox.textContent = 'Sprint score: not recorded (0 answered — blank is distinct from 0/10).';
+        clearFeedback('Sprint score: not recorded (0 answered — blank is distinct from 0/10).');
         return;
       }
       summaryBox.textContent = `Sprint score: ${res.correct}/${res.total} (${res.pct}% · ${res.answered} answered, ${res.unanswered} blank)${res.correct === 0 ? ' — genuine zero recorded.' : '.'}`;
@@ -497,10 +519,9 @@
 
     clearBtn.addEventListener('click', () => {
       stopTimer();
-      for (const k of Object.keys(answers)) delete answers[k];
       for (const inputs of radioMap.values()) for (const i of inputs) i.checked = false;
-      for (const fb of explainMap.values()) { fb.hidden = true; fb.replaceChildren(); }
-      summaryBox.textContent = 'Sprint score: not recorded (blank — distinct from 0/10).';
+      resultShown = false;
+      clearFeedback(blankSummary);
     });
 
     actions.append(gradeBtn, clearBtn);

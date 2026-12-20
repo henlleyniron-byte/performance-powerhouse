@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'powerhouse-';
-const CACHE = `${CACHE_PREFIX}static-academy-6672ba4ed0bc7151`;
+const CACHE = `${CACHE_PREFIX}static-academy-d540a9973ee48f9b`;
 const ASSETS = [
   './',
   './index.html',
@@ -32,9 +32,13 @@ const CACHEABLE_URLS = new Set(
 );
 
 self.addEventListener('install', event => {
+  // A new Cache Storage key alone can still copy the old Academy from the HTTP cache.
+  const requests = ASSETS.map(path => path.startsWith('./biology-academy/')
+    ? new Request(new URL(path, self.registration.scope), { cache: 'reload' })
+    : path);
   event.waitUntil(
     caches.open(CACHE)
-      .then(cache => cache.addAll(ASSETS))
+      .then(cache => cache.addAll(requests))
       .then(() => self.skipWaiting()),
   );
 });
