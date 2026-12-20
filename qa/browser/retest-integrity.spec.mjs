@@ -321,3 +321,40 @@ test('an invalid transfer cannot replace saved work through either backup picker
   await page.reload();
   expect(await coreRecord(page)).toEqual(before);
 });
+
+test('restoring date-only history keeps the transfer due across the practice desk, review and backup comparison', async ({ page }) => {
+  test.setTimeout(60_000);
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const backup = await coreRecord(page);
+  for (const row of backup.retests) row.completedAt = row.due;
+  const transferDue = backup.retests.find(row => row.stage === 1).due;
+  await page.locator('#data-btn').click();
+  await reviewBackup(page, Buffer.from(JSON.stringify(backup)), true);
+  await expect(page.locator('#data-dialog')).toBeHidden();
+
+  // Compare two fictional copies without connecting an account or uploading anything.
+  await page.route('**/api/powerhouse', route => route.fulfill({
+    json: { accountKey: 'fictional', revision: 1, snapshot: backup }
+  }));
+  await page.reload();
+  await expect(page.locator('#practice-due')).toContainText('1 linked check due');
+  await expect(page.locator('#repair-due-badge')).toHaveText('1');
+  await page.locator('#app-tabs [data-panel="review"]').click();
+  const tasks = page.locator('#next-study-block article');
+  await expect(tasks.filter({ hasText: 'Fresh transfer' })).toContainText(transferDue);
+  await expect(tasks.filter({ hasText: 'Delayed retest' })).toHaveCount(0);
+  const downloading = page.waitForEvent('download');
+  await page.locator('#v12-summary-export').click();
+  const text = await readFile(await (await downloading).path(), 'utf8');
+  expect(JSON.parse(text)).toMatchObject({ seven: { due: 1 }, thirty: { due: 1 } });
+  expect(text).not.toContain(original.question);
+  expect(text).not.toContain(backup.attempts[0].id);
+
+  // Both checks are open, but only the transfer can be attempted now.
+  await page.locator('#app-tabs [data-panel="command"]').click();
+  await page.locator('#v6-connect').click();
+  await expect(page.locator('#v6-local-count')).toContainText('2 open retests');
+  await expect(page.locator('#v6-cloud-count')).toContainText('2 open retests');
+  expect((await coreRecord(page)).retests).toEqual(backup.retests);
+});

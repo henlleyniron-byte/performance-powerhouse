@@ -7,7 +7,22 @@
   function queue(view,today,assess=null){
     if(!date(today))throw Error('Invalid review date.');
     const out=[],core=view.snapshots.core?.data,attempts=Array.isArray(core?.attempts)?core.attempts:[];
-    for(const r of Array.isArray(core?.retests)?core.retests:[]){if(r.completedAt||!date(r.due))continue;out.push({id:'core-retest:'+String(r.id||r.topicKey)+':'+r.due,subject:String(r.topicKey||'').split('|')[0],title:'Command retest · '+String(r.topicKey||'chosen topic'),due:r.due,priority:r.due<=today?0:3,action:'Open repair queue',href:'#repairs',note:r.due<=today?'Scheduled check due; completion is unverified.':'Upcoming scheduled check.'});}
+    const checks = Array.isArray(core?.retests) ? core.retests.filter(r => date(r?.due)) : [];
+    if (checks.length) {
+      // Keep older standalone reminders separate from the two-stage evidence queue.
+      const reminders = checks.filter(r => r.stage == null && !r.completedAt);
+      const actions = root.PowerhouseEvidence.actionableRetests(checks);
+      for (const r of actions.concat(reminders)) {
+        const label = r.stage === 1 ? 'Fresh transfer' : r.stage === 2 ? 'Delayed retest' : 'Command retest';
+        const due = r.due <= today;
+        out.push({
+          id: 'core-retest:' + String(r.id || r.topicKey) + ':' + r.due,
+          subject: String(r.topicKey || '').split('|')[0], title: label + ' · ' + String(r.topicKey || 'chosen topic'),
+          due: r.due, priority: due ? 0 : 3, action: 'Open repair queue', href: '#repairs',
+          note: due ? 'Scheduled check due. Completion is unverified.' : 'Upcoming scheduled check.'
+        });
+      }
+    }
     const chains=view.snapshots.verification?.data;
     const recent=attempts.filter(r=>marks(r)&&date(r.date)&&r.date<=today&&(r.earned<r.total||Number(r.guesses)>0||r.error)&&!(assess&&chains?.[r.id]&&assess(chains[r.id],attempts,today).stage==='retained'));
     for(const r of recent.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3)){out.push({id:'core-error:'+r.id,subject:r.subject,title:r.question||'Marked work needing review',due:r.date,priority:2,action:'Open Verification Desk',href:'#repairs',note:(r.total-r.earned)+' recorded marks lost · '+Number(r.guesses||0)+' guessed items. Check whether the existing chain has already been repaired.'});}

@@ -303,7 +303,7 @@
     },
     {
       "path": "public/powerhouse/app.js",
-      "sha256": "034e1ccab0594dce52e5e05fcd46777fe56a9815e4c796b833df2e72c96274e1",
+      "sha256": "21a6d843999e195201db0e4d8070540fdc161c25a98a86b15481ccc56a735661",
       "mode": "100644"
     },
     {
@@ -322,6 +322,11 @@
       "mode": "100644"
     },
     {
+      "path": "public/powerhouse/launchpad-model.js",
+      "sha256": "5aaf9839e464c0a106b26170be6e3d3393785e9d361553805755f8d52c7cf12b",
+      "mode": "100644"
+    },
+    {
       "path": "public/powerhouse/launchpad-ui.js",
       "sha256": "01db6fe13b1f706e666c3da73c0cec991ce70d5fdddbbab06f4e75fc05ee6735",
       "mode": "100644"
@@ -334,6 +339,11 @@
     {
       "path": "public/powerhouse/planning-ui.js",
       "sha256": "b666eda82984eb8aa9c531af633bba523544cc0457bb4fe9fdc0ab9747c845b6",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/planning.js",
+      "sha256": "fd164bec44bdb7890dab09c0246baa12595d6eab25067ccc9af7215f623f59e0",
       "mode": "100644"
     },
     {
@@ -369,6 +379,11 @@
     {
       "path": "public/powerhouse/repair-inspector-model.js",
       "sha256": "d4c6fe6f812c6c0c605585585a5d0f3005dfa8b38b57b75096a1e3dc1b91c9e6",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/review-model.js",
+      "sha256": "6389a14617868a979ac99078e84f75ea634c99eda1dedda522c521c9d7b763dc",
       "mode": "100644"
     },
     {
@@ -682,6 +697,11 @@
       "mode": "100644"
     },
     {
+      "path": "tests/planning-v8.test.mjs",
+      "sha256": "3ec0d6d41b8b19c338377c16e1bc5196ac57c8a952b4ddeb8ab8087fad47105d",
+      "mode": "100644"
+    },
+    {
       "path": "tests/powerhouse-model.test.mjs",
       "sha256": "3f8bdfd2fe9a5b5923a322618886a9fe53eb86733416a7fd4580a91f2c80ac10",
       "mode": "100644"
@@ -742,6 +762,11 @@
       "mode": "100644"
     },
     {
+      "path": "tests/review-summary.test.cjs",
+      "sha256": "5cda446bdf41d4b7adfd81d4b749040689c6f5b69d1baf4f09d2441d6fc4619c",
+      "mode": "100644"
+    },
+    {
       "path": "tests/science-intelligence.test.mjs",
       "sha256": "b34cf0107927f0212d0faf9069422f505f667e057bce97abc11841153218be52",
       "mode": "100644"
@@ -749,6 +774,11 @@
     {
       "path": "tests/share-safe-dashboard.test.mjs",
       "sha256": "344c0046f05a61f5320196ff2e7d5aecf2ebd7a98d4859ab349c0b56c24bcff7",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/study-flow.test.mjs",
+      "sha256": "ec55322b72fb50d60f56ffae4d2cb55e9273b973d28e91cbb386938dc07fcc2c",
       "mode": "100644"
     },
     {

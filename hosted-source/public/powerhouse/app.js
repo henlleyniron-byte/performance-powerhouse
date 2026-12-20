@@ -7,7 +7,7 @@
   const writePref=value=>{try{localStorage.setItem(CLOUD_PREF,JSON.stringify(value))}catch{}};
   const fingerprint=value=>{const s=JSON.stringify(value);let hash=2166136261;for(let i=0;i<s.length;i++){hash^=s.charCodeAt(i);hash=Math.imul(hash,16777619)}return `${s.length}:${hash>>>0}`};
   const snapshot=()=>({...state,evidenceCycle});
-  const countCopy=s=>`${s?.attempts?.length||0} attempts · ${s?.retests?.filter(r=>!r.completedAt).length||0} open retests · ${s?.dailyEntries?.length||0} daily entries`;
+  const countCopy=s=>`${s?.attempts?.length||0} attempts · ${s?.retests?.filter(r=>!PowerhouseEvidence.hasProof(r)).length||0} open retests · ${s?.dailyEntries?.length||0} daily entries`;
   const percent=value=>value==null?'—':`${Math.round(value)}%`;
   const download=(name,text,type='application/json')=>{const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
   const signedHref='/signin-with-chatgpt?return_to=%2F';
