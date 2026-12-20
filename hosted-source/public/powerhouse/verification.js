@@ -15,6 +15,21 @@
   const days = (from, to) => validDate(from) && validDate(to)
     ? (Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86400000 : -1;
 
+  // Older paper records may be linked manually. An explicit assignment on a
+  // marked check takes precedence over the selection in the verification desk.
+  const checkStages = new Map([
+    ['reattempt', 'reattempt'], ['fresh-transfer', 'transfer'], ['delayed-retest', 'delayed']
+  ]);
+  function selectionProblem(attempt, originalId, stage) {
+    if (!attempt) return '';
+    if ([attempt.sourceAttemptId, attempt.chainId].some(id => id != null && id !== '' && id !== originalId)) {
+      return 'This check is linked to another original attempt. Select a check for this original.';
+    }
+    const recorded = checkStages.get(attempt.type);
+    return recorded && recorded !== stage
+      ? 'This check was logged for a different stage. Select a check for this step.' : '';
+  }
+
   function assess(chain, attempts, today) {
     if (!validDate(today)) return {stage:'invalid-date', label:'Assessment date is invalid', next:'Use a real completion date before assessing this chain.'};
     const original = attempts.find(attempt => attempt.id === chain?.originalId);
@@ -29,18 +44,21 @@
     const delayed = attempts.find(attempt => attempt.id === chain.delayedId);
     const good = attempt => fullPass(attempt) && validDate(attempt.date) && attempt.date <= today
       && attempt.subject === original.subject && attempt.id !== original.id && reference(attempt.question);
-    if (!good(reattempt) || days(original.date, reattempt?.date) < 0) {
-      return {stage:'reattempt', label:'Independent reattempt needed', next:'Log a correctly marked unaided check with an actual question reference, no guesses and no unresolved lost marks.'};
+    const repeatProblem = selectionProblem(reattempt, original.id, 'reattempt');
+    if (repeatProblem || !good(reattempt) || days(original.date, reattempt?.date) < 0) {
+      return {stage:'reattempt', label:'Independent reattempt needed', next:repeatProblem || 'Log a correctly marked unaided check with an actual question reference, no guesses and no unresolved lost marks.'};
     }
-    if (!good(transfer) || transfer.id === reattempt.id || transfer.novelQuestion !== true
+    const transferProblem = selectionProblem(transfer, original.id, 'transfer');
+    if (transferProblem || !good(transfer) || transfer.id === reattempt.id || transfer.novelQuestion !== true
       || days(reattempt.date, transfer.date) < 0
       || [original, reattempt].some(attempt => reference(attempt.question) === reference(transfer.question))) {
-      return {stage:'transfer', label:'Fresh transfer needed', next:'Use a different unseen question reference. A new attempt ID or an unseen checkbox does not prove transfer.'};
+      return {stage:'transfer', label:'Fresh transfer needed', next:transferProblem || 'Use a different unseen question reference. A new attempt ID or an unseen checkbox does not prove transfer.'};
     }
-    if (!good(delayed) || [reattempt.id, transfer.id].includes(delayed.id) || delayed.novelQuestion !== true
+    const delayedProblem = selectionProblem(delayed, original.id, 'delayed');
+    if (delayedProblem || !good(delayed) || [reattempt.id, transfer.id].includes(delayed.id) || delayed.novelQuestion !== true
       || days(transfer.date, delayed.date) < 7
       || [original, reattempt, transfer].some(attempt => reference(attempt.question) === reference(delayed.question))) {
-      return {stage:'delayed', label:'Delayed check needed', next:'Return at least seven days after transfer for a different independent unseen question with no unresolved lost marks.'};
+      return {stage:'delayed', label:'Delayed check needed', next:delayedProblem || 'Return at least seven days after transfer for a different independent unseen question with no unresolved lost marks.'};
     }
     // Reopen only for an explicitly linked later failure. Same-day order is not inferred.
     const laterFailure = attempts.find(attempt => (attempt.sourceAttemptId === original.id || attempt.chainId === original.id)
@@ -102,5 +120,5 @@
     }
     return clean;
   }
-  root.PowerhouseVerification = Object.freeze({assess, validate, fullPass, validDate, days, reference, reviewChecks});
+  root.PowerhouseVerification = Object.freeze({assess, validate, fullPass, validDate, days, reference, selectionProblem, reviewChecks});
 })(globalThis);

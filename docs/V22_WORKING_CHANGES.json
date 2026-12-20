@@ -218,7 +218,7 @@
     },
     {
       "path": "public/evidence-rules.js",
-      "sha256": "3919b1c9b71461d6be22548b16f2ba94566fc5b7eb9f941abb127663adac1233",
+      "sha256": "867947eb9f1a84bcc3818411406331493fbb5318fbaaa0bfa3e3beff728c7638",
       "mode": "100644"
     },
     {
@@ -367,6 +367,11 @@
       "mode": "100644"
     },
     {
+      "path": "public/powerhouse/repair-inspector-model.js",
+      "sha256": "d4c6fe6f812c6c0c605585585a5d0f3005dfa8b38b57b75096a1e3dc1b91c9e6",
+      "mode": "100644"
+    },
+    {
       "path": "public/powerhouse/styles.css",
       "sha256": "36c5ba0a8e4224c2bceb8aad2701d9109f5f694a1b52fbfaaa002be1e1aa92cd",
       "mode": "100644"
@@ -378,7 +383,7 @@
     },
     {
       "path": "public/powerhouse/verification.js",
-      "sha256": "bc3d7ead0f75e0187ea5bed2dcf3097a42cef7f8461bfb375f043f07ae124c71",
+      "sha256": "2e831d18cfdf8706a5ed0a7a8fc85afe82de4fe48f83fa774fcb92ad7dfe3c03",
       "mode": "100644"
     },
     {
@@ -518,7 +523,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "66754f9eef5d8e783acd70c190183dea2c73055b80adf00e6ce9fefa93d21ce9",
+      "sha256": "97aa57bacfc8353e8169c5f138bc325d6feb4910150b13a4228400868f0ccb7a",
       "mode": "100644"
     },
     {
@@ -583,7 +588,7 @@
     },
     {
       "path": "tests/evidence-rules.test.mjs",
-      "sha256": "04b1dc7b86828bacbf6b7a14e10731f2d9717ba5e068b01cd7bcc05c414cf449",
+      "sha256": "36547f4ca4fe1fa21cd0da24fbc8755afd9e8d048a95e2ced4808c82fafe83ae",
       "mode": "100644"
     },
     {
@@ -719,6 +724,11 @@
     {
       "path": "tests/repair-board-privacy-dom.test.mjs",
       "sha256": "b8fa0b0e6bd70c8bb2dcc8f0e2b41df3d85dbf7bb2da738ed2063f2cb6a8d01f",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/repair-inspector.test.cjs",
+      "sha256": "30965e4790c8fcfa975dccdc13c5c46570a5854bbcb0beb9746333e956177d8e",
       "mode": "100644"
     },
     {

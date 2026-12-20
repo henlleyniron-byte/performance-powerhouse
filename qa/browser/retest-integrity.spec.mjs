@@ -288,3 +288,36 @@ test('V22 can undo a reset with exact proof links and the original evidence cycl
   expect(restored.retests).toEqual(before.retests);
   await expect(page.locator('#cycle-subject')).toHaveValue('physics');
 });
+
+test('an invalid transfer cannot replace saved work through either backup picker', async ({ page }) => {
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const sourceId = (await coreRecord(page)).attempts[0].id;
+  await saveAttempt(page, { ...transfer, sourceId });
+  const before = await coreRecord(page);
+  expect(before.retests[0].completedByAttemptId).toBe(before.attempts[1].id);
+  const invalid = structuredClone(before);
+  Object.assign(invalid.attempts[1], { earned: 0, trustedEarned: null, error: 'M' });
+  const buffer = Buffer.from(' \n' + JSON.stringify(invalid) + '\n ');
+  const file = { name: 'fictional-stale-proof.json', mimeType: 'application/json', buffer };
+  const prompts = [];
+  page.on('dialog', dialog => { prompts.push(dialog.message()); return dialog.dismiss(); });
+
+  await page.locator('#data-btn').click();
+  await page.locator('#import-file').setInputFiles(file);
+  await expect(page.locator('#data-dialog .backup-import-status')).toContainText('retest answer');
+  expect(await coreRecord(page)).toEqual(before);
+  await page.locator('#data-dialog [data-close-data]').click();
+
+  const details = page.locator('#trinity-data-status details');
+  if (!(await details.evaluate(el => el.open))) await details.locator('summary').click();
+  const downloading = page.waitForEvent('download');
+  await page.locator('#trinity-export-incoming').click();
+  expect(await readFile(await (await downloading).path())).toEqual(buffer);
+
+  await page.locator('#trinity-core-file').setInputFiles(file);
+  await expect(page.locator('#trinity-restore-message')).toContainText('retest answer');
+  expect(prompts).toEqual([]);
+  await page.reload();
+  expect(await coreRecord(page)).toEqual(before);
+});

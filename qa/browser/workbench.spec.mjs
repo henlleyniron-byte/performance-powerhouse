@@ -97,3 +97,51 @@ test('one late transfer closes only one eligible retest stage', async ({ page })
   expect(sourceStages.filter(row => row.completedAt).map(row => row.stage)).toEqual([1, 2]);
   expect(new Set(sourceStages.map(row => row.completedByAttemptId)).size).toBe(2);
 });
+
+test('the verification desk keeps a repair open until the transfer matches its original', async ({ page }) => {
+  test.setTimeout(90_000);
+  await startPrivateWorkbench(page);
+  const original = { question: 'Fictional timing A', date: '2026-07-01', earned: 2 };
+  await saveAttempt(page, original);
+  await saveAttempt(page, { ...original, question: 'Fictional timing B' });
+  const [first, second] = (await coreRecord(page)).attempts;
+  await saveAttempt(page, {
+    type: 'reattempt', question: original.question, date: '2026-07-02', earned: 5, sourceId: first.id
+  });
+  const transfer = { type: 'fresh-transfer', date: '2026-07-04', earned: 5, novel: true };
+  await saveAttempt(page, { ...transfer, question: 'Fictional timing C', sourceId: second.id });
+  await saveAttempt(page, { ...transfer, question: 'Fictional timing D', sourceId: first.id });
+  await saveAttempt(page, {
+    type: 'delayed-retest', question: 'Fictional timing E', date: '2026-07-11', earned: 5, novel: true, sourceId: first.id
+  });
+  const before = await coreRecord(page);
+  const [, , repeat, other, matching, delayed] = before.attempts;
+  expect(other.sourceAttemptId).toBe(second.id);
+
+  const repairs = page.locator('#app-tabs [data-panel="repairs"]');
+  const form = page.locator('#v7-form');
+  await repairs.click();
+  await page.locator('#v7-original').selectOption(first.id);
+  await form.locator('[name=skill]').fill('Time conversion');
+  await form.locator('[name=diagnosis]').fill('Mixed up seconds and milliseconds');
+  await form.locator('[name=repair]').fill('Convert units before calculating');
+  await form.locator('[name=markingSource]').fill('Fictional practice key');
+  await form.locator('[name=reattemptId]').selectOption(repeat.id);
+  await form.locator('[name=transferId]').selectOption(other.id);
+  await form.locator('[name=delayedId]').selectOption(delayed.id);
+  await form.locator('[name=confirmSkill]').check();
+  await form.locator('button[type=submit]').click();
+  await expect(form).toContainText('linked to another original');
+  await expect(page.locator('#v7-verification')).toContainText('0 retained chosen weaknesses');
+
+  await page.reload();
+  await repairs.click();
+  await page.locator('#v7-original').selectOption(first.id);
+  await expect(form.locator('[name=transferId]')).toHaveValue(other.id);
+  await expect(form).toContainText('linked to another original');
+  await form.locator('[name=transferId]').selectOption(matching.id);
+  await form.locator('[name=confirmSkill]').check();
+  await form.locator('button[type=submit]').click();
+  await expect(form).toContainText('Chosen weakness retained');
+  expect(await coreRecord(page)).toEqual(before);
+});

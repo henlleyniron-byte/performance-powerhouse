@@ -125,3 +125,68 @@ test('a failed check preserves date-only history and a pass closes just the earl
   assert.deepEqual(result.filter(rules.hasProof).map(row => row.id), ['1']);
   assert.equal(result[2].due, '2026-10-12');
 });
+
+const backupSource = { ...source, subject: 'biology', type: 'topic-question', earned: 2, total: 5 };
+const backupTransfer = { ...proof, subject: 'biology', id: 'transfer' };
+const backupDelayed = { ...backupTransfer, id: 'delayed', type: 'delayed-retest', question: 'Another item', date: '2026-10-12' };
+const transferred = { ...retests[0], completedAt: backupTransfer.date, completedByAttemptId: backupTransfer.id };
+const retained = { ...retests[1], due: backupDelayed.date, completedAt: backupDelayed.date, completedByAttemptId: backupDelayed.id };
+const validate = data => rules.validateBackup(data, [source.topicKey], ['biology'],
+  ['topic-question', 'fresh-transfer', 'delayed-retest'], ['K'], '2026-10-15');
+
+test('backup proof validation accepts reordered stages, historical links and date-only history without mutation', () => {
+  const history = { ...transferred, id: 'history', completedByAttemptId: null };
+  const data = {
+    ratings: {}, attempts: [backupDelayed, backupSource, { ...backupTransfer, sourceAttemptId: null }],
+    retests: [retained, history, { ...transferred, extra: 'preserved' }]
+  };
+  const before = structuredClone(data);
+  assert.equal(validate(data), data);
+  assert.deepEqual(data, before);
+  assert.deepEqual(rules.actionableRetests(data.retests), [history]);
+});
+
+test('a backup cannot claim a retest with a missing, reused, mismatched or failed answer', () => {
+  const other = { ...backupSource, id: 'other' };
+  const attempts = [backupSource, backupTransfer, other];
+  const invalid = (rows, answers = attempts) =>
+    assert.throws(() => validate({ ratings: {}, attempts: answers, retests: rows }), /retest/i);
+  invalid([{ ...transferred, completedByAttemptId: 'missing' }]);
+  invalid([{ ...transferred, completedAt: '2026-10-09' }]);
+  invalid([transferred, { ...transferred, id: 'duplicate' }]);
+  invalid([{ ...transferred, sourceAttemptId: other.id }]);
+  invalid([transferred], [{ ...backupSource, type: 'fresh-transfer' }, backupTransfer]);
+  invalid([{ ...transferred, due: '2026-10-09' }]);
+  const early = '2026-10-03';
+  invalid([{ ...transferred, due: early, completedAt: early }], [backupSource, { ...backupTransfer, date: early }]);
+  for (const patch of [{ earned: 0 }, { trustedEarned: 3 }, { unaided: false }, { guesses: 1 },
+    { question: source.question }, { novelQuestion: false }, { type: 'delayed-retest' }]) {
+    invalid([transferred], [backupSource, { ...backupTransfer, ...patch }]);
+  }
+});
+
+test('a restored delayed check needs a proven transfer and four days even if its stored due date is earlier', () => {
+  const invalid = (rows, answer = backupDelayed) => assert.throws(() => validate({
+    ratings: {}, attempts: [backupSource, backupTransfer, answer], retests: rows
+  }), /retest/i);
+  invalid([retained]);
+  invalid([retained, { ...transferred, completedByAttemptId: null }]);
+  invalid([retained, transferred], { ...backupDelayed, question: backupTransfer.question });
+  const early = '2026-10-09';
+  invalid([{ ...retained, due: early, completedAt: early }, transferred], { ...backupDelayed, date: early });
+});
+
+test('a backup preserves matching legacy links and rejects conflicting originals without changing the input', () => {
+  for (const sourceAttemptId of [backupSource.id, null, '']) {
+    const answer = { ...backupTransfer, sourceAttemptId, chainId: backupSource.id };
+    const data = { ratings: {}, attempts: [backupSource, answer], retests: [transferred] };
+    const saved = structuredClone(data);
+    assert.equal(validate(data), data);
+    assert.deepEqual(data, saved);
+    const conflict = structuredClone(data);
+    conflict.attempts[1].chainId = 'another-original';
+    const originalBytes = JSON.stringify(conflict);
+    assert.throws(() => validate(conflict), /retest answer.*different original/i);
+    assert.equal(JSON.stringify(conflict), originalBytes);
+  }
+});
