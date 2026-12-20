@@ -133,12 +133,12 @@
     },
     {
       "path": "public/biology-academy/academy.css",
-      "sha256": "e76710008454e76651c27a2d5518af491b0c876703b0f455ba4ed0c32216bbbc",
+      "sha256": "0d40ee26ef9f5511546ff0c57a7a1e03cb75cfd0bb0f1f8b6e68c330ded6817e",
       "mode": "100644"
     },
     {
       "path": "public/biology-academy/academy.js",
-      "sha256": "c242c0d93363f26b9faf1a95c83b9cfe782f93a56ef9bb5782c55b755ef7ec7d",
+      "sha256": "bc3f75d1b51761063482300adc7c94ccc780aeba8d392831b66f362d298382c2",
       "mode": "100644"
     },
     {
@@ -518,7 +518,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "66754f9eef5d8e783acd70c190183dea2c73055b80adf00e6ce9fefa93d21ce9",
+      "sha256": "738d9df4bec0256caff7c678dbee5eaf5fe31ed4704c7dde5e6990cc71098827",
       "mode": "100644"
     },
     {
