@@ -17,13 +17,19 @@
    const type=({retest:'delayed-retest',repair:'repair',paper:'timed-paper',essay:'essay',calculation:'structured-questions',reasoning:'structured-questions',mcq:'mcq-set',practical:'structured-questions',weekly:'resource-admin'})[mode]||'active-recall';
    get('v10-track').href='/study-tracker/?'+new URLSearchParams({subject,type,minutes,topic:modes[mode][0]});
    const today=state.attempts.filter(a=>a.date===todayISO()&&a.subject===subject);
-   const due=actionableRetests().filter(r=>r.due<=todayISO()).length;
-   get('v10-summary').textContent=titleCase(subject)+': '+today.length+' ledger attempt'+(today.length===1?'':'s')+' recorded today. '+due+' actionable check'+(due===1?'':'s')+' due across the core ledger. These counts do not establish mastery.';
+   const schedule = window.retestSchedule?.();
+   const due = schedule && !schedule.paused ? actionableRetests(schedule).filter(r=>r.due<=todayISO()).length : null;
+   const checks = due === null ? 'Retests paused. Open Repairs to review.' :
+     due+' actionable check'+(due===1?'':'s')+' due across the core ledger.';
+   get('v10-summary').textContent=titleCase(subject)+': '+today.length+' ledger attempt'+(today.length===1?'':'s')+' recorded today. '+checks+' These counts do not establish mastery.';
   }
   for(const id of ['v10-subject','v10-minutes','v10-mode'])get(id).onchange=()=>{if(id==='v10-mode'){if(sel.value==='essay')get('v10-subject').value='biology';if(sel.value==='calculation')get('v10-subject').value='chemistry';if(sel.value==='reasoning')get('v10-subject').value='physics';}update();};
   get('v10-start').onclick=()=>{if(!shareSafeMode)startFocus(Number(minutes),titleCase(subject)+' · '+modes[mode][0]);};get('v10-due').onclick=()=>navigate('repairs');update();
  }
  render();for(const hook of ['onRender','onSave']){const previous=window.PowerhouseUpgrade?.[hook];if(window.PowerhouseUpgrade)window.PowerhouseUpgrade[hook]=function(){previous?.apply(this,arguments);render();};}
+ window.addEventListener('powerhouse-verification-changed', () => {
+   if (!shareSafeMode && host.isConnected) render();
+ });
  document.getElementById('share-safe-btn')?.addEventListener('click',render);
  // The React home is a same-origin frame. Carry incoming tool-directory deep links into it.
  if(window.parent!==window){try{const sync=()=>{const route=window.parent.location.hash.slice(1);if(route&&document.getElementById('panel-'+route))navigate(route);};sync();window.parent.addEventListener('hashchange',sync);}catch{/* A foreign embed cannot control navigation. */}}

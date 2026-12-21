@@ -243,7 +243,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "729ac99a3b18b0968f43a90173c1caffae3fee6a7504bb01b3a0c27c80f0e62b",
+      "sha256": "ec05cc825db7ed50fe064dbacc86b3d5f3d9fc80528f5faf63135955db8c2951",
       "mode": "100644"
     },
     {
@@ -303,7 +303,7 @@
     },
     {
       "path": "public/powerhouse/app.js",
-      "sha256": "db5ffc68be71e0045c68968fb1937c8a8a4898fd0cbe96fa2842b2d4838857cd",
+      "sha256": "0d0039da68dc56ca1050729c9eafc79868635a734a9930ee87f19e83a29cbc2d",
       "mode": "100644"
     },
     {
@@ -318,7 +318,7 @@
     },
     {
       "path": "public/powerhouse/execution-v10.js",
-      "sha256": "2e584efd194eb7b6959b4147c25a0a336ad48223e102267b5b04e1ce15b1564d",
+      "sha256": "85794f429a21d7f73073b0c3702570a67cd0c52023873acc28c04408c9435ee0",
       "mode": "100644"
     },
     {
@@ -403,7 +403,7 @@
     },
     {
       "path": "public/powerhouse/workspace-v12.js",
-      "sha256": "f67ce2b44ce2311ef1d7fee1d60e0c70f4a95fc205465eba2012bed0145ee55e",
+      "sha256": "1ebfd448c38699e3aadaf2bebdee411c287fdf7d5e042737258bfa999cf32b43",
       "mode": "100644"
     },
     {

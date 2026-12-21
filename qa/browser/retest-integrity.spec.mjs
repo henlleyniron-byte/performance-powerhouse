@@ -393,34 +393,98 @@ test('saved marking holds govern the ledger and retest suggestions across tabs a
   await expect(page.locator('#next-study-block')).toContainText('verification hold');
   await expect(next(page)).toHaveCount(0);
 
+  // A scheduled check remains in the backup, but a disputed key cannot be used yet.
+  const offers = tab => tab.locator('#retest-queue [data-retest-source], #repair-transfer-list [data-repair-source]');
+  await expect(page.locator('#practice-due')).toContainText('0 linked checks due');
+  await expect(page.locator('#repair-due-badge')).toHaveText('0');
+  await expect(offers(page)).toHaveCount(0);
+  await expect(page.locator('#repair-transfer-list')).toContainText('on hold');
+  await expect(page.locator('#v10-summary')).toContainText('0 actionable checks due');
+  await page.locator('#app-tabs [data-panel="review"]').click();
+  const download = page.waitForEvent('download');
+  await page.locator('#v12-summary-export').click();
+  const summary = await readFile(await (await download).path(), 'utf8');
+  expect(JSON.parse(summary)).toMatchObject({ seven: { due: 0 }, thirty: { due: 0 } });
+  expect(summary).not.toContain(sourceId);
+  expect(summary).not.toContain('Fictional key');
+  await page.getByText('Weekly report & four-week trend', { exact: true }).click();
+  await page.locator('#v6-review-copy').click();
+  await expect(page.locator('#v6-copy-text')).toContainText('Next action: review the marking source');
+  await page.locator('#v6-copy-dialog [data-v6-close]').first().click();
+
   const other = await page.context().newPage();
-  await other.goto('/index.html');
+  await other.goto('/index.html#course');
   await expect(stage(other)).toHaveText('Marking key on verification hold');
+  await other.locator('#target-date').fill('2027-09-17');
   await page.bringToFront();
   await page.locator('#app-tabs [data-panel="repairs"]').click();
   await page.locator('#v7-original').selectOption(sourceId);
   const form = page.locator('#v7-form');
   await form.locator('[name=keyHold]').uncheck();
+  await expect(offers(page)).toHaveCount(0);
   await expect(stage(page)).toHaveText('Marking key on verification hold');
   await expect(plans(page)).toHaveCount(0);
   await form.locator('button[type=submit]').click();
   await expect(stage(page)).toHaveText('Fresh transfer needed');
   await expect(plans(page)).toContainText('Fresh transfer');
   await expect(next(page)).toHaveCount(1);
+  await expect(page.locator('#practice-due')).toContainText('1 linked check due');
+  await expect(page.locator('#repair-due-badge')).toHaveText('1');
+  await expect(offers(page)).toHaveCount(2);
+  await expect(page.locator('#v10-summary')).toContainText('1 actionable check due');
 
   await other.bringToFront();
   await expect(stage(other)).toContainText('Verification paused');
   await expect(other.locator('.v7-notice')).toContainText('Another tab changed this ledger');
   await expect(other.locator('#v8-planning')).toContainText('Attempt suggestions paused');
   await expect(other.locator('#next-study-block')).toContainText('Attempt suggestions paused');
+  await expect(other.locator('#practice-due')).toContainText('paused');
+  await expect(other.locator('#v12-summary-export')).toBeDisabled();
+  await expect(offers(other)).toHaveCount(0);
+  await expect(other.locator('#target-date')).toHaveValue('2027-09-17');
   await other.close();
 
   await page.reload();
   await expect(stage(page)).toHaveText('Fresh transfer needed');
   await expect(plans(page)).toContainText('Fresh transfer');
+  await expect(page.locator('#practice-due')).toContainText('1 linked check due');
   await page.locator('#app-tabs [data-panel="attempts"]').click();
   await page.locator('#v14-ledger-stage').selectOption('transfer');
   await expect(stage(page)).toHaveText('Fresh transfer needed');
   expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(legacy);
+  expect(await coreRecord(page)).toEqual(before);
+});
+
+test('holding one delayed check leaves the other question on the same topic due', async ({ page }) => {
+  test.setTimeout(60_000);
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  await saveAttempt(page, { ...original, question: 'Fictional units D' });
+  const [first, second] = (await coreRecord(page)).attempts;
+  await saveAttempt(page, { ...transfer, sourceId: first.id });
+  const before = await coreRecord(page);
+  await expect(page.locator('#practice-due')).toContainText('2 linked checks due');
+
+  await page.locator('#app-tabs [data-panel="repairs"]').click();
+  await page.locator('#v7-original').selectOption(first.id);
+  const form = page.locator('#v7-form');
+  await form.locator('[name=skill]').fill('Time conversion');
+  await form.locator('[name=diagnosis]').fill('Check units against the stated key');
+  await form.locator('[name=repair]').fill('Convert milliseconds first');
+  await form.locator('[name=markingSource]').fill('Fictional disputed key');
+  await form.locator('[name=keyHold]').check();
+  await expect(page.locator('#repair-due-badge')).toHaveText('2');
+  await form.locator('button[type=submit]').click();
+
+  const remaining = page.locator('#repair-transfer-list [data-repair-source]');
+  await expect(remaining).toHaveCount(1);
+  await expect(remaining).toHaveAttribute('data-repair-source', second.id);
+  await expect(remaining).toHaveAttribute('data-repair-type', 'fresh-transfer');
+  await expect(page.locator('#practice-due')).toContainText('1 linked check due');
+  await page.locator('#data-btn').click();
+  const download = page.waitForEvent('download');
+  await page.locator('#weekly-report').click();
+  const report = await readFile(await (await download).path(), 'utf8');
+  expect(report).toContain('Due unfinished checks: 1');
   expect(await coreRecord(page)).toEqual(before);
 });

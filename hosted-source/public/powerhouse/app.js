@@ -123,10 +123,25 @@
     const fields={'attempt-date':a.date,'attempt-question':a.question,'marks-earned':a.earned,'marks-total':a.total,'trusted-earned':a.trustedEarned??'','attempt-minutes':a.minutes,'attempt-items':a.items||1,'attempt-confidence':a.confidence,'attempt-guesses':a.guesses||0,'attempt-error':a.error||'','attempt-note':a.note||''};Object.entries(fields).forEach(([id,v])=>el(id).value=v);el('attempt-unaided').checked=!!a.unaided;el('attempt-novel').checked=!!a.novelQuestion;
   }
   function reviewText(){
+    const schedule = window.retestSchedule?.();
+    const paused = !schedule || schedule.paused;
     const end=todayISO(),start=M.shift(end,-6),s=M.summary(state.attempts,start,end),previous=M.summary(state.attempts,M.shift(start,-7),M.shift(start,-1));
-    const lines=[`A/L EVIDENCE REVIEW | ${start} to ${end}`,`Marked attempts: ${s.rows.length} | Evidence days: ${s.days}/7`,`Raw: ${s.earned}/${s.total} (${percent(s.accuracy)})`,`Trusted: ${percent(s.trusted)} (${s.audited} audited attempts)`,`Previous 7 days: ${previous.rows.length} attempts; ${percent(previous.accuracy)} raw`,`Attempt time recorded: ${s.minutes} minutes (not total study time)`,...SUBJECTS.map(subject=>{const t=M.summary(s.rows.filter(a=>a.subject===subject),start,end);return `${titleCase(subject)}: ${t.rows.length} attempts; ${t.earned}/${t.total}; ${percent(t.accuracy)} raw`}),`Clean unaided full-credit attempts: ${s.clean}`,`Overdue/due retests: ${actionableRetests().filter(r=>r.due<=end).length}`];
+    const due = paused ? [] : actionableRetests(schedule).filter(r => r.due <= end);
+    const checks = paused ? 'Retests paused. Open Repairs to review.' : `Overdue/due retests: ${due.length}`;
+    const lines=[`A/L EVIDENCE REVIEW | ${start} to ${end}`,`Marked attempts: ${s.rows.length} | Evidence days: ${s.days}/7`,`Raw: ${s.earned}/${s.total} (${percent(s.accuracy)})`,`Trusted: ${percent(s.trusted)} (${s.audited} audited attempts)`,`Previous 7 days: ${previous.rows.length} attempts; ${percent(previous.accuracy)} raw`,`Attempt time recorded: ${s.minutes} minutes (not total study time)`,...SUBJECTS.map(subject=>{const t=M.summary(s.rows.filter(a=>a.subject===subject),start,end);return `${titleCase(subject)}: ${t.rows.length} attempts; ${t.earned}/${t.total}; ${percent(t.accuracy)} raw`}),`Clean unaided full-credit attempts: ${s.clean}`,checks];
     const top=Object.entries(s.errors).sort((a,b)=>b[1]-a[1])[0];if(top)lines.push(`Main recorded mark loss: ${top[0]} — ${ERROR_NAMES[top[0]]}: ${top[1]} marks`);
-    const due=actionableRetests().find(r=>r.due<=end),priority=priorityTopics(1)[0];lines.push(`Next action: ${due?`${due.stage===1?'fresh transfer':'delayed retest'} — ${getTopic(due.topicKey)?.name||'queued topic'}`:priority?`repair — ${priority.name}`:'one timed closed-book question set, followed by strict marking'}`,'Question difficulty and type vary. These figures describe logged work, not exam readiness.');return lines.join('\n');
+    const next = due[0];
+    let action;
+    if (next) {
+      action = `${next.stage === 1 ? 'fresh transfer' : 'delayed retest'} — ${getTopic(next.topicKey)?.name || 'queued topic'}`;
+    } else if (paused || schedule.notice) {
+      action = 'review the marking source in Repairs';
+    } else {
+      const priority = priorityTopics(1)[0];
+      action = priority ? `repair — ${priority.name}` : 'one timed closed-book question set, followed by strict marking';
+    }
+    lines.push(`Next action: ${action}`, 'Question difficulty and type vary. These figures describe logged work, not exam readiness.');
+    return lines.join('\n');
   }
   function mistakeText(a){return [`MISTAKE STORAGE UNIT | ${a.date}`,`Subject: ${titleCase(a.subject)} | ${getTopic(a.topicKey)?.name||'Topic'}`,`What happened: ${a.question} — ${a.earned}/${a.total} marks`,`Why: ${a.error?`${a.error} — ${ERROR_NAMES[a.error]}`:'No error family recorded'}`,`Consequence: ${Math.max(0,a.total-a.earned)} marks lost; ${a.guesses||0} guessed items`,`Corrected approach / prevention rule: ${a.note||'Not recorded — add the precise correction after reviewing the scheme.'}`,`Next check: fresh transfer, then delayed closed-book retest.`].join('\n')}
   function showText(title,text){if(shareSafeMode){toast('Turn off Share-safe before opening personal records.');return}el('v6-copy-title').textContent=title;el('v6-copy-text').textContent=text;el('v6-copy-dialog').showModal();navigator.clipboard?.writeText(text).then(()=>toast('Copied.')).catch(()=>{});}

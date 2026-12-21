@@ -1753,23 +1753,24 @@ function backupHealth() {
   const days = (Date.now() - new Date(lastBackup).getTime()) / 86400000;
   return Number.isFinite(days) && days >= 0 && days < 7 ? 'Recent' : 'Due';
 }
-function renderCourseCorrection() {
+function renderCourseCorrection({ keepEdits = false } = {}) {
   if (!$('panel-course')) return;
   const cs = courseState();
   const today = todayISO();
   const attempts7 = attemptsInLastDays(7);
   const signal = repeatedErrorSignal();
-  const overdue = actionableRetests().filter(r => r.due < today).length;
+  const schedule = retestSchedule();
+  const overdue = actionableRetests(schedule).filter(r => r.due < today).length;
   const outputToday = hasMarkedOutputToday();
   const overrides7 = (cs.planningOverrides || []).filter(x => x.date >= addDays(today,-6)).length;
 
-  $('discipline-mode').checked = cs.disciplineMode !== false;
+  if (!keepEdits) $('discipline-mode').checked = cs.disciplineMode !== false;
   $('course-status-badge').textContent = cs.disciplineMode !== false ? 'LOCK' : 'OPEN';
   $('cc-output-today').textContent = outputToday ? 'Yes' : 'No';
-  $('cc-overdue').textContent = overdue;
+  $('cc-overdue').textContent = schedule.paused ? '—' : overdue;
   $('cc-overrides').textContent = overrides7;
   $('cc-backup').textContent = backupHealth();
-  $('target-date').value = cs.targetDate || '';
+  if (!keepEdits) $('target-date').value = cs.targetDate || '';
 
   if (!outputToday) {
     $('cc-verdict').textContent = 'Do not optimize the system yet. Produce one marked output first.';
@@ -1787,7 +1788,7 @@ function renderCourseCorrection() {
 
   $('cc-status-pills').innerHTML = [
     `<span class="pill">${outputToday ? '✓ marked output today' : '○ output still needed'}</span>`,
-    `<span class="pill">${overdue ? `${overdue} overdue retest${overdue===1?'':'s'}` : 'retests under control'}</span>`,
+    `<span class="pill">${overdue ? `${overdue} overdue retest${overdue===1?'':'s'}` : schedule.paused ? 'retests paused' : schedule.notice ? 'marking key on hold' : 'retests under control'}</span>`,
     `<span class="pill">${signal ? `${signal.code} top error · ${signal.count}×/7d` : 'no repeated error yet'}</span>`,
     `<span class="pill">backup ${backupHealth().toLowerCase()}</span>`
   ].join('');
@@ -1795,7 +1796,7 @@ function renderCourseCorrection() {
   $('correction-rule-grid').innerHTML = COURSE_CORRECTION_RULES.map(rule => `<button type="button" class="correction-rule${['resource','tracker','reset','late'].includes(rule.id) ? ' hot' : ''}" data-correction-rule="${rule.id}"><strong>${escapeHTML(rule.label)}</strong><span>${escapeHTML(rule.hint)}</span></button>`).join('');
 
   const audit = cs.dailyAudits?.[today] || {};
-  document.querySelectorAll('[data-audit]').forEach(box => box.checked = Boolean(audit[box.dataset.audit]));
+  if (!keepEdits) document.querySelectorAll('[data-audit]').forEach(box => box.checked = Boolean(audit[box.dataset.audit]));
 
   const activeDays = lastNDates(7).filter(day => markedAttemptsOn(day).length).length;
   const retests7 = retestsCompletedInLastDays(7).length;
@@ -2279,7 +2280,8 @@ function renderKPIs() {
   $('kpi-trusted').textContent = trustedTotal ? `${Math.round(trustedEarned / trustedTotal * 100)}%` : '—';
   $('kpi-tested').textContent = `${evidenceDays}/7`;
   const dueToday = todayISO();
-  $('kpi-due').textContent = actionableRetests().filter(r => r.due <= dueToday).length;
+  const schedule = retestSchedule();
+  $('kpi-due').textContent = schedule.paused ? '—' : actionableRetests(schedule).filter(r => r.due <= dueToday).length;
   if (targetDate) {
     const days = dateDiffDays(todayISO(), targetDate);
     $('kpi-days').textContent = days > 0 ? `${days}d` : days === 0 ? 'Today' : 'Passed';
@@ -2310,14 +2312,17 @@ function renderRetests() {
   $('retest-status').textContent = total ? `${completed}/${total} scheduled retrieval checks completed. Fresh questions only.` : 'Mastery requires fresh retrieval after time has passed.';
   const today = todayISO();
   const through = addDays(today, 7);
-  const dueFirst = actionableRetests().filter(r => r.due <= through).slice(0, 6);
+  const schedule = retestSchedule();
+  const dueFirst = actionableRetests(schedule).filter(r => r.due <= through).slice(0, 6);
+  const empty = schedule.notice || (total ? 'No checks due in the next seven days.'
+    : 'No retests queued yet. Log a marked attempt with lost marks; the dashboard will schedule the 3-day and 7-day checks.');
   $('retest-queue').innerHTML = dueFirst.length ? dueFirst.map(r => {
     const topic = getTopic(r.topicKey);
     if (!topic) return '';
     const overdue = r.due < today;
     const dueText = overdue ? `${Math.floor((new Date(today) - new Date(r.due)) / 86400000)}d overdue` : r.due === today ? 'due today' : `due ${r.due}`;
     return `<div class="queue-item"><div><div class="queue-title">${escapeHTML(topic.name)}</div><div class="queue-meta">${titleCase(topic.subject)} · ${r.stage === 1 ? 'fresh-transfer check' : 'delayed stability check'}</div></div><button class="log-mini queue-due" data-retest-source="${escapeHTML(r.sourceAttemptId)}" data-retest-topic="${escapeHTML(r.topicKey)}" data-retest-type="${r.stage === 1 ? 'fresh-transfer' : 'delayed-retest'}">${dueText}</button></div>`;
-  }).join('') : '<div class="empty-state">No retests queued yet. Log a marked attempt with lost marks; the dashboard will schedule the 3-day and 7-day checks.</div>';
+  }).join('') : `<div class="empty-state">${empty}</div>`;
 }
 
 function renderErrors() {
@@ -2554,9 +2559,10 @@ function renderRepairs() {
   $('repair-kpi-closure').textContent = intel.totalRetests ? `${Math.round(intel.completedRetests / intel.totalRetests * 100)}%` : '—';
   $('repair-kpi-active').textContent = intel.priorities.length;
   const today = todayISO();
-  const queue = actionableRetests();
+  const schedule = retestSchedule();
+  const queue = actionableRetests(schedule);
   const dueCount = queue.filter(r => r.due <= today).length;
-  $('repair-due-badge').textContent = dueCount;
+  $('repair-due-badge').textContent = schedule.paused ? '—' : dueCount;
   $('repair-priority-list').innerHTML = intel.priorities.length ? intel.priorities.slice(0,6).map(row => {
     const topic = getTopic(row.topicKey);
     if (!topic) return '';
@@ -2565,13 +2571,14 @@ function renderRepairs() {
   }).join('') : '<div class="empty-state">No repair intelligence yet. Log one honest marked attempt with the dominant cause of any lost marks.</div>';
 
   const pending = queue.slice(0,6);
+  const empty = schedule.notice || 'No transfer/retest checks are waiting. Lost marks or unsupported guesses will create a closure queue automatically.';
   $('repair-transfer-list').innerHTML = pending.length ? pending.map(r => {
     const topic = getTopic(r.topicKey); if (!topic) return '';
     const stageName = r.stage === 1 ? 'Fresh transfer' : 'Delayed stability';
     const type = r.stage === 1 ? 'fresh-transfer' : 'delayed-retest';
     const due = r.due < today ? `${Math.floor((new Date(today) - new Date(r.due))/86400000)}d overdue` : r.due === today ? 'due today' : `due ${r.due}`;
     return `<div class="queue-item"><div><div class="queue-title">${escapeHTML(topic.name)}</div><div class="queue-meta">${titleCase(topic.subject)} · ${stageName}</div></div><button class="log-mini queue-due" data-repair-source="${escapeHTML(r.sourceAttemptId)}" data-repair-topic="${escapeHTML(r.topicKey)}" data-repair-type="${type}">${due}</button></div>`;
-  }).join('') : '<div class="empty-state">No transfer/retest checks are waiting. Lost marks or unsupported guesses will create a closure queue automatically.</div>';
+  }).join('') : `<div class="empty-state">${empty}</div>`;
 
   $('subject-playbooks').innerHTML = `
     <div class="subject-playbook"><b style="color:var(--phy)">Physics · find the first wrong decision</b><span>Model/concept → equation choice → graph → sign/direction → algebra → units. Do not repair only the final arithmetic if the reasoning broke earlier.</span></div>
@@ -2639,9 +2646,36 @@ function rebuildRetests(attempts = state.attempts, change = null) {
   state = { ...state, attempts, retests };
 }
 
-function actionableRetests() {
-  return PowerhouseEvidence.actionableRetests(state.retests);
+// A disputed key pauses the next check for that exact question. The original
+// schedule and completed proof stay in the core record and its full backup.
+function retestSchedule() {
+  const ledger = window.PowerhouseVerificationDesk?.snapshot();
+  if (!ledger?.readable) {
+    return { paused: true, rows: [], notice: 'Retests paused. Open Repairs to check the verification ledger.' };
+  }
+  const rows = state.retests.filter(row =>
+    !ledger.records[row.sourceAttemptId]?.keyHold || PowerhouseEvidence.hasProof(row));
+  const notice = rows.length < state.retests.length
+    ? 'Checks with disputed marking keys are on hold. Verify the source in Repairs.' : '';
+  return { paused: false, rows, notice };
 }
+
+function actionableRetests(schedule = retestSchedule()) {
+  return PowerhouseEvidence.actionableRetests(schedule.rows);
+}
+
+// Refresh only the parts that depend on the saved decision. A whole-page
+// refresh would replace unrelated form fields while a student is editing.
+window.addEventListener('powerhouse-verification-changed', () => {
+  if (shareSafeMode || !$('repair-due-badge')?.isConnected) return;
+  renderKPIs();
+  renderRetests();
+  renderRepairs();
+  renderPriorityTopics();
+  renderNextAction();
+  renderCourseCorrection({ keepEdits: true });
+  for (const subject of SUBJECTS) if ($(`filter-${subject}`)?.value === 'due') filterSubject(subject);
+});
 
 function submitAttempt(event) {
   event.preventDefault();
@@ -3170,7 +3204,9 @@ function exportWeeklyReport() {
     const trusted = audited.reduce((s,a) => s + Number(a.trustedEarned),0), auditedTotal = audited.reduce((s,a) => s + Number(a.total),0);
     lines.push(`${titleCase(subject)}: ${list.length} attempts · ${earned}/${total} marks${total ? ` (${Math.round(earned/total*100)}%)` : ' · no evidence'}`, `Trusted marks: ${auditedTotal ? `${trusted}/${auditedTotal}` : 'not audited'}`, '');
   }
-  lines.push(`Evidence days: ${new Set(rows.map(a => a.date)).size}/7`, `Due unfinished checks: ${actionableRetests().filter(r => r.due <= end).length}`, '', 'Priority repairs:');
+  const schedule = retestSchedule();
+  const checks = schedule.paused ? schedule.notice : `Due unfinished checks: ${actionableRetests(schedule).filter(r => r.due <= end).length}`;
+  lines.push(`Evidence days: ${new Set(rows.map(a => a.date)).size}/7`, checks, '', 'Priority repairs:');
   priorityTopics(5).forEach(t => lines.push(`- ${titleCase(t.subject)}: ${t.name}`));
   lines.push('', 'Weekly self-analysis', '1. Which error repeated, and why?', '2. What narrow repair did I make?', '3. Which fresh question proved the repair?', '4. Which delayed retest remains due?', '5. What one adjustment will protect next week’s paper practice?', '', 'Attempt ledger');
   rows.forEach(a => lines.push(`${a.date} · ${titleCase(a.subject)} · ${a.question} · ${a.earned}/${a.total} · ${a.type} · ${a.error || 'no error recorded'}`));
