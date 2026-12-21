@@ -488,3 +488,40 @@ test('holding one delayed check leaves the other question on the same topic due'
   expect(report).toContain('Due unfinished checks: 1');
   expect(await coreRecord(page)).toEqual(before);
 });
+
+test('Share-safe return permits a linked retest but still catches a real change in another tab', async ({ page, context }) => {
+  test.setTimeout(60_000);
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const before = await coreRecord(page);
+  const sourceId = before.attempts[0].id;
+  const share = page.getByRole('button', { name: 'Toggle share-safe mode' });
+  const status = page.locator('#trinity-data-status');
+
+  // Hide private controls without treating the temporary empty view as lost data.
+  await share.click();
+  await expect(page.locator('#v12-summary-export')).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText(original.question);
+  await page.locator('#share-safe-return').click();
+  await expect(status).toHaveAttribute('data-paused', 'false');
+  await expect(page.locator('#practice-due')).toContainText('1 linked check due');
+  expect(await coreRecord(page)).toEqual(before);
+
+  // A second tab keeps this baseline while the first records the transfer.
+  const other = await context.newPage();
+  await other.goto('/index.html');
+  await expect(other.locator('#practice-due')).toContainText('1 linked check due');
+  await other.getByRole('button', { name: 'Toggle share-safe mode' }).click();
+  await expect(other.locator('#share-safe-return')).toBeVisible();
+  await page.bringToFront();
+  await saveAttempt(page, { ...transfer, sourceId });
+  const after = await coreRecord(page);
+  expect(after.retests.find(row => row.stage === 1).completedByAttemptId).toBe(after.attempts[1].id);
+  await other.bringToFront();
+  await other.locator('#share-safe-return').click();
+  await expect(other.locator('#trinity-data-status')).toHaveAttribute('data-paused', 'true');
+  await expect(other.locator('#v12-summary-export')).toBeDisabled();
+  await other.reload();
+  await expect(other.locator('#trinity-data-status')).toHaveAttribute('data-paused', 'false');
+  expect(await coreRecord(other)).toEqual(after);
+});
