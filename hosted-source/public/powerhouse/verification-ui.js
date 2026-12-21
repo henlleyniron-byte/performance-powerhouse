@@ -83,7 +83,7 @@
   return open(chain.originalId,'',id);
  }});
  // The attempt ledger mounts before the verification desk on a private page load.
- window.dispatchEvent(new Event('powerhouse-verification-changed'));
+ if (privateActive()) window.dispatchEvent(new Event('powerhouse-verification-changed'));
  render();const earlier=window.PowerhouseUpgrade?.onSave;if(window.PowerhouseUpgrade)window.PowerhouseUpgrade.onSave=function(){earlier?.apply(this,arguments);render();};
  document.addEventListener('click',e=>{const target=typeof e.target?.closest==='function'?e.target:e.target?.parentElement;if(target?.closest('#v7-verification'))return;if(target?.closest('#share-safe-btn')){render();return;}setTimeout(render,50);});
  document.addEventListener('powerhouse-share-state',()=>render());
