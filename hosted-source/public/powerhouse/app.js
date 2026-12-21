@@ -361,10 +361,15 @@
       status('Cloud saving ready to connect', 'Review your browser evidence before saving it to this account.');
       el('v6-connect').hidden = false;
     } else if (fingerprint(snapshot()) === pref.savedFingerprint && remote.snapshot) {
-      adopt(remote.snapshot);
+      // Recheck both stores in case another tab wrote during the account request.
+      if (PowerhouseCoreStore.readOnly) throw new Error(PowerhouseCoreStore.problem);
+      if (PowerhouseCycleStore.readOnly) throw new Error(PowerhouseCycleStore.problem);
+      // Reopening an unchanged copy must not consume a recovery slot.
+      const sameRevision = Number.isSafeInteger(remote.revision) && remote.revision > 0 && remote.revision === pref.revision;
+      if (!sameRevision) adopt(remote.snapshot);
       cloud.revision = remote.revision;
       cloud.enabled = true;
-      remember();
+      if (!sameRevision) remember();
       connected();
     } else if (remote.revision === pref.revision) {
       cloud.revision = remote.revision;

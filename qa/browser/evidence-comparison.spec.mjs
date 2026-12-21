@@ -110,3 +110,33 @@ test('a delayed comparison cannot reopen after sharing or replace newer retest e
   expect(recovery.state.retests).toEqual(local.retests);
   expect(writes).toHaveLength(0);
 });
+
+test('reconnecting to the same cloud revision preserves the previous transfer in recovery', async ({ page }) => {
+  test.setTimeout(60_000);
+  const { cloud, local, writes } = await prepareCopies(page);
+  const recovery = () => page.evaluate(() => localStorage.getItem('al_performance_powerhouse_v4_recovery'));
+  const saved = page.locator('#v6-sync-title');
+  await page.locator('#v6-connect').click();
+  await page.locator('#v6-use-cloud').click();
+  await expect(saved).toHaveText('Evidence saved to your account');
+  const before = await recovery();
+  expect(JSON.parse(before)[0].state.retests).toEqual(local.retests);
+
+  await page.reload();
+  await expect(saved).toHaveText('Evidence saved to your account');
+  expect(await recovery()).toBe(before);
+  expect(await coreRecord(page)).toEqual(cloud);
+
+  // Another device saves the linked transfer. Restore it and preserve the browser copy once.
+  await page.route('**/api/powerhouse', route => route.fulfill({
+    json: { accountKey: 'fictional', revision: 3, snapshot: local }
+  }), { times: 1 });
+  await page.reload();
+  await expect(saved).toHaveText('Evidence saved to your account');
+  expect(await coreRecord(page)).toEqual(local);
+  const [previous, ...retained] = JSON.parse(await recovery());
+  expect(previous.label).toBe('pre-cloud-restore');
+  expect(previous.state.retests).toEqual(cloud.retests);
+  expect(retained).toEqual(JSON.parse(before));
+  expect(writes).toHaveLength(0);
+});
