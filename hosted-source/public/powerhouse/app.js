@@ -199,17 +199,31 @@
     catch(error){if(controller.signal.aborted)throw new Error('Connection timed out. Your browser evidence is intact. Review saved copies before retrying.');throw error}
     finally{clearTimeout(timeout)}
   }
-  async function fetchCloud(view) {
+  function pauseForAccountCheck(signedOut = false) {
+    clearTimeout(saveDelay);
+    cloud.authenticated = cloud.enabled = cloud.pending = false;
+    cloud.accountKey = null;
+    cloud.revision = 0;
+    el('v6-signin').hidden = !signedOut;
+    el('v6-connect').hidden = signedOut;
+    el('v6-sync-now').hidden = true;
+    if (signedOut) status('Browser copy only','Sign in to save the evidence ledger across devices.');
+    else status('Cloud saving paused', 'Check your signed-in account, then reconnect to review both copies. Your browser copy is unchanged.', 'error');
+  }
+  async function fetchCloud(view, expectedAccount) {
     const {response:r, data} = await cloudRequest({cache:'no-store'});
     if (!currentCloudView(view)) return null;
     if (r.status === 401) {
-      cloud.authenticated = cloud.enabled = false;
-      el('v6-signin').hidden = false;
-      el('v6-connect').hidden = el('v6-sync-now').hidden = true;
-      status('Browser copy only','Sign in to save the evidence ledger across devices.');
+      pauseForAccountCheck(true);
       return null;
     }
     if (!r.ok) throw new Error(data.error || 'Cloud saving unavailable.');
+    // A conflict refresh belongs to the same account as the attempted save.
+    if (typeof data?.accountKey !== 'string' || !data.accountKey ||
+        (expectedAccount !== undefined && data.accountKey !== expectedAccount)) {
+      pauseForAccountCheck();
+      return null;
+    }
     cloud.authenticated = true;
     cloud.accountKey = data.accountKey;
     el('v6-signin').hidden = true;
@@ -328,22 +342,27 @@
     const view = cloudView;
     cloud.busy = true;
     cloud.pending = false;
+    const accountKey = cloud.accountKey;
     const data = snapshot(), sig = fingerprint(data);
     status('Saving evidence…','Your browser copy is available while saving.');
     try {
       const {response:r, data:result} = await cloudRequest({
         method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({snapshot:data, revision:cloud.revision})
+        body:JSON.stringify({accountKey, snapshot:data, revision:cloud.revision})
       });
       if (!currentCloudView(view)) return;
+      if (r.status === 401 || r.status === 412) {
+        pauseForAccountCheck(r.status === 401);
+        return;
+      }
       if (r.status === 409) {
-        const newer = await fetchCloud(view);
+        const newer = await fetchCloud(view, accountKey);
         if (newer && currentCloudView(view)) compare(newer);
         return;
       }
       if (!r.ok) throw new Error(result.error || 'Cloud saving failed.');
       cloud.revision = result.revision;
-      writePref({accountKey:cloud.accountKey, revision:cloud.revision, savedFingerprint:sig});
+      writePref({accountKey, revision:cloud.revision, savedFingerprint:sig});
       connected();
       if (fingerprint(snapshot()) !== sig) cloud.pending = true;
       if (cloud.pending && cloud.enabled && navigator.onLine) saveDelay = setTimeout(saveCloud,400);

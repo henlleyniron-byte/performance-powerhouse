@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { stripTypeScriptTypes } from "node:module";
+import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import vm from "node:vm";
 import { privateJson, readBoundedJson, validateJsonWrite } from "../app/api/request-security.ts";
@@ -37,6 +39,51 @@ test("cloud responses explicitly opt out of caching", () => {
   const result = privateJson({ authenticated: true });
   assert.equal(result.headers.get("Cache-Control"), "private, no-store");
   assert.equal(result.headers.get("Vary"), "Cookie");
+});
+
+test("Powerhouse saves stay with the reviewed account, even at the same revision", async t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(await readFile(new URL("../drizzle/0001_lush_major_mapleleaf.sql", import.meta.url), "utf8"));
+
+  // Run the route with a fictional sign-in and its real SQL through a local D1 adapter.
+  let userId = "learner-a";
+  const DB = { prepare(sql) {
+    const statement = db.prepare(sql);
+    return { bind: (...args) => ({ first: () => statement.get(...args) ?? null }) };
+  } };
+  const route = await readFile(new URL("../app/api/powerhouse/route.ts", import.meta.url), "utf8");
+  const handlers = stripTypeScriptTypes(route).replace(/^import .*$/gm, "").replace(/^export /gm, "");
+  const { GET, POST } = vm.runInNewContext(handlers + "\n({ GET, POST })", {
+    getChatGPTUser: async () => ({ userId }), env: { DB },
+    response: privateJson, readBoundedJson, validateJsonWrite,
+  });
+  const read = async () => (await GET()).json();
+  const save = (accountKey, revision, name) => POST(new Request(origin + "/api/powerhouse", {
+    method: "POST", headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ accountKey, revision, snapshot: {
+      profile: { name }, attempts: [], retests: [], dailyEntries: [],
+    } }),
+  }));
+
+  const first = await read();
+  assert.equal((await save(first.accountKey, 0, "First")).status, 200);
+  const reviewed = await read();
+  userId = "learner-b";
+  const second = await read();
+  assert.equal((await save(first.accountKey, 0, "First")).status, 412);
+  assert.deepEqual(await read(), second);
+  assert.equal((await save(second.accountKey, 0, "Second")).status, 200);
+  const current = await read();
+  assert.equal(current.revision, reviewed.revision);
+  assert.equal((await save(reviewed.accountKey, reviewed.revision, "First edit")).status, 412);
+  assert.equal((await save(undefined, current.revision, "Older tab")).status, 412);
+  assert.equal((await save(second.accountKey, 0, "Stale edit")).status, 409);
+  assert.deepEqual(await read(), current);
+  userId = "learner-a";
+  assert.deepEqual(await read(), reviewed);
+  assert.equal((await save(reviewed.accountKey, reviewed.revision, "First edit")).status, 200);
+  assert.equal((await read()).snapshot.profile.name, "First edit");
 });
 
 test("the tracker normalizes loaded records and treats formula-like CSV cells as text", async () => {

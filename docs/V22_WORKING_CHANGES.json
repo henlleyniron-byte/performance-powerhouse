@@ -33,7 +33,7 @@
     },
     {
       "path": "app/api/powerhouse/route.ts",
-      "sha256": "31dc309313dff6efa76bc34e7724ae556157d72bcd407be8651fc140b14337a6",
+      "sha256": "b7ff0efcd87337a2a43df24fa62a5e0d067a3674797fd6edd99afb30463d8c2c",
       "mode": "100644"
     },
     {
@@ -303,7 +303,7 @@
     },
     {
       "path": "public/powerhouse/app.js",
-      "sha256": "67e55c0444a7e7db4f27369079c30a0126dbc4bbb048e962dc1ae7ba403aea26",
+      "sha256": "2dc813b3ff137d36b94c5489d072957be6015c3aa75764294c77703da8deebc5",
       "mode": "100644"
     },
     {
@@ -758,7 +758,7 @@
     },
     {
       "path": "tests/request-security.test.mjs",
-      "sha256": "bf2a4be57840c696fcb0d1793f8b5d4553b49ca7391dac762c0e3cd02a5397fc",
+      "sha256": "8e26117627f019bc75d88ed7efe19d92276e1b904ca5c9f42ef515173a90bc1e",
       "mode": "100644"
     },
     {

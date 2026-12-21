@@ -4,23 +4,26 @@ import { coreRecord, saveAttempt, startPrivateWorkbench } from './workbench.mjs'
 
 async function prepareCopies(page) {
   const writes = [];
-  let cloud = null;
+  const remote = { accountKey: 'fictional', revision: 2, snapshot: null };
   await page.route('**/api/powerhouse', route => {
     if (route.request().method() === 'POST') {
-      writes.push(route.request().postDataJSON());
-      return route.fulfill({ json: { revision: 3, ok: true } });
+      const save = route.request().postDataJSON();
+      writes.push(save);
+      if (save.accountKey !== remote.accountKey) return route.fulfill({ status: 412, json: {} });
+      return route.fulfill({ json: { revision: remote.revision + 1, ok: true } });
     }
-    return route.fulfill({ json: { accountKey: 'fictional', revision: 2, snapshot: cloud } });
+    return route.fulfill({ json: remote });
   });
   await startPrivateWorkbench(page);
   await saveAttempt(page, { question: 'Fictional units A', date: '2026-07-01', earned: 2 });
-  cloud = await coreRecord(page);
+  const cloud = await coreRecord(page);
+  remote.snapshot = cloud;
   await saveAttempt(page, {
     question: 'Fictional units B', date: '2026-07-05', earned: 5, type: 'fresh-transfer',
     novel: true, sourceId: cloud.attempts[0].id
   });
   await page.locator('#app-tabs [data-panel="command"]').click();
-  return { cloud, local: await coreRecord(page), writes };
+  return { cloud, local: await coreRecord(page), writes, remote };
 }
 
 test('only the current private comparison can download, restore or upload the two ledgers', async ({ page }) => {
@@ -72,7 +75,7 @@ test('only the current private comparison can download, restore or upload the tw
   await page.locator('#v6-use-local').click();
   await expect(page.locator('#v6-sync-title')).toHaveText('Evidence saved to your account');
   expect(writes).toHaveLength(1);
-  expect(writes[0].revision).toBe(2);
+  expect(writes[0]).toMatchObject({ accountKey: 'fictional', revision: 2 });
   expect(writes[0].snapshot).toEqual(pair.browser);
 });
 
@@ -113,7 +116,7 @@ test('a delayed comparison cannot reopen after sharing or replace newer retest e
 
 test('reconnecting to the same cloud revision preserves the previous transfer in recovery', async ({ page }) => {
   test.setTimeout(60_000);
-  const { cloud, local, writes } = await prepareCopies(page);
+  const { cloud, local, writes, remote } = await prepareCopies(page);
   const recovery = () => page.evaluate(() => localStorage.getItem('al_performance_powerhouse_v4_recovery'));
   const saved = page.locator('#v6-sync-title');
   await page.locator('#v6-connect').click();
@@ -128,9 +131,8 @@ test('reconnecting to the same cloud revision preserves the previous transfer in
   expect(await coreRecord(page)).toEqual(cloud);
 
   // Another device saves the linked transfer. Restore it and preserve the browser copy once.
-  await page.route('**/api/powerhouse', route => route.fulfill({
-    json: { accountKey: 'fictional', revision: 3, snapshot: local }
-  }), { times: 1 });
+  remote.revision = 3;
+  remote.snapshot = local;
   await page.reload();
   await expect(saved).toHaveText('Evidence saved to your account');
   expect(await coreRecord(page)).toEqual(local);
@@ -139,4 +141,47 @@ test('reconnecting to the same cloud revision preserves the previous transfer in
   expect(previous.state.retests).toEqual(cloud.retests);
   expect(retained).toEqual(JSON.parse(before));
   expect(writes).toHaveLength(0);
+});
+
+test('a change of account pauses uploads and conflict reviews until reconnect', async ({ page }) => {
+  test.setTimeout(60_000);
+  const { remote, local, writes } = await prepareCopies(page);
+  const connect = page.locator('#v6-connect');
+  const save = page.locator('#v6-sync-now');
+  const dialog = page.locator('#v6-cloud-dialog');
+  const status = page.locator('#v6-sync-title');
+  const connection = () => page.evaluate(() => localStorage.getItem('alpp_cloud_connection_v1'));
+  const before = await connection();
+  await connect.click();
+  await expect(dialog).toBeVisible();
+  remote.accountKey = 'fictional-second';
+  await page.locator('#v6-use-local').click();
+  await expect(status).toHaveText('Cloud saving paused');
+  await expect(save).toBeHidden();
+  await expect(dialog).toBeHidden();
+  expect(await connection()).toBe(before);
+  expect(await coreRecord(page)).toEqual(local);
+  expect(writes[0]).toMatchObject({ accountKey: 'fictional', revision: 2 });
+
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await connect.click();
+  await expect(dialog).toBeVisible();
+  expect(writes).toHaveLength(1);
+  await page.locator('#v6-use-local').click();
+  await expect(status).toHaveText('Evidence saved to your account');
+  expect(writes[1]).toMatchObject({ accountKey: 'fictional-second', revision: 2 });
+  const saved = await connection();
+  expect(JSON.parse(saved)).toMatchObject({ accountKey: 'fictional-second', revision: 3 });
+
+  // A different sign-in between the failed write and its follow-up GET must not open a comparison.
+  await page.route('**/api/powerhouse', route => {
+    remote.accountKey = 'fictional-third';
+    return route.fulfill({ status: 409, json: { conflict: true } });
+  }, { times: 1 });
+  await save.click();
+  await expect(status).toHaveText('Cloud saving paused');
+  await expect(dialog).toBeHidden();
+  await expect(connect).toBeVisible();
+  expect(await connection()).toBe(saved);
+  expect(await coreRecord(page)).toEqual(local);
 });
