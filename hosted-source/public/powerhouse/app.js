@@ -1,7 +1,10 @@
 /* V6 working surface. The original storage keys and modules remain compatible. */
 (globalThis.powerhouseMountPrivate || (mount => mount()))(() => {
   const M=PowerhouseModel, el=id=>document.getElementById(id), esc=escapeHTML;
-  let filters={search:'',subject:'all',type:'all',error:'all',range:'all',record:'',stage:'all',sort:'newest'},page=0,cloud={authenticated:false,enabled:false,revision:0,accountKey:null,busy:false,pending:false,remote:null},saveDelay,suppress=false;
+  let filters={search:'',subject:'all',type:'all',error:'all',range:'all',record:'',stage:'all',sort:'newest'},page=0,cloud={authenticated:false,enabled:false,revision:0,accountKey:null,busy:false,pending:false,review:null},saveDelay,suppress=false;
+  // A response from before sharing must not reopen a comparison after returning.
+  let cloudView = 0;
+  const currentCloudView = view => view === cloudView && backupImportPrivate();
   const CLOUD_PREF='alpp_cloud_connection_v1';
   const readPref=()=>{try{return JSON.parse(localStorage.getItem(CLOUD_PREF)||'{}')}catch{return {}}};
   const writePref=value=>{try{localStorage.setItem(CLOUD_PREF,JSON.stringify(value))}catch{}};
@@ -32,15 +35,50 @@
     for(const key of ['stage','sort'])el('v14-ledger-'+key).onchange=event=>{filters[key]=event.target.value;filters.record='';page=0;renderLedger();};el('v6-ledger-count').setAttribute('role','status');el('v6-ledger-count').setAttribute('aria-live','polite');
     el('v6-ledger-prev').onclick=()=>{page=Math.max(0,page-1);renderLedger()};el('v6-ledger-next').onclick=()=>{page++;renderLedger()};el('v6-csv').onclick=exportCsv;
     el('v6-copy-again').onclick=async()=>{try{await navigator.clipboard.writeText(el('v6-copy-text').textContent);toast('Text copied.')}catch{toast('Select the text and copy it manually.')}};
-    el('v6-connect').onclick=connect;el('v6-sync-now').onclick=()=>saveCloud();el('v6-use-cloud').onclick=useCloud;el('v6-use-local').onclick=async()=>{cloud.revision=cloud.remote.revision;cloud.enabled=true;el('v6-cloud-dialog').close();await saveCloud()};
-    el('v6-download-both').onclick=()=>download(`powerhouse-two-copies-${todayISO()}.json`,JSON.stringify({browser:snapshot(),cloud:cloud.remote?.snapshot||null},null,2));
+    el('v6-connect').onclick=()=>connect();
+    el('v6-sync-now').onclick=()=>saveCloud();
+    const dialog = el('v6-cloud-dialog');
+    const comparisonButtons = ['v6-use-cloud', 'v6-use-local', 'v6-download-both'].map(el);
+    const comparisonDetails = ['v6-local-count', 'v6-cloud-count', 'v6-cloud-date'].map(el);
+    function clearComparison() {
+      cloud.review = null;
+      for (const detail of comparisonDetails) detail.textContent = '';
+      for (const button of comparisonButtons) button.onclick = null;
+    }
+    dialog.addEventListener('close', () => {
+      // A close event may arrive after a new comparison has opened.
+      if (!dialog.open) clearComparison();
+    });
+    function leavePrivateView() {
+      cloudView++;
+      clearTimeout(saveDelay);
+      const interrupted = cloud.busy || cloud.review;
+      clearComparison();
+      if (dialog.open) dialog.close();
+      if (interrupted) {
+        // An upload may already have reached the account. Compare before retrying.
+        cloud.busy = false;
+        cloud.enabled = false;
+        status('Cloud check interrupted', 'Reconnect to review the latest copies.');
+        el('v6-connect').hidden = false;
+        el('v6-sync-now').hidden = true;
+      }
+    }
+    function resumePrivateView() {
+      if (cloud.enabled && cloud.pending) saveCloud();
+    }
+    window.addEventListener('pagehide', leavePrivateView);
+    window.addEventListener('pageshow', event => { if (event.persisted) resumePrivateView(); });
+    document.addEventListener('powerhouse-share-state', () => {
+      if (shareSafeMode) leavePrivateView();
+      else { render(); resumePrivateView(); }
+    });
     el('v6-copy-dialog').addEventListener('close',()=>el('v6-copy-text').textContent='');
     document.addEventListener('click',e=>{const b=e.target.closest('[data-v6-edit],[data-v6-mistake]');if(!b)return;const a=state.attempts.find(a=>a.id===(b.dataset.v6Edit||b.dataset.v6Mistake));if(!a)return;if(b.dataset.v6Edit)editAttempt(a);else showText('Mistake Storage Unit',mistakeText(a))});
     window.addEventListener('online',()=>{if(cloud.enabled)saveCloud()});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){render();if(cloud.enabled&&cloud.pending)saveCloud()}});
-    window.addEventListener('storage',e=>{if(e.key===APP_KEY){cloud.enabled=false;status('Another tab changed your evidence','Review both copies before continuing.','error');el('v6-connect').hidden=false;el('v6-sync-now').hidden=true;toast('Another tab changed the browser copy. Refresh before editing more.')}});
+    window.addEventListener('storage',e=>{if(e.key===APP_KEY){cloud.enabled=false;if(!backupImportPrivate())return;status('Another tab changed your evidence','Review both copies before continuing.','error');el('v6-connect').hidden=false;el('v6-sync-now').hidden=true;toast('Another tab changed the browser copy. Refresh before editing more.')}});
     window.addEventListener('powerhouse-verification-changed',renderLedger);
-    document.addEventListener('powerhouse-share-state',()=>{if(!shareSafeMode)render();});
     document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!document.querySelector('dialog[open]')){e.preventDefault();openAttemptDialog()}});
   }
   function recoverySnapshots(){
@@ -161,9 +199,82 @@
     catch(error){if(controller.signal.aborted)throw new Error('Connection timed out. Your browser evidence is intact. Review saved copies before retrying.');throw error}
     finally{clearTimeout(timeout)}
   }
-  async function fetchCloud(){const {response:r,data}=await cloudRequest({cache:'no-store'});if(r.status===401){cloud.authenticated=false;cloud.enabled=false;el('v6-signin').hidden=false;el('v6-connect').hidden=true;el('v6-sync-now').hidden=true;status('Browser copy only','Sign in to save the evidence ledger across devices.');return null}if(!r.ok)throw new Error(data.error||'Cloud saving unavailable.');cloud.authenticated=true;cloud.accountKey=data.accountKey;el('v6-signin').hidden=true;return data}
-  function compare(remote){cloud.enabled=false;cloud.remote=remote;el('v6-local-count').textContent=countCopy(snapshot());el('v6-cloud-count').textContent=remote.snapshot?countCopy(remote.snapshot):'No cloud copy yet.';el('v6-cloud-date').textContent=remote.updatedAt?`Last saved ${new Date(remote.updatedAt).toLocaleString('en-GB',{timeZone:'Asia/Colombo'})} (Sri Lanka)`:'Your browser evidence can become the first saved copy.';el('v6-use-cloud').disabled=!remote.snapshot;el('v6-cloud-dialog').showModal();status('Choose a copy to continue','Your evidence has not been overwritten.','error');el('v6-connect').hidden=false;el('v6-sync-now').hidden=true}
-  async function connect(){if(cloud.busy||shareSafeMode)return;cloud.busy=true;try{const remote=await fetchCloud();if(remote)compare(remote)}catch(e){status('Cloud saving unavailable',e.message,'error')}finally{cloud.busy=false}}
+  async function fetchCloud(view) {
+    const {response:r, data} = await cloudRequest({cache:'no-store'});
+    if (!currentCloudView(view)) return null;
+    if (r.status === 401) {
+      cloud.authenticated = cloud.enabled = false;
+      el('v6-signin').hidden = false;
+      el('v6-connect').hidden = el('v6-sync-now').hidden = true;
+      status('Browser copy only','Sign in to save the evidence ledger across devices.');
+      return null;
+    }
+    if (!r.ok) throw new Error(data.error || 'Cloud saving unavailable.');
+    cloud.authenticated = true;
+    cloud.accountKey = data.accountKey;
+    el('v6-signin').hidden = true;
+    return data;
+  }
+  function compare(remote) {
+    const dialog = el('v6-cloud-dialog');
+    cloud.enabled = false;
+    const browser = snapshot();
+    const review = { browser: JSON.stringify(browser) };
+    cloud.review = review;
+    const current = () => backupImportPrivate() && dialog.open && dialog === el('v6-cloud-dialog') && cloud.review === review;
+    function canReplace() {
+      if (!current()) return false;
+      if (PowerhouseCoreStore.readOnly || PowerhouseCycleStore.readOnly || JSON.stringify(snapshot()) !== review.browser) {
+        dialog.close();
+        status('Saved evidence changed', 'Review the latest copies before choosing again.', 'error');
+        return false;
+      }
+      return true;
+    }
+    el('v6-download-both').onclick = () => {
+      if (!current()) return;
+      download(`powerhouse-two-copies-${todayISO()}.json`, JSON.stringify({browser:JSON.parse(review.browser), cloud:remote.snapshot || null}, null, 2));
+    };
+    el('v6-use-cloud').onclick = () => { if (canReplace()) useCloud(remote); };
+    el('v6-use-local').onclick = () => {
+      if (!canReplace()) return;
+      cloud.revision = remote.revision;
+      cloud.enabled = true;
+      dialog.close();
+      return saveCloud();
+    };
+    el('v6-local-count').textContent = countCopy(browser);
+    el('v6-cloud-count').textContent = remote.snapshot ? countCopy(remote.snapshot) : 'No cloud copy yet.';
+    el('v6-cloud-date').textContent = remote.updatedAt ? `Last saved ${new Date(remote.updatedAt).toLocaleString('en-GB',{timeZone:'Asia/Colombo'})} (Sri Lanka)` : 'Your browser evidence can become the first saved copy.';
+    el('v6-use-cloud').disabled = !remote.snapshot;
+    dialog.showModal();
+    status('Choose a copy to continue','Your evidence has not been overwritten.','error');
+    el('v6-connect').hidden = false;
+    el('v6-sync-now').hidden = true;
+  }
+  async function connect(initial = false) {
+    if (!backupImportPrivate() || cloud.busy || el('v6-cloud-dialog').open) return;
+    if (initial && globalThis.PowerhouseCoreStore?.readOnly) {
+      status('Evidence saving paused', PowerhouseCoreStore.problem, 'error');
+      return;
+    }
+    const view = cloudView;
+    cloud.busy = true;
+    try {
+      const remote = await fetchCloud(view);
+      if (!currentCloudView(view)) return;
+      cloud.busy = false;
+      if (remote) {
+        if (initial) initCloud(remote);
+        else compare(remote);
+      }
+    } catch (error) {
+      if (!currentCloudView(view)) return;
+      cloud.busy = false;
+      status(initial ? 'Browser copy available' : 'Cloud saving unavailable', error.message, 'error');
+      el('v6-connect').hidden = false;
+    }
+  }
   function adopt(data, label = 'pre-cloud-restore', committed = () => {}){
     if (!backupImportPrivate()) throw new Error('Use the private view to restore a backup.');
     TrinityStore.core({ retests: [], ...data });
@@ -184,17 +295,88 @@
   }
   function remember(){writePref({accountKey:cloud.accountKey,revision:cloud.revision,savedFingerprint:fingerprint(snapshot())});}
   function connected(){el('v6-connect').hidden=true;el('v6-sync-now').hidden=false;status('Evidence saved to your account','Cloud copy is private to your signed-in account.','saved')}
-  function useCloud(){if(!cloud.remote?.snapshot)return;try{adopt(cloud.remote.snapshot);cloud.revision=cloud.remote.revision;cloud.enabled=true;cloud.pending=false;remember();el('v6-cloud-dialog').close();connected();toast('Cloud evidence restored. Previous browser copy is in recovery snapshots.')}catch(error){status('Restore needs review',error.message+' Export a private backup before retrying.','error')}}
-  async function saveCloud(){
-    if(!cloud.enabled||!cloud.authenticated||suppress)return;if(cloud.busy){cloud.pending=true;return}
-    if(!navigator.onLine){cloud.pending=true;status('Waiting for connection','Your changes remain in this browser; keep a backup.','error');return}
-    cloud.busy=true;cloud.pending=false;const data=JSON.parse(JSON.stringify(snapshot())),sig=fingerprint(data);status('Saving evidence…','Your browser copy is available while saving.');
-    try{const {response:r,data:result}=await cloudRequest({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({snapshot:data,revision:cloud.revision})});if(r.status===409){const newer=await fetchCloud();if(newer)compare(newer);return}if(!r.ok)throw new Error(result.error||'Cloud saving failed.');cloud.revision=result.revision;writePref({accountKey:cloud.accountKey,revision:cloud.revision,savedFingerprint:sig});connected();if(fingerprint(snapshot())!==sig)cloud.pending=true;
-    }catch(e){cloud.pending=true;status('Changes need cloud saving',e.message,'error')}finally{cloud.busy=false;if(cloud.pending&&cloud.enabled&&navigator.onLine&&el('v6-sync-title').textContent==='Evidence saved to your account')saveDelay=setTimeout(saveCloud,400)}
+  function useCloud(remote) {
+    if (!remote.snapshot) return;
+    try {
+      adopt(remote.snapshot);
+      cloud.revision = remote.revision;
+      cloud.enabled = true;
+      cloud.pending = false;
+      remember();
+      el('v6-cloud-dialog').close();
+      connected();
+      toast('Cloud evidence restored. Previous browser copy is in recovery snapshots.');
+    } catch (error) {
+      status('Restore needs review', error.message + ' Export a private backup before retrying.', 'error');
+    }
   }
-  async function initCloud(){if(globalThis.PowerhouseCoreStore?.readOnly){status("Evidence saving paused",PowerhouseCoreStore.problem,"error");return;}try{const remote=await fetchCloud();if(!remote)return;const pref=readPref();if(pref.accountKey===remote.accountKey){const localSig=fingerprint(snapshot());if(localSig===pref.savedFingerprint&&remote.snapshot){adopt(remote.snapshot);cloud.revision=remote.revision;cloud.enabled=true;remember();connected()}else if(remote.revision===pref.revision){cloud.revision=remote.revision;cloud.enabled=true;saveCloud()}else{status('Newer evidence exists on another device','Review your browser and cloud copies before saving.','error');el('v6-connect').hidden=false}}else{status('Cloud saving ready to connect','Review your browser evidence before saving it to this account.');el('v6-connect').hidden=false}}catch(e){status('Browser copy available',e.message,'error');el('v6-connect').hidden=false}}
+  async function saveCloud() {
+    if (!backupImportPrivate() || !cloud.enabled || !cloud.authenticated || suppress) return;
+    if (cloud.busy) { cloud.pending = true; return; }
+    if (PowerhouseCoreStore.readOnly || PowerhouseCycleStore.readOnly) {
+      cloud.enabled = false;
+      status('Cloud saving paused', 'Review the saved copies in Data & backup before reconnecting.', 'error');
+      el('v6-connect').hidden = false;
+      el('v6-sync-now').hidden = true;
+      return;
+    }
+    if (!navigator.onLine) {
+      cloud.pending = true;
+      status('Waiting for connection','Your changes remain in this browser. Keep a backup.','error');
+      return;
+    }
+    const view = cloudView;
+    cloud.busy = true;
+    cloud.pending = false;
+    const data = snapshot(), sig = fingerprint(data);
+    status('Saving evidence…','Your browser copy is available while saving.');
+    try {
+      const {response:r, data:result} = await cloudRequest({
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({snapshot:data, revision:cloud.revision})
+      });
+      if (!currentCloudView(view)) return;
+      if (r.status === 409) {
+        const newer = await fetchCloud(view);
+        if (newer && currentCloudView(view)) compare(newer);
+        return;
+      }
+      if (!r.ok) throw new Error(result.error || 'Cloud saving failed.');
+      cloud.revision = result.revision;
+      writePref({accountKey:cloud.accountKey, revision:cloud.revision, savedFingerprint:sig});
+      connected();
+      if (fingerprint(snapshot()) !== sig) cloud.pending = true;
+      if (cloud.pending && cloud.enabled && navigator.onLine) saveDelay = setTimeout(saveCloud,400);
+    } catch (error) {
+      if (!currentCloudView(view)) return;
+      cloud.pending = true;
+      status('Changes need cloud saving',error.message,'error');
+    } finally {
+      if (view === cloudView) cloud.busy = false;
+    }
+  }
+  function initCloud(remote) {
+    const pref = readPref();
+    if (pref.accountKey !== remote.accountKey) {
+      status('Cloud saving ready to connect', 'Review your browser evidence before saving it to this account.');
+      el('v6-connect').hidden = false;
+    } else if (fingerprint(snapshot()) === pref.savedFingerprint && remote.snapshot) {
+      adopt(remote.snapshot);
+      cloud.revision = remote.revision;
+      cloud.enabled = true;
+      remember();
+      connected();
+    } else if (remote.revision === pref.revision) {
+      cloud.revision = remote.revision;
+      cloud.enabled = true;
+      saveCloud();
+    } else {
+      status('Newer evidence exists on another device', 'Review your browser and cloud copies before saving.', 'error');
+      el('v6-connect').hidden = false;
+    }
+  }
   function render(){if(!el('v6-ledger-search'))return;renderReview();renderLedger()}
   function onSave(){if(suppress)return;cloud.pending=true;clearTimeout(saveDelay);if(cloud.enabled)saveDelay=setTimeout(saveCloud,900)}
   window.PowerhouseUpgrade={onSave,onRender:render,showEvidence(patch={}){if(patch.record===undefined)filters.record='';filters.stage=patch.stage||'all';filters.sort=patch.sort||'newest';el('v14-ledger-stage').value=filters.stage;el('v14-ledger-sort').value=filters.sort;for(const key of ['search','subject','type','error','range','record']){if(patch[key]!==undefined){filters[key]=String(patch[key]);if(el('v6-ledger-'+key))el('v6-ledger-'+key).value=filters[key];}}page=0;navigate('attempts');renderLedger();}};
-  inject();render();initCloud();
+  inject();render();connect(true);
 });
