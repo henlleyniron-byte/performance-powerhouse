@@ -82,6 +82,8 @@
   if(!chain||!E.reviewChecks(chain,state.attempts,todayISO(),id).some(row=>row.record.id===id))return false;
   return open(chain.originalId,'',id);
  }});
+ // The attempt ledger mounts before the verification desk on a private page load.
+ window.dispatchEvent(new Event('powerhouse-verification-changed'));
  render();const earlier=window.PowerhouseUpgrade?.onSave;if(window.PowerhouseUpgrade)window.PowerhouseUpgrade.onSave=function(){earlier?.apply(this,arguments);render();};
  document.addEventListener('click',e=>{const target=typeof e.target?.closest==='function'?e.target:e.target?.parentElement;if(target?.closest('#v7-verification'))return;if(target?.closest('#share-safe-btn')){render();return;}setTimeout(render,50);});
  document.addEventListener('powerhouse-share-state',()=>render());
@@ -90,5 +92,16 @@
  window.addEventListener('pageshow',()=>{pageActive=true;render();});
  window.addEventListener('popstate',()=>render());
  window.addEventListener('hashchange',()=>render());
- window.addEventListener('storage',e=>{if(e.key===KEY||e.key===verificationStore?.checkpointKey){conflicted=true;notice='Another tab changed this ledger. Saving is paused; your in-tab drafts are preserved. Export drafts and reload before editing the latest copy.';try{parseStored(e.newValue);}catch{notice='Another tab wrote unreadable verification data. Your in-tab drafts are preserved; export them and reload for recovery.';}render();window.dispatchEvent(new Event('powerhouse-verification-changed'));}});
+ window.addEventListener('storage', e => {
+  if (e.key !== KEY && e.key !== verificationStore?.checkpointKey && e.key !== null) return;
+  conflicted = true;
+  notice = 'Another tab changed this ledger. Saving is paused; your in-tab drafts are preserved. Export drafts and reload before editing the latest copy.';
+  // Only the legacy key contains a bare ledger. The checkpoint wraps that ledger in recovery metadata.
+  if (e.key === KEY) {
+   try { parseStored(e.newValue); }
+   catch { notice = 'Another tab wrote unreadable verification data. Your in-tab drafts are preserved; export them and reload for recovery.'; }
+  }
+  render();
+  window.dispatchEvent(new Event('powerhouse-verification-changed'));
+ });
 });

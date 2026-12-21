@@ -358,3 +358,69 @@ test('restoring date-only history keeps the transfer due across the practice des
   await expect(page.locator('#v6-cloud-count')).toContainText('2 open retests');
   expect((await coreRecord(page)).retests).toEqual(backup.retests);
 });
+
+test('saved marking holds govern the ledger and retest suggestions across tabs and reloads', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.clock.setFixedTime(new Date('2026-10-12T08:00:00+05:30'));
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const sourceId = (await coreRecord(page)).attempts[0].id;
+  await saveAttempt(page, { ...original, type:'reattempt', date:'2026-07-02', earned:5, sourceId });
+  const before = await coreRecord(page);
+  const key = 'alpp_verification_chains_v7';
+  const legacy = JSON.stringify({ [sourceId]: {
+    originalId: sourceId, skill: 'Units', diagnosis: 'Wrong prefix', repair: 'Convert to seconds',
+    markingSource: 'Fictional key', keyHold: true, reattemptId: before.attempts[1].id
+  } });
+  await page.evaluate(({ key, legacy }) => {
+    localStorage.setItem(key, legacy);
+    localStorage.setItem('alpp_calendar_projection_v1', JSON.stringify({
+      schema: 'powerhouse-calendar-v1', timezone: 'Asia/Colombo', fetchedAt: '2026-10-12T07:00:00+05:30',
+      startDate: '2026-10-12', endDate: '2026-10-13', events: [{
+        id: 'block', kind: 'study', title: 'Fictional block',
+        start: '2026-10-12T14:00:00+05:30', end: '2026-10-12T17:00:00+05:30'
+      }]
+    }));
+  }, { key, legacy });
+  await page.reload();
+
+  const stage = tab => tab.locator(`[data-attempt-id="${sourceId}"] .v14-stage`);
+  const plans = tab => tab.locator('#v8-planning .v8-task').filter({ hasText: original.question });
+  const next = tab => tab.locator('#next-study-block article').filter({ hasText: 'Fresh transfer' });
+  await expect(stage(page)).toHaveText('Marking key on verification hold');
+  await expect(page.locator('#v8-planning')).toContainText('Fictional block');
+  await expect(plans(page)).toHaveCount(0);
+  await expect(page.locator('#next-study-block')).toContainText('verification hold');
+  await expect(next(page)).toHaveCount(0);
+
+  const other = await page.context().newPage();
+  await other.goto('/index.html');
+  await expect(stage(other)).toHaveText('Marking key on verification hold');
+  await page.bringToFront();
+  await page.locator('#app-tabs [data-panel="repairs"]').click();
+  await page.locator('#v7-original').selectOption(sourceId);
+  const form = page.locator('#v7-form');
+  await form.locator('[name=keyHold]').uncheck();
+  await expect(stage(page)).toHaveText('Marking key on verification hold');
+  await expect(plans(page)).toHaveCount(0);
+  await form.locator('button[type=submit]').click();
+  await expect(stage(page)).toHaveText('Fresh transfer needed');
+  await expect(plans(page)).toContainText('Fresh transfer');
+  await expect(next(page)).toHaveCount(1);
+
+  await other.bringToFront();
+  await expect(stage(other)).toContainText('Verification paused');
+  await expect(other.locator('.v7-notice')).toContainText('Another tab changed this ledger');
+  await expect(other.locator('#v8-planning')).toContainText('Attempt suggestions paused');
+  await expect(other.locator('#next-study-block')).toContainText('Attempt suggestions paused');
+  await other.close();
+
+  await page.reload();
+  await expect(stage(page)).toHaveText('Fresh transfer needed');
+  await expect(plans(page)).toContainText('Fresh transfer');
+  await page.locator('#app-tabs [data-panel="attempts"]').click();
+  await page.locator('#v14-ledger-stage').selectOption('transfer');
+  await expect(stage(page)).toHaveText('Fresh transfer needed');
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(legacy);
+  expect(await coreRecord(page)).toEqual(before);
+});

@@ -4,15 +4,26 @@
   const date=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T12:00:00Z'))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v;
   function read(storage){const snapshots={},errors=[];for(const [name,key] of Object.entries(KEYS)){try{const raw=root.TrinityRead?root.TrinityRead.raw(storage,key):storage.getItem(key);snapshots[name]={key,raw,data:raw===null?null:JSON.parse(raw),...(root.TrinityRead?{recovery:root.TrinityRead.copies(storage,key)}:{})};}catch{let raw=null;try{raw=storage.getItem(key);}catch{}let recovery;try{recovery=root.TrinityRead?.copies(storage,key);}catch{}snapshots[name]={key,raw,data:null,...(recovery?{recovery}:{})};errors.push({name,key,unreadable:raw!==null});}}return {snapshots,errors};}
   const marks=r=>r&&typeof r.earned==='number'&&Number.isFinite(r.earned)&&typeof r.total==='number'&&Number.isFinite(r.total)&&r.total>0&&r.earned>=0&&r.earned<=r.total;
-  function queue(view,today,assess=null){
+  function queue(view, today, assess = null, ledger = {
+    readable: !view.errors?.some(error => error.name === 'verification'),
+    records: view.snapshots.verification?.data
+  }) {
     if(!date(today))throw Error('Invalid review date.');
-    const out=[],core=view.snapshots.core?.data,attempts=Array.isArray(core?.attempts)?core.attempts:[];
+    const out = [], chains = ledger.records;
+    const core = ledger.readable ? view.snapshots.core?.data : null;
+    const attempts = Array.isArray(core?.attempts) ? core.attempts : [];
+    if (!ledger.readable) out.push({
+      id: 'verification-review', subject: 'Review', title: 'Attempt suggestions paused',
+      due: today, priority: 0, action: 'Open Repairs', href: '#repairs',
+      note: 'Check the verification ledger before choosing a retest.'
+    });
     const checks = Array.isArray(core?.retests) ? core.retests.filter(r => date(r?.due)) : [];
     if (checks.length) {
       // Keep older standalone reminders separate from the two-stage evidence queue.
       const reminders = checks.filter(r => r.stage == null && !r.completedAt);
       const actions = root.PowerhouseEvidence.actionableRetests(checks);
       for (const r of actions.concat(reminders)) {
+        if (chains?.[r.sourceAttemptId]?.keyHold) continue;
         const label = r.stage === 1 ? 'Fresh transfer' : r.stage === 2 ? 'Delayed retest' : 'Command retest';
         const due = r.due <= today;
         out.push({
@@ -23,9 +34,16 @@
         });
       }
     }
-    const chains=view.snapshots.verification?.data;
     const recent=attempts.filter(r=>marks(r)&&date(r.date)&&r.date<=today&&(r.earned<r.total||Number(r.guesses)>0||r.error)&&!(assess&&chains?.[r.id]&&assess(chains[r.id],attempts,today).stage==='retained'));
-    for(const r of recent.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3)){out.push({id:'core-error:'+r.id,subject:r.subject,title:r.question||'Marked work needing review',due:r.date,priority:2,action:'Open Verification Desk',href:'#repairs',note:(r.total-r.earned)+' recorded marks lost · '+Number(r.guesses||0)+' guessed items. Check whether the existing chain has already been repaired.'});}
+    for (const r of recent.slice().sort((a,b) => b.date.localeCompare(a.date)).slice(0,3)) {
+      out.push({
+        id: 'core-error:' + r.id, subject: r.subject, title: r.question || 'Marked work needing review',
+        due: r.date, priority: 2, action: 'Open Verification Desk', href: '#repairs',
+        note: chains?.[r.id]?.keyHold
+          ? 'Marking key on verification hold. Check the source before scheduling another attempt.'
+          : (r.total-r.earned)+' recorded marks lost · '+Number(r.guesses||0)+' guessed items. Check whether the existing chain has already been repaired.'
+      });
+    }
     for(const s of ['chemistry','biology']){
       const rows=view.snapshots[s]?.data?.records;if(!Array.isArray(rows))continue;
       const latest=new Map();for(const r of rows)if(marks(r)&&typeof r.itemId==='string'&&typeof r.at==='string'&&Number.isFinite(Date.parse(r.at))&&Date.parse(r.at)<=Date.parse(today+'T23:59:59+05:30')){if(!latest.has(r.itemId)||Date.parse(latest.get(r.itemId).at)<Date.parse(r.at))latest.set(r.itemId,r);}

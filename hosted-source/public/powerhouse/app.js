@@ -39,6 +39,7 @@
     window.addEventListener('online',()=>{if(cloud.enabled)saveCloud()});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){render();if(cloud.enabled&&cloud.pending)saveCloud()}});
     window.addEventListener('storage',e=>{if(e.key===APP_KEY){cloud.enabled=false;status('Another tab changed your evidence','Review both copies before continuing.','error');el('v6-connect').hidden=false;el('v6-sync-now').hidden=true;toast('Another tab changed the browser copy. Refresh before editing more.')}});
+    window.addEventListener('powerhouse-verification-changed',renderLedger);
     document.addEventListener('powerhouse-share-state',()=>{if(!shareSafeMode)render();});
     document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!document.querySelector('dialog[open]')){e.preventDefault();openAttemptDialog()}});
   }
@@ -77,12 +78,38 @@
       reportBackupStatus(replaced ? 'The ledger was restored. Verify the separate study cycle and sync status before continuing.' : 'Could not restore this snapshot. Export your current copy before retrying.');
     }
   }
-  function reviewState(attempt){let chains={};try{chains=JSON.parse(localStorage.getItem('alpp_verification_chains_v7')||'{}')}catch{}return PowerhouseRecordReview.status(attempt,state.attempts,state.retests,chains,todayISO(),globalThis.PowerhouseVerification?.assess);}
-  function filtered(){const search=filters.search.trim().toLowerCase(),floor=filters.range==='all'?'0000-00-00':M.shift(todayISO(),1-Number(filters.range));const rows=state.attempts.filter(a=>(!filters.record||a.id===filters.record)&&(filters.subject==='all'||a.subject===filters.subject)&&(filters.type==='all'||a.type===filters.type)&&(filters.error==='all'||(filters.error==='clean'?!a.error:a.error===filters.error))&&a.date>=floor&&a.date<=todayISO()&&(filters.stage==='all'||reviewState(a).kind===filters.stage)&&(!search||(a.question+' '+(getTopic(a.topicKey)?.name||'')+' '+(a.note||'')).toLowerCase().includes(search)));const newest=(a,b)=>String(b.date+b.createdAt).localeCompare(String(a.date+a.createdAt));return rows.sort(filters.sort==='oldest'?(a,b)=>-newest(a,b):filters.sort==='loss'?(a,b)=>(b.total-b.earned)-(a.total-a.earned)||newest(a,b):filters.sort==='subject'?(a,b)=>a.subject.localeCompare(b.subject)||newest(a,b):newest);}
+  function ledgerView() {
+    // Filters, displayed rows and CSV exports use the same saved evidence, never form drafts.
+    const ledger = window.PowerhouseVerificationDesk?.snapshot();
+    const today = todayISO();
+    function reviewState(attempt) {
+      if (!ledger?.readable) {
+        return { kind: 'paused', label: 'Verification paused · open Repairs', source: attempt.sourceAttemptId || attempt.id };
+      }
+      return PowerhouseRecordReview.status(attempt, state.attempts, state.retests, ledger.records, today, PowerhouseVerification.assess);
+    }
+    const search = filters.search.trim().toLowerCase();
+    const floor = filters.range === 'all' ? '0000-00-00' : M.shift(today, 1 - Number(filters.range));
+    const rows = state.attempts.filter(a =>
+      (!filters.record || a.id === filters.record) &&
+      (filters.subject === 'all' || a.subject === filters.subject) &&
+      (filters.type === 'all' || a.type === filters.type) &&
+      (filters.error === 'all' || (filters.error === 'clean' ? !a.error : a.error === filters.error)) &&
+      a.date >= floor && a.date <= today &&
+      (filters.stage === 'all' || reviewState(a).kind === filters.stage) &&
+      (!search || (a.question + ' ' + (getTopic(a.topicKey)?.name || '') + ' ' + (a.note || '')).toLowerCase().includes(search))
+    );
+    const newest=(a,b)=>String(b.date+b.createdAt).localeCompare(String(a.date+a.createdAt));
+    rows.sort(filters.sort==='oldest'?(a,b)=>-newest(a,b):filters.sort==='loss'?(a,b)=>(b.total-b.earned)-(a.total-a.earned)||newest(a,b):filters.sort==='subject'?(a,b)=>a.subject.localeCompare(b.subject)||newest(a,b):newest);
+    return { rows, reviewState, paused: !ledger?.readable };
+  }
 
   function renderLedger(){
-    const rows=filtered(),pages=Math.max(1,Math.ceil(rows.length/25));page=Math.min(page,pages-1);const s=M.summary(rows,'0000-00-00','9999-12-31');
+    if (shareSafeMode) return;
+    const { rows, reviewState, paused } = ledgerView();
+    const pages=Math.max(1,Math.ceil(rows.length/25));page=Math.min(page,pages-1);const s=M.summary(rows,'0000-00-00','9999-12-31');
     el('v6-ledger-count').textContent=`${rows.length} of ${state.attempts.length} attempts · ${s.earned}/${s.total} raw marks · ${percent(s.accuracy)} raw · ${percent(s.trusted)} trusted (${s.audited} audited)`;
+    if (paused && filters.stage !== 'all') el('v6-ledger-count').textContent = 'Stage filter paused. Open Repairs to check the verification ledger.';
     el('attempt-table-body').innerHTML=rows.length?rows.slice(page*25,(page+1)*25).map(a=>{const topic=getTopic(a.topicKey),review=reviewState(a);return `<tr data-attempt-id="${esc(a.id)}"><td>${esc(a.date)}</td><td>${esc(titleCase(a.subject))}</td><td>${esc(ATTEMPT_TYPE_NAMES[a.type]||'Topic question')}<small>${Number(a.minutes)||0} min · ${Number(a.items)||1} items</small></td><td><strong>${esc(a.question)}</strong><small>${esc(topic?.name||'Topic not mapped')}</small>${a.note?`<small>Rule: ${esc(a.note)}</small>`:''}<span class="v14-stage">${esc(review.label)}</span><a class="v14-record-link" href="./index.html?attempt=${encodeURIComponent(a.id)}#attempts">Exact record link</a></td><td>${Number(a.earned)}/${Number(a.total)}<small>${a.trustedEarned!=null?'Trusted '+Number(a.trustedEarned)+'/'+Number(a.total):'Not audited'}</small></td><td>${esc(a.confidence)}<small>${Number(a.guesses)||0} guesses · ${a.unaided?'closed book':'assistance not excluded'}</small></td><td>${esc(a.error?`${a.error} · ${ERROR_NAMES[a.error]||'Error'}`:'No error recorded')}</td><td><div class="v6-review-actions"><button class="log-mini" data-v14-chain="${esc(review.source)}">Inspect evidence chain</button><button class="log-mini" data-v6-edit="${esc(a.id)}">Edit</button><button class="log-mini" data-v6-mistake="${esc(a.id)}">Copy correction</button><button class="log-mini" data-delete-attempt="${esc(a.id)}">Delete</button></div></td></tr>`}).join(''):'<tr><td colspan="8"><div class="empty-state">No attempts match. Clear a filter or log a marked attempt.</div></td></tr>';
     el('v6-ledger-prev').disabled=page===0;el('v6-ledger-next').disabled=page>=pages-1;el('v6-ledger-page').textContent=`Page ${page+1} of ${pages}`;
     el('v6-csv').disabled=shareSafeMode||!rows.length;
@@ -103,7 +130,7 @@
   }
   function mistakeText(a){return [`MISTAKE STORAGE UNIT | ${a.date}`,`Subject: ${titleCase(a.subject)} | ${getTopic(a.topicKey)?.name||'Topic'}`,`What happened: ${a.question} — ${a.earned}/${a.total} marks`,`Why: ${a.error?`${a.error} — ${ERROR_NAMES[a.error]}`:'No error family recorded'}`,`Consequence: ${Math.max(0,a.total-a.earned)} marks lost; ${a.guesses||0} guessed items`,`Corrected approach / prevention rule: ${a.note||'Not recorded — add the precise correction after reviewing the scheme.'}`,`Next check: fresh transfer, then delayed closed-book retest.`].join('\n')}
   function showText(title,text){if(shareSafeMode){toast('Turn off Share-safe before opening personal records.');return}el('v6-copy-title').textContent=title;el('v6-copy-text').textContent=text;el('v6-copy-dialog').showModal();navigator.clipboard?.writeText(text).then(()=>toast('Copied.')).catch(()=>{});}
-  function exportCsv(){if(shareSafeMode)return;const cell=v=>{let s=String(v??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};const cols=['date','subject','type','question','topic','earned','trustedEarned','total','minutes','items','guesses','confidence','error','note','unaided','novelQuestion'];const lines=[cols.map(cell).join(','),...filtered().map(a=>cols.map(k=>cell(k==='topic'?getTopic(a.topicKey)?.name||'':a[k])).join(','))];download(`powerhouse-evidence-${todayISO()}.csv`,lines.join('\r\n'),'text/csv;charset=utf-8');toast('Filtered evidence exported.');}
+  function exportCsv(){if(shareSafeMode)return;const cell=v=>{let s=String(v??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};const cols=['date','subject','type','question','topic','earned','trustedEarned','total','minutes','items','guesses','confidence','error','note','unaided','novelQuestion'];const lines=[cols.map(cell).join(','),...ledgerView().rows.map(a=>cols.map(k=>cell(k==='topic'?getTopic(a.topicKey)?.name||'':a[k])).join(','))];download(`powerhouse-evidence-${todayISO()}.csv`,lines.join('\r\n'),'text/csv;charset=utf-8');toast('Filtered evidence exported.');}
   function renderReview(){
     const end=todayISO(),start=M.shift(end,-6),s=M.summary(state.attempts,start,end);el('v6-review-stats').innerHTML=`<div class="v6-stat"><span>Marked attempts<small>${s.days}/7 days with evidence</small></span><strong>${s.rows.length}</strong></div><div class="v6-stat"><span>Raw accuracy<small>${s.earned}/${s.total} recorded marks</small></span><strong>${percent(s.accuracy)}</strong></div><div class="v6-stat"><span>Trusted accuracy<small>${s.audited} audited attempts</small></span><strong>${percent(s.trusted)}</strong></div>`;
     el('v6-review-days').innerHTML=Array.from({length:7},(_,i)=>{const date=M.shift(start,i),n=s.rows.filter(a=>a.date===date).length;return `<div class="v6-day ${n?'has-proof':''}" title="${date}: ${n} marked attempts"><span>${new Date(date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'})}</span><strong>${n}</strong><span>${date.slice(8)}</span></div>`}).join('');

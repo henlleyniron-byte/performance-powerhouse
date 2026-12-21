@@ -63,3 +63,25 @@ test('next study block offers only the stage unlocked for each original', () => 
  second.completedByAttemptId = 'later';
  assert.equal(queue().length, 0);
 });
+
+test('next actions honour saved marking holds without consuming checks or hiding other subjects', () => {
+  const source = {id:'a', subject:'physics', date:'2026-10-01', question:'Fictional units', earned:1, total:2};
+  const retests = ['a', 'b'].map(id => ({
+    id, sourceAttemptId:id, topicKey:'physics|0|0', stage:1, due:'2026-10-04'
+  }));
+  const core = {attempts:[source, {...source, id:'b'}], retests};
+  const chemistry = {records:[{itemId:'sample', at:'2026-10-03', earned:0, total:1}]};
+  const view = {snapshots:{core:{data:core}, chemistry:{data:chemistry}}};
+  const before = JSON.stringify(view);
+  const queue = ledger => L.queue(view, '2026-10-12', null, ledger);
+  const checks = ledger => Array.from(queue(ledger).filter(t => t.id.startsWith('core-retest:')), t => t.id);
+  const held = {readable:true, records:{a:{originalId:'a', keyHold:true}}};
+  assert.deepEqual(checks(held), ['core-retest:b:2026-10-04']);
+  assert.match(queue(held).find(t => t.id === 'core-error:a').note, /verification hold/);
+  assert.equal(checks({readable:true, records:{}}).length, 2);
+  const conflict = {...held, readable:false};
+  assert.deepEqual(checks(conflict), []);
+  assert.ok(queue(conflict).some(t => t.id === 'verification-review'));
+  assert.ok(queue(conflict).some(t => t.id === 'chemistry:sample'));
+  assert.equal(JSON.stringify(view), before);
+});
