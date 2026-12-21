@@ -235,7 +235,7 @@
       if (!current()) return;
       download(`powerhouse-two-copies-${todayISO()}.json`, JSON.stringify({browser:JSON.parse(review.browser), cloud:remote.snapshot || null}, null, 2));
     };
-    el('v6-use-cloud').onclick = () => { if (canReplace()) useCloud(remote); };
+    el('v6-use-cloud').onclick = () => { if (canReplace()) restoreCloudCopy(remote); };
     el('v6-use-local').onclick = () => {
       if (!canReplace()) return;
       cloud.revision = remote.revision;
@@ -295,7 +295,7 @@
   }
   function remember(){writePref({accountKey:cloud.accountKey,revision:cloud.revision,savedFingerprint:fingerprint(snapshot())});}
   function connected(){el('v6-connect').hidden=true;el('v6-sync-now').hidden=false;status('Evidence saved to your account','Cloud copy is private to your signed-in account.','saved')}
-  function useCloud(remote) {
+  function restoreCloudCopy(remote) {
     if (!remote.snapshot) return;
     try {
       adopt(remote.snapshot);
