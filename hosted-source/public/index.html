@@ -2661,7 +2661,7 @@ function retestSchedule() {
 }
 
 function actionableRetests(schedule = retestSchedule()) {
-  return PowerhouseEvidence.actionableRetests(schedule.rows);
+  return PowerhouseEvidence.actionableRetests(schedule.rows, state.attempts);
 }
 
 // Refresh only the parts that depend on the saved decision. A whole-page

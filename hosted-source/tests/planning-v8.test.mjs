@@ -30,4 +30,20 @@ test('planning respects key holds, exact transfers and delayed evidence even wit
   second.completedByAttemptId = 'delayed';
   assert.equal(tasks([second, first]).length, 0);
 });
+test('an early imported date cannot schedule a transfer or delayed task prematurely', () => {
+  const source = { id: 'a', subject: 'physics', date: '2026-10-01', question: 'Fictional A', earned: 1, total: 2 };
+  const first = { id: 'one', sourceAttemptId: 'a', stage: 1, due: source.date };
+  const second = { id: 'two', sourceAttemptId: 'a', stage: 2, due: '2026-10-08' };
+  const attempts = [source];
+  const due = date => P.candidates(attempts, [second, first], date).find(task => task.type === 'retest');
+  assert.equal(due('2026-10-03'), undefined);
+  assert.equal(due('2026-10-04').id, first.id);
+  first.completedAt = '2026-10-09';
+  first.completedByAttemptId = 'fresh';
+  attempts.push({ ...source, id: 'fresh', type: 'fresh-transfer', sourceAttemptId: 'a', date: first.completedAt,
+    question: 'Fictional B', earned: 2, unaided: true, novelQuestion: true });
+  assert.equal(due('2026-10-12'), undefined);
+  assert.match(due('2026-10-13').reason, /2026-10-13/);
+});
+
 test('planning never writes evidence and share mode suppresses personal render',()=>{const source=readFileSync('public/powerhouse/planning-ui.js','utf8');assert.ok(source.includes('if(shareSafeMode)'));assert.ok(!source.includes('state.attempts.push'));assert.ok(!source.includes('saveState('));assert.ok(source.includes('localStorage.getItem(KEY)!==baseline'));assert.ok(source.includes('esc(e.title)'));});

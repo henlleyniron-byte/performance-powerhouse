@@ -497,6 +497,41 @@ test('restoring date-only history keeps the transfer due across the practice des
   expect((await coreRecord(page)).retests).toEqual(backup.retests);
 });
 
+test('an older backup waits four days after a late transfer on both desks', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.clock.setFixedTime(new Date('2026-07-11T08:00:00+05:30'));
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const sourceId = (await coreRecord(page)).attempts[0].id;
+  await saveAttempt(page, { ...transfer, sourceId, date: '2026-07-08' });
+  const backup = await coreRecord(page);
+  const check = backup.retests.find(row => row.stage === 2);
+  expect(check.due).toBe('2026-07-12');
+  check.due = '2026-07-08';
+  await page.locator('#data-btn').click();
+  await reviewBackup(page, Buffer.from(JSON.stringify(backup)), true);
+  await expect(page.locator('#data-dialog')).toBeHidden();
+
+  for (const path of [commandCentre, '/index.html']) {
+    await page.goto(path);
+    await expect(page.locator('#repair-due-badge')).toHaveText('0');
+    await expect(page.locator('#retest-queue [data-retest-source]')).toHaveText('due 2026-07-12');
+    expect((await coreRecord(page)).retests).toEqual(backup.retests);
+  }
+  await expect(page.locator('#practice-due')).toContainText('0 linked checks due');
+  await expect(page.locator('[data-attempt-id="' + sourceId + '"] .v14-stage')).toContainText('eligibility pending');
+  await expect(page.locator('#next-study-block article').filter({ hasText: 'Delayed retest' })).toContainText('2026-07-12');
+
+  await page.clock.setFixedTime(new Date('2026-07-12T08:00:00+05:30'));
+  await openLedger(page, '/index.html');
+  await expect(page.locator('#practice-due')).toContainText('1 linked check due');
+  await saveAttempt(page, { ...delayed, sourceId, date: '2026-07-12' });
+  const after = await coreRecord(page);
+  expect(after.retests.find(row => row.id === check.id)).toMatchObject({
+    completedByAttemptId: after.attempts.at(-1).id, completedAt: '2026-07-12'
+  });
+});
+
 test('saved marking holds govern the ledger and retest suggestions across tabs and reloads', async ({ page }) => {
   test.setTimeout(90_000);
   await page.clock.setFixedTime(new Date('2026-10-12T08:00:00+05:30'));

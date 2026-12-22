@@ -123,7 +123,7 @@
     },
     {
       "path": "public/al-performance-command-centre.html",
-      "sha256": "2ab9d09c22eb92a80d5d4de95859eb2e393a787915f1295f2535fb72658cbd41",
+      "sha256": "6eb41654ad0606111c4ecdecfc544ea63203f4d3d420903998545facf33f10cb",
       "mode": "100644"
     },
     {
@@ -203,7 +203,7 @@
     },
     {
       "path": "public/data-safety/powerhouse-record-review.js",
-      "sha256": "1ba67f79539b154af38e8f9197414a495eeaaec055127bd8ec792f2bb53342d3",
+      "sha256": "204f2cf75f62055f87845ca28801af6567a836d6702d54fc1d8134183d38410e",
       "mode": "100644"
     },
     {
@@ -218,7 +218,7 @@
     },
     {
       "path": "public/evidence-rules.js",
-      "sha256": "a3655dc33f648622f4181cd49cc5fcd511c58cafaca8147641f210f0c1f46941",
+      "sha256": "bf688bc400f13381720988367a13dd6c95ccb7ecf04df41732f0a8a87de21681",
       "mode": "100644"
     },
     {
@@ -243,7 +243,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "76fc99d8d6e2a5ed0b5648c5da2c2e564801db8454681d52f344c9e788bed0d8",
+      "sha256": "70b255565b6c41505e80dc66ff6184e75d5049d987981f32cbbda316bde1eff3",
       "mode": "100644"
     },
     {
@@ -323,7 +323,7 @@
     },
     {
       "path": "public/powerhouse/launchpad-model.js",
-      "sha256": "7fbcf1567b646c9a5c957eda181fde1012cda0da4b22f28978b4aee9d1e7ed5b",
+      "sha256": "7388928da14c25db27c00531e676e4355e524ae32a1000b77efdee9f97fe59e9",
       "mode": "100644"
     },
     {
@@ -343,7 +343,7 @@
     },
     {
       "path": "public/powerhouse/planning.js",
-      "sha256": "fd164bec44bdb7890dab09c0246baa12595d6eab25067ccc9af7215f623f59e0",
+      "sha256": "cbd1b4bfa09a91331de9cfeeb1959b467b8410ce7118a3ea5cceb7060829fe35",
       "mode": "100644"
     },
     {
@@ -383,7 +383,7 @@
     },
     {
       "path": "public/powerhouse/review-model.js",
-      "sha256": "6389a14617868a979ac99078e84f75ea634c99eda1dedda522c521c9d7b763dc",
+      "sha256": "5565dc4b5e39f5bb2c51ea140187b5a6cf06e5c901f8e2bea428ff44e946a736",
       "mode": "100644"
     },
     {
@@ -538,7 +538,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "e5f457f7290fb56df7e3c785baa5b819fc62fc5889611754c0bd0d1c7bf652ba",
+      "sha256": "11f2335e91d7bb9ecc6838b1e270b147bb2583bbc6d10171e297447e6fa50139",
       "mode": "100644"
     },
     {
@@ -603,7 +603,7 @@
     },
     {
       "path": "tests/evidence-rules.test.mjs",
-      "sha256": "4e2d9c517d78b42ab02646cfbc0b911a2334d0d29c45fa3bee3382395bda235b",
+      "sha256": "076fa10bfe7fea904c94a72b996bc13aa5bbdea8fb67331ecdb6ac1eb83df9d3",
       "mode": "100644"
     },
     {
@@ -638,7 +638,7 @@
     },
     {
       "path": "tests/paper-offline-cache.test.mjs",
-      "sha256": "ae4aa9f3f796037927ccb857044baa085b4b61538201f68e800ffd95bda83bef",
+      "sha256": "e2ede8ec0088aeac079db2b02fd2d210047433ce2dcc70aa05e160bfe23e9b13",
       "mode": "100644"
     },
     {
@@ -698,7 +698,7 @@
     },
     {
       "path": "tests/planning-v8.test.mjs",
-      "sha256": "3ec0d6d41b8b19c338377c16e1bc5196ac57c8a952b4ddeb8ab8087fad47105d",
+      "sha256": "05e3f6a1c4b66b58c27a046051fbfba5da65a825d2d88a40c592480782bac0a1",
       "mode": "100644"
     },
     {
@@ -763,7 +763,7 @@
     },
     {
       "path": "tests/review-summary.test.cjs",
-      "sha256": "5cda446bdf41d4b7adfd81d4b749040689c6f5b69d1baf4f09d2441d6fc4619c",
+      "sha256": "28492dc8a24e47a9f5dba8e9de22b743de8eae0adacd03d7fb09293795fd52d6",
       "mode": "100644"
     },
     {

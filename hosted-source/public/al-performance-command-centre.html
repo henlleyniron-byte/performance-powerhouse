@@ -2283,7 +2283,7 @@ function rebuildRetests(attempts = state.attempts, change = null) {
 }
 
 function actionableRetests() {
-  return PowerhouseEvidence.actionableRetests(state.retests);
+  return PowerhouseEvidence.actionableRetests(state.retests, state.attempts);
 }
 
 function submitAttempt(event) {

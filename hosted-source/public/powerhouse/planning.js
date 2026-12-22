@@ -28,7 +28,7 @@
   const evidence = root.PowerhouseEvidence;
   const checks = retests.filter(r => realDay(r.due));
   const finished = new Set(checks.filter(r => r.stage === 2 && evidence.hasProof(r)).map(r => r.sourceAttemptId));
-  for (const r of evidence.actionableRetests(checks)) {
+  for (const r of evidence.actionableRetests(checks, attempts)) {
     if (r.due > date) break;
     const a = map.get(r.sourceAttemptId);
     if (!a || seen.has(a.id) || chains[a.id]?.keyHold) continue;

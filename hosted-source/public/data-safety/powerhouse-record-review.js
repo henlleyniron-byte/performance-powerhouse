@@ -3,7 +3,8 @@
   const source=attempt.sourceAttemptId||attempt.id,chain=chains?.[source];
   if(chain&&assess){const result=assess(chain,attempts,today);const map={retained:'retained',transfer:'transfer',delayed:'waiting',reattempt:'reattempt',repair:'repair',diagnose:'repair',hold:'repair',scope:'repair'};return {kind:map[result.stage]||'repair',label:result.label,next:result.next,source};}
   const checks = retests.filter(row => row.sourceAttemptId === source);
-  const due = root.PowerhouseEvidence.actionableRetests(checks).find(row => row.due <= today);
+  const original = source === attempt.id ? attempt : attempts.find(a => a.id === source);
+  const due = root.PowerhouseEvidence.actionableRetests(checks, original ? [original] : []).find(row => row.due <= today);
   if(due)return {kind:'ready',label:due.stage===1?'Fresh transfer ready':'Delayed retest ready',next:'Inspect the source and perform an independent marked check; scheduling is not completion.',source};
   if(checks.some(row => !root.PowerhouseEvidence.hasProof(row)))return {kind:'waiting',label:'Retest scheduled · eligibility pending',next:'Check the due date and preceding transfer evidence before claiming a result.',source};
   if(checks.some(row=>row.completedAt&&row.completedAt<=today))return {kind:'recorded',label:'Retest completion recorded',next:'Inspect its actual linked attempt. A completion date alone does not establish mastery.',source};

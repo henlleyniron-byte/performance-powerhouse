@@ -176,6 +176,27 @@ test('a restored delayed check needs a proven transfer and four days even if its
   invalid([{ ...retained, due: early, completedAt: early }, transferred], { ...backupDelayed, date: early });
 });
 
+test('an early schedule cannot offer or credit a check before its evidence window', () => {
+  const early = { ...retests[0], due: backupSource.date };
+  const later = { ...retests[1], id: 'later', due: '2026-10-14' };
+  const history = { ...transferred, id: 'old', completedByAttemptId: null, completedAt: '2026-10-04' };
+  const data = { ratings: {}, attempts: [backupSource, backupTransfer],
+    retests: [later, retests[1], history, transferred] };
+  const before = structuredClone(data);
+  validate(data);
+  const queue = rows => rules.actionableRetests(rows, data.attempts).map(r => [r.id, r.due]);
+  assert.deepEqual(queue([early]), [['1', '2026-10-04']]);
+  assert.deepEqual(queue(data.retests), [
+    ['old', '2026-10-04'], ['2', '2026-10-12'], ['later', '2026-10-14']
+  ]);
+  const match = (answer, rows) => rules.eligibleRetest(answer, rows, data.attempts);
+  assert.equal(match({ ...backupTransfer, date: '2026-10-03' }, [early]), null);
+  assert.equal(match({ ...backupTransfer, date: '2026-10-04' }, [early]), early);
+  assert.equal(match({ ...backupDelayed, date: '2026-10-11' }, [transferred, retests[1]]), null);
+  assert.equal(match(backupDelayed, data.retests), retests[1]);
+  assert.deepEqual(data, before);
+});
+
 test('a backup preserves matching legacy links and rejects conflicting originals without changing the input', () => {
   for (const sourceAttemptId of [backupSource.id, null, '']) {
     const answer = { ...backupTransfer, sourceAttemptId, chainId: backupSource.id };

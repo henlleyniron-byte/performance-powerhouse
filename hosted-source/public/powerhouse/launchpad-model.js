@@ -20,16 +20,16 @@
     const checks = Array.isArray(core?.retests) ? core.retests.filter(r => date(r?.due)) : [];
     if (checks.length) {
       // Keep older standalone reminders separate from the two-stage evidence queue.
-      const reminders = checks.filter(r => r.stage == null && !r.completedAt);
-      const actions = root.PowerhouseEvidence.actionableRetests(checks);
-      for (const r of actions.concat(reminders)) {
-        if (chains?.[r.sourceAttemptId]?.keyHold) continue;
+      const dueFor = root.PowerhouseEvidence.pendingRetestDate(checks, attempts);
+      for (const r of checks) {
+        const dueDate = r.stage == null && !r.completedAt ? r.due : dueFor(r);
+        if (!dueDate || chains?.[r.sourceAttemptId]?.keyHold) continue;
         const label = r.stage === 1 ? 'Fresh transfer' : r.stage === 2 ? 'Delayed retest' : 'Command retest';
-        const due = r.due <= today;
+        const due = dueDate <= today;
         out.push({
           id: 'core-retest:' + String(r.id || r.topicKey) + ':' + r.due,
           subject: String(r.topicKey || '').split('|')[0], title: label + ' · ' + String(r.topicKey || 'chosen topic'),
-          due: r.due, priority: due ? 0 : 3, action: 'Open repair queue', href: '#repairs',
+          due: dueDate, priority: due ? 0 : 3, action: 'Open repair queue', href: '#repairs',
           note: due ? 'Scheduled check due. Completion is unverified.' : 'Upcoming scheduled check.'
         });
       }
