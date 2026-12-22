@@ -218,7 +218,7 @@
     },
     {
       "path": "public/evidence-rules.js",
-      "sha256": "bf688bc400f13381720988367a13dd6c95ccb7ecf04df41732f0a8a87de21681",
+      "sha256": "a52e2c4524edbcf910eed635a69a42f9b6d46cc1eee8da1696b254530009fd16",
       "mode": "100644"
     },
     {
@@ -243,7 +243,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "70b255565b6c41505e80dc66ff6184e75d5049d987981f32cbbda316bde1eff3",
+      "sha256": "1c01abc830ba83d47509ecab08518228fe46623881f512fcadc7b43f3a00433a",
       "mode": "100644"
     },
     {
@@ -538,7 +538,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "11f2335e91d7bb9ecc6838b1e270b147bb2583bbc6d10171e297447e6fa50139",
+      "sha256": "310c1f4506337b1a6cbcd02d532ca782522556300549ee933cc8078b63c216f8",
       "mode": "100644"
     },
     {
@@ -603,7 +603,7 @@
     },
     {
       "path": "tests/evidence-rules.test.mjs",
-      "sha256": "076fa10bfe7fea904c94a72b996bc13aa5bbdea8fb67331ecdb6ac1eb83df9d3",
+      "sha256": "4d13b6dc289ab156f025d0c4d54caa2022c426171689a1cc02f21f3cb4067f4b",
       "mode": "100644"
     },
     {

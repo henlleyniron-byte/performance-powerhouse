@@ -2642,7 +2642,8 @@ function completeEligibleRetests(attempt, attempts) {
 }
 
 function rebuildRetests(attempts = state.attempts, change = null) {
-  const retests = PowerhouseEvidence.rebuildRetests(attempts, state.retests, uid, change);
+  const beforeEdit = change && state.attempts.find(a => a.id === change.id);
+  const retests = PowerhouseEvidence.rebuildRetests(attempts, state.retests, uid, change, beforeEdit);
   state = { ...state, attempts, retests };
 }
 

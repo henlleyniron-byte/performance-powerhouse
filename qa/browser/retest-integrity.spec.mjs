@@ -532,6 +532,50 @@ test('an older backup waits four days after a late transfer on both desks', asyn
   });
 });
 
+test('both desks save early answers without closing a later restored check', async ({ page }) => {
+  test.setTimeout(90_000);
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const backup = await coreRecord(page);
+  const sourceId = backup.attempts[0].id;
+  const [first, second] = backup.retests;
+  first.due = '2026-07-06';
+  second.due = '2026-07-13';
+  await page.locator('#data-btn').click();
+  await reviewBackup(page, Buffer.from(JSON.stringify(backup)), true);
+  await expect(page.locator('#data-dialog')).toBeHidden();
+
+  await openLedger(page, '/index.html');
+  await page.locator(`[data-v6-edit="${sourceId}"]`).click();
+  const note = 'Fictional correction to the units note.';
+  await page.locator('#attempt-note').fill(note);
+  await page.locator('#attempt-form button[type="submit"]').click();
+  await expect(page.locator('#attempt-dialog')).toBeHidden();
+  const edited = await coreRecord(page);
+  expect(edited.attempts[0]).toMatchObject({ id: sourceId, note });
+  expect(edited.retests).toEqual(backup.retests);
+
+  await openLedger(page, commandCentre);
+  await saveAttempt(page, { ...transfer, sourceId });
+  expect((await coreRecord(page)).retests).toEqual(backup.retests);
+  await saveAttempt(page, { ...transfer, sourceId, date: first.due, question: 'Fictional units D' });
+  const linked = await coreRecord(page);
+  expect(linked.retests[0].completedByAttemptId).toBe(linked.attempts[2].id);
+  expect(linked.retests[1]).toEqual(second);
+
+  await openLedger(page, '/index.html');
+  await saveAttempt(page, { ...delayed, sourceId, date: '2026-07-12' });
+  expect((await coreRecord(page)).retests).toEqual(linked.retests);
+  await saveAttempt(page, { ...delayed, sourceId, date: second.due, question: 'Fictional units E' });
+  await page.reload();
+  const saved = await coreRecord(page);
+  expect(saved.attempts).toHaveLength(5);
+  expect(saved.retests.map(r => [r.id, r.due, r.completedByAttemptId])).toEqual([
+    [first.id, first.due, saved.attempts[2].id],
+    [second.id, second.due, saved.attempts[4].id]
+  ]);
+});
+
 test('saved marking holds govern the ledger and retest suggestions across tabs and reloads', async ({ page }) => {
   test.setTimeout(90_000);
   await page.clock.setFixedTime(new Date('2026-10-12T08:00:00+05:30'));

@@ -254,8 +254,10 @@ globalThis.PowerhouseEvidence = Object.freeze({
     }
     return links;
   },
-  rebuildRetests(attempts, previous, makeId, change = null) {
+  rebuildRetests(attempts, previous, makeId, change = null, beforeEdit = null) {
     const historical = this.completedLinks(previous);
+    const previousTransfers = this.firstTransfers(previous);
+    const initialDue = (date, stage) => stage === 1 ? this.firstRetestDate(date, 1) : this.addDays(date, 7);
     // A proof can move from one original to another or be explicitly unlinked.
     // Rebuild both ends of that edit and leave unrelated backup rows untouched.
     const affected = change && new Set([change.id]);
@@ -276,7 +278,7 @@ globalThis.PowerhouseEvidence = Object.freeze({
       existing.get(key).push({ row, index });
       return null;
     });
-    const queues = new Map();
+    const queues = new Map(), savedDelays = new Set();
     // Process each proof against its own original and at most two stages. A late
     // transfer can move the delayed check, so replay in the order work was done.
     const ordered = attempts
@@ -289,17 +291,23 @@ globalThis.PowerhouseEvidence = Object.freeze({
         if (attempt.earned === attempt.total && !attempt.error && !Number(attempt.guesses || 0)
             && (attempt.trustedEarned == null || attempt.trustedEarned === attempt.total)) continue;
         const stages = [];
+        const oldDate = beforeEdit?.id === attempt.id ? beforeEdit.date : attempt.date;
         for (const stage of [1, 2]) {
-          // Some backups contain more than one check for a stage. Keep their
-          // individual IDs and dates so eligibleRetest can choose the earliest.
           const slots = existing.get(attempt.id + '|' + stage) || [{ row: {}, index: result.length }];
-          const due = stage === 1 ? this.firstRetestDate(attempt.date, stage) : this.addDays(attempt.date, 7);
+          const due = initialDue(attempt.date, stage);
+          // Only a generated date should move earlier when its original is
+          // corrected or a late transfer is moved, deleted or disqualified.
+          const transfer = stage === 2 && previousTransfers.get(attempt.id);
+          const oldDefault = transfer ? this.firstRetestDate(transfer.completedAt, 2)
+            : oldDate === attempt.date ? due : initialDue(oldDate, stage);
           for (const { row, index } of slots) {
+            const keepLater = row.due > due && (slots.length > 1 || row.due !== oldDefault);
             const check = {
               ...row, id: row.id || makeId(), sourceAttemptId: attempt.id, topicKey: attempt.topicKey,
-              stage, due: slots.length > 1 && row.due > due ? row.due : due, completedAt: null
+              stage, due: keepLater ? row.due : due, completedAt: null
             };
             delete check.completedByAttemptId;
+            if (stage === 2 && keepLater) savedDelays.add(check);
             result[index] = check;
             stages.push(check);
           }
@@ -322,8 +330,10 @@ globalThis.PowerhouseEvidence = Object.freeze({
       if (match.stage === 1 && queue.evidence.length === 1) {
         queue.evidence.push(proof);
         const earliest = this.firstRetestDate(attempt.date, 2);
+        // The queue and grading already enforce this minimum. Keep a later
+        // imported date available in case the transfer is undone.
         for (const row of queue.stages) {
-          if (row.stage === 2 && row.due < earliest) row.due = earliest;
+          if (row.stage === 2 && row.due < earliest && !savedDelays.has(row)) row.due = earliest;
         }
       }
     }
