@@ -210,7 +210,7 @@ globalThis.PowerhouseEvidence = Object.freeze({
     return data;
   },
   validateRetestProofs(linked, attemptsById) {
-    const credited = new Set(), transfers = new Map();
+    const credited = new Set(), transfers = this.firstTransfers(linked[0]);
     // File order is arbitrary. Verify transfers first, then check each delayed
     // answer against the first actual transfer for that exact original.
     for (const stage of linked) {
@@ -235,14 +235,10 @@ globalThis.PowerhouseEvidence = Object.freeze({
         const pending = { ...row, completedAt: null };
         const checks = transfer ? [transfer, pending] : [pending];
         const evidence = transfer ? [source, attemptsById.get(transfer.completedByAttemptId)] : [source];
-        const earliest = this.addDays(transfer?.completedAt ?? source.date, transfer ? 4 : 3);
-        if (answer.date < earliest || this.eligibleRetest(proof, checks, evidence) !== pending) {
+        if (this.eligibleRetest(proof, checks, evidence) !== pending) {
           throw Error('A retest answer does not meet the timing or marking rules');
         }
         credited.add(answer.id);
-        const first = transfers.get(source.id);
-        if (row.stage === 1 && (!first || row.completedAt < first.completedAt ||
-            (row.completedAt === first.completedAt && row.due < first.due))) transfers.set(source.id, row);
       }
     }
   },
@@ -297,7 +293,7 @@ globalThis.PowerhouseEvidence = Object.freeze({
           // Some backups contain more than one check for a stage. Keep their
           // individual IDs and dates so eligibleRetest can choose the earliest.
           const slots = existing.get(attempt.id + '|' + stage) || [{ row: {}, index: result.length }];
-          const due = this.addDays(attempt.date, stage === 1 ? 3 : 7);
+          const due = stage === 1 ? this.firstRetestDate(attempt.date, stage) : this.addDays(attempt.date, 7);
           for (const { row, index } of slots) {
             const check = {
               ...row, id: row.id || makeId(), sourceAttemptId: attempt.id, topicKey: attempt.topicKey,
@@ -325,7 +321,7 @@ globalThis.PowerhouseEvidence = Object.freeze({
       match.completedByAttemptId = attempt.id;
       if (match.stage === 1 && queue.evidence.length === 1) {
         queue.evidence.push(proof);
-        const earliest = this.addDays(attempt.date, 4);
+        const earliest = this.firstRetestDate(attempt.date, 2);
         for (const row of queue.stages) {
           if (row.stage === 2 && row.due < earliest) row.due = earliest;
         }
@@ -345,15 +341,48 @@ globalThis.PowerhouseEvidence = Object.freeze({
   hasProof(row) {
     return Boolean(row.completedAt && row.completedByAttemptId);
   },
-  actionableRetests(retests) {
-    const transfers = new Set();
+  firstRetestDate(start, stage, due) {
+    const days = stage === 1 ? 3 : 4;
+    // Most saved schedules already respect the interval. Avoid formatting
+    // thousands of identical ISO dates while rendering a large ledger.
+    if (due && Date.parse(due) - Date.parse(start) >= days * 86400000) return due;
+    if (!this.validDate(start)) return null;
+    return this.addDays(start, days);
+  },
+  firstTransfers(retests) {
+    const transfers = new Map();
     for (const row of retests) {
-      if (row.stage === 1 && this.hasProof(row)) transfers.add(row.sourceAttemptId);
+      if (row?.stage !== 1 || !this.hasProof(row)) continue;
+      const first = transfers.get(row.sourceAttemptId);
+      if (!first || row.completedAt < first.completedAt ||
+          (row.completedAt === first.completedAt && row.due < first.due)) {
+        transfers.set(row.sourceAttemptId, row);
+      }
     }
-    // Legacy entries with just a date still need an exact, independent proof.
-    return retests.filter(row => !this.hasProof(row) &&
-      (row.stage === 1 || (row.stage === 2 && transfers.has(row.sourceAttemptId))))
-      .sort((a, b) => a.due.localeCompare(b.due));
+    return transfers;
+  },
+  pendingRetestDate(retests, attempts = []) {
+    // Link by original ID before reading delayed rows. A backup can list them
+    // first, or include older date-only history that never unlocked a check.
+    const transfers = this.firstTransfers(retests), originals = new Map();
+    for (const attempt of attempts) if (attempt) originals.set(attempt.id, attempt.date);
+    return row => {
+      if (this.hasProof(row) || (row.stage !== 1 && row.stage !== 2)) return null;
+      const start = row.stage === 1 ? originals.get(row.sourceAttemptId)
+        : transfers.get(row.sourceAttemptId)?.completedAt;
+      if (typeof start !== 'string') return row.stage === 1 ? row.due : null;
+      // Backups may store the original due date even after a late transfer.
+      return this.firstRetestDate(start.slice(0, 10), row.stage, row.due);
+    };
+  },
+  actionableRetests(retests, attempts) {
+    const dueFor = this.pendingRetestDate(retests, attempts);
+    const pending = [];
+    for (const row of retests) {
+      const due = dueFor(row);
+      if (due) pending.push(row.due === due ? row : { ...row, due });
+    }
+    return pending.sort((a, b) => a.due.localeCompare(b.due));
   },
   eligibleRetest(attempt, retests, attempts) {
     const stage = attempt.type === 'fresh-transfer' ? 1 : attempt.type === 'delayed-retest' ? 2 : 0;
@@ -365,13 +394,18 @@ globalThis.PowerhouseEvidence = Object.freeze({
     const source = attempts.find(item => item.id === attempt.sourceAttemptId);
     if (!source || source.topicKey !== attempt.topicKey || !question || !(source.date < attempt.date) || reference(source.question) === question) return null;
 
+    let start = source.date;
     if (stage === 2) {
-      const transfer = retests.find(item => item.sourceAttemptId === source.id && item.stage === 1);
-      if (!transfer?.completedAt || !(transfer.completedAt < attempt.date)) return null;
+      const transfer = this.firstTransfers(retests).get(source.id);
+      if (!transfer) return null;
+      start = transfer.completedAt;
       const differentQuestion = attempts.some(item =>
         item.id === transfer.completedByAttemptId && reference(item.question) !== question);
       if (!differentQuestion) return null;
     }
+
+    const firstDate = this.firstRetestDate(start, stage);
+    if (!firstDate || attempt.date < firstDate) return null;
 
     let earliest = null;
     for (const retest of retests) {
