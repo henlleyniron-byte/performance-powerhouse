@@ -367,6 +367,8 @@ test('moving a legacy transfer keeps its backup restorable and clearing it remov
 
   async function changeSource(from, to) {
     await page.locator(`[data-v6-edit="${check.id}"]`).click();
+    await expect(page.locator('#attempt-dialog')).toBeVisible();
+    await expect(page.locator('#v6-edit-id')).toHaveValue(check.id);
     await expect(page.locator('#fs-source')).toHaveValue(from);
     await page.locator('#fs-source').selectOption(to);
     await page.locator('#attempt-form button[type="submit"]').click();
@@ -442,14 +444,15 @@ for (const [path, panel] of [['/index.html', 'review'], [commandCentre, 'repairs
     for (const reducedMotion of ['reduce', 'no-preference']) {
       await page.emulateMedia({ reducedMotion });
       await page.locator(`#app-tabs [data-panel="${panel}"]`).click();
-      // Measure in the same task as activation so a later animation cannot hide the jump.
+      // Use the page default when revealing off-screen content. Forcing instant
+      // scrolling here would hide an animation that can move a button mid-click.
       const offsets = await page.locator('#app-tabs [data-panel="command"]').evaluate(tab => {
-        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+        window.scrollTo(0, document.documentElement.scrollHeight);
         const previous = window.scrollY;
         tab.click();
         return { previous, current: window.scrollY };
       });
-      expect(offsets.previous).toBeGreaterThan(0);
+      expect(offsets.previous, reducedMotion).toBeGreaterThan(0);
       expect(offsets.current, reducedMotion).toBe(0);
       await expect(page.locator('#panel-command')).toBeVisible();
     }
