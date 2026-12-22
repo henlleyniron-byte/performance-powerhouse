@@ -42,7 +42,8 @@ test('a workbench upgrade revalidates the retest desk, planner and private revie
 
   // An ordinary request can reuse a fresh HTTP response from the previous version.
   const workbench = [
-    '/index.html', '/data-safety/powerhouse-core-ui.js', '/powerhouse/app.js',
+    '/index.html', '/al-performance-command-centre.html', '/evidence-rules.js',
+    '/data-safety/powerhouse-core-ui.js', '/powerhouse/app.js',
     '/powerhouse/execution-v10.js', '/powerhouse/launchpad-model.js', '/powerhouse/launchpad-ui.js',
     '/powerhouse/planning.js', '/powerhouse/planning-ui.js', '/powerhouse/review-model.js',
     '/powerhouse/verification-ui.js', '/powerhouse/workspace-v12.js'

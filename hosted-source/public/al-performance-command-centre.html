@@ -1856,7 +1856,8 @@ function navigate(panel) {
   document.querySelectorAll('#app-tabs .tab').forEach(t => t.classList.toggle('active', t.dataset.panel === panel));
   document.querySelectorAll('main > .content').forEach(c => c.classList.toggle('active', c.id === `panel-${panel}`));
   if (panel === 'course') renderCourseCorrection();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  // Start the new panel at the top without scrolling through its controls.
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function buildSubjectPanel(subject) {

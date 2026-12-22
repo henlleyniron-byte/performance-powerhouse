@@ -123,7 +123,7 @@
     },
     {
       "path": "public/al-performance-command-centre.html",
-      "sha256": "6208a1eaaee38a9f19a5c607e993079f894076746ef4e3d934b9f190e0327f8b",
+      "sha256": "965a211be617b60c071b1d4e1428e9e59f7b967ae0f16167ff4ab5fc51ca269f",
       "mode": "100644"
     },
     {
@@ -243,7 +243,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "74aea88b8c61ca35bcd4c90ce8a63818169a8bdd96da45260cc57717099f3b55",
+      "sha256": "5be447e028264fe7f3b502275050d18969a2002a0cc677ec1c5427070654a9fd",
       "mode": "100644"
     },
     {
@@ -538,7 +538,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "58950b5f14a4ad649f845db3e936a36f74dd55a817affc95426a6a642ce70170",
+      "sha256": "e5f457f7290fb56df7e3c785baa5b819fc62fc5889611754c0bd0d1c7bf652ba",
       "mode": "100644"
     },
     {
@@ -638,7 +638,7 @@
     },
     {
       "path": "tests/paper-offline-cache.test.mjs",
-      "sha256": "0e9b62faec6c9c23bbc82cac886cf492f1ae5410e98436576bb5d93ce406d21c",
+      "sha256": "ae4aa9f3f796037927ccb857044baa085b4b61538201f68e800ffd95bda83bef",
       "mode": "100644"
     },
     {

@@ -432,6 +432,31 @@ test('an invalid transfer cannot replace saved work through either backup picker
   expect(await coreRecord(page)).toEqual(before);
 });
 
+for (const [path, panel] of [['/index.html', 'review'], [commandCentre, 'repairs']]) {
+  test(`returning from ${panel} shows Command at the top immediately on ${path}`, async ({ page }) => {
+    await startPrivateWorkbench(page);
+    await saveAttempt(page, original);
+    if (path === commandCentre) await page.goto(path);
+    const before = await coreRecord(page);
+
+    for (const reducedMotion of ['reduce', 'no-preference']) {
+      await page.emulateMedia({ reducedMotion });
+      await page.locator(`#app-tabs [data-panel="${panel}"]`).click();
+      // Measure in the same task as activation so a later animation cannot hide the jump.
+      const offsets = await page.locator('#app-tabs [data-panel="command"]').evaluate(tab => {
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+        const previous = window.scrollY;
+        tab.click();
+        return { previous, current: window.scrollY };
+      });
+      expect(offsets.previous).toBeGreaterThan(0);
+      expect(offsets.current, reducedMotion).toBe(0);
+      await expect(page.locator('#panel-command')).toBeVisible();
+    }
+    expect((await coreRecord(page)).retests).toEqual(before.retests);
+  });
+}
+
 test('restoring date-only history keeps the transfer due across the practice desk, review and backup comparison', async ({ page }) => {
   test.setTimeout(60_000);
   await startPrivateWorkbench(page);
