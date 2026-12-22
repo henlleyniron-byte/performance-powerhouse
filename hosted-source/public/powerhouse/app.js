@@ -25,7 +25,10 @@
     document.querySelectorAll('[data-v6-close]').forEach(b=>b.onclick=()=>el(b.dataset.v6Close).close());
     el('attempt-form').insertAdjacentHTML('afterbegin','<input type="hidden" id="v6-edit-id"><input type="hidden" id="v6-source-id">');
     el('data-dialog').querySelector('.dialog-body').insertAdjacentHTML('beforeend', '<div class="field" style="margin-top:20px"><label for="v6-recovery-select">Recovery snapshots</label><select id="v6-recovery-select"></select><button class="secondary-btn" id="v6-restore-recovery" type="button" style="margin-top:10px">Restore selected snapshot</button></div>');
-    el('data-btn').addEventListener('click',renderRecovery);el('backup-health').addEventListener('click',renderRecovery);
+    el('data-btn').addEventListener('click', renderRecovery);
+    el('data-dialog').addEventListener('close', event => {
+      if (!event.currentTarget.open) recoveryAtOpen = null;
+    });
     el('v6-restore-recovery').onclick=restoreRecovery;
     const nav=el('app-tabs'),tools=document.createElement('details');tools.className='v6-tools-menu';tools.innerHTML='<summary>Study tools · tracker, resources and subject Intelligence</summary><nav aria-label="Study tools"></nav>';
     nav.querySelectorAll('a').forEach(a=>tools.querySelector('nav').append(a));document.querySelector('main').prepend(tools);
@@ -50,6 +53,7 @@
       if (!dialog.open) clearComparison();
     });
     function leavePrivateView() {
+      recoveryAtOpen = null;
       cloudView++;
       clearTimeout(saveDelay);
       const interrupted = cloud.busy || cloud.review;
@@ -81,13 +85,39 @@
     window.addEventListener('powerhouse-verification-changed',renderLedger);
     document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!document.querySelector('dialog[open]')){e.preventDefault();openAttemptDialog()}});
   }
-  function recoverySnapshots(){
+  // A different tab can prepend a snapshot even if its subsequent ledger save fails.
+  // Keep the exact list behind the displayed positions only while reviewing it.
+  let recoveryAtOpen = null;
+  function renderRecovery() {
+    if (!backupImportPrivate() || !el('data-dialog')?.open) return;
+    recoveryAtOpen = null;
+    const picker = el('v6-recovery-select');
+    const restore = el('v6-restore-recovery');
+    restore.disabled = true;
     try {
-      const rows = JSON.parse(recoveryBytes() ?? '[]');
-      return Array.isArray(rows) && rows.every(row => row?.state && typeof row.state === 'object' && !Array.isArray(row.state)) ? rows : [];
-    } catch { return []; }
+      const raw = recoveryBytes();
+      const rows = JSON.parse(raw ?? '[]');
+      if (!Array.isArray(rows) || rows.some(row => !row?.state || typeof row.state !== 'object' || Array.isArray(row.state))) {
+        throw new Error('Invalid recovery list');
+      }
+      const options = rows.map((row, index) => {
+        const date = new Date(row.at).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' });
+        return new Option(`${date} · ${row.label} · ${row.state.attempts?.length || 0} attempts`, String(index));
+      });
+      picker.replaceChildren(...(options.length ? options : [new Option('No recovery snapshots yet')]));
+      recoveryAtOpen = raw;
+      restore.disabled = !options.length;
+    } catch {
+      picker.replaceChildren(new Option('Recovery snapshots unavailable'));
+    }
   }
-  function renderRecovery(){const rows=recoverySnapshots();el('v6-recovery-select').innerHTML=rows.length?rows.map((r,i)=>`<option value="${i}">${esc(new Date(r.at).toLocaleString('en-GB',{timeZone:'Asia/Colombo'}))} · ${esc(r.label)} · ${r.state?.attempts?.length||0} attempts</option>`).join(''):'<option>No recovery snapshots yet</option>';el('v6-restore-recovery').disabled=!rows.length;}
+  function checkRecoveryList(raw) {
+    if (raw !== null && raw === recoveryAtOpen && raw === recoveryBytes()) return true;
+    recoveryAtOpen = null;
+    el('v6-restore-recovery').disabled = true;
+    reportBackupStatus('Recovery snapshots changed. Nothing was restored. Close and reopen Profile & backup, then choose again.');
+    return false;
+  }
   async function restoreRecovery() {
     const dialog = el('data-dialog');
     if (!backupImportPrivate() || !dialog?.open) return;
@@ -96,13 +126,15 @@
     let replaced = false;
     try {
       const selection = el('v6-recovery-select').value;
-      const raw = recoveryBytes();
-      const row = recoverySnapshots()[Number(selection)];
+      const raw = recoveryAtOpen;
+      if (!checkRecoveryList(raw)) return;
+      const row = JSON.parse(raw)[Number(selection)];
       const before = backupImportSignature();
       if (!row || !confirm('Restore the snapshot with ' + (row.state?.attempts?.length || 0) + ' attempts? A recovery copy of your current ledger will be saved first.')) return;
       await new Promise(resolve => setTimeout(resolve, 0));
       if (!dialog.open || !backupImportPrivate()) return;
-      if (revision !== backupImportRevision || raw !== recoveryBytes() || selection !== el('v6-recovery-select').value || before !== backupImportSignature()) {
+      if (!checkRecoveryList(raw)) return;
+      if (revision !== backupImportRevision || selection !== el('v6-recovery-select').value || before !== backupImportSignature()) {
         reportBackupStatus('Restore cancelled because the selection or saved records changed. Review the latest copies first.');
         return;
       }

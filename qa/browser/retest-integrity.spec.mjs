@@ -251,6 +251,63 @@ test('a refused reset keeps the live Command Centre ledger in the paused downloa
   expect(await coreRecord(page)).toEqual(before);
 });
 
+test('a recovery selection cannot switch to another snapshot after a refused reset in a second tab', async ({ page, context }) => {
+  test.setTimeout(60_000);
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const sourceId = (await coreRecord(page)).attempts[0].id;
+  await saveAttempt(page, { ...transfer, sourceId });
+  const linked = await coreRecord(page);
+  const transferId = linked.attempts[1].id;
+  expect(linked.retests[0].completedByAttemptId).toBe(transferId);
+
+  // Keep the linked version in recovery and remove the link from the working copy.
+  await page.locator(`[data-v6-edit="${transferId}"]`).click();
+  await page.locator('#fs-source').selectOption('');
+  await page.locator('#attempt-form button[type="submit"]').click();
+  await expect(page.locator('#attempt-dialog')).toBeHidden();
+  const current = await coreRecord(page);
+  expect(current.retests.every(row => !row.completedAt)).toBe(true);
+  await page.locator('#data-btn').click();
+  const picker = page.locator('#v6-recovery-select');
+  await expect(picker.locator('option:checked')).toContainText('pre-attempt-edit');
+
+  // The snapshot fits but the ledger write fails. Both copies have two attempts.
+  const other = await context.newPage();
+  await other.goto('/index.html');
+  await refuseWrites(other);
+  await other.locator('#data-btn').click();
+  await requestReset(other);
+  await expect(other.locator('#data-dialog .backup-import-status')).toContainText('Reset could not be saved');
+  await other.close();
+  const history = () => page.evaluate(key => localStorage.getItem(key), recoveryKey);
+  const saved = await history();
+  expect(JSON.parse(saved).map(row => row.label)).toEqual(['pre-reset', 'pre-attempt-edit']);
+  expect(await coreRecord(page)).toEqual(current);
+
+  const restore = page.locator('#v6-restore-recovery');
+  const prompts = [];
+  page.on('dialog', dialog => { prompts.push(dialog.message()); return dialog.accept(); });
+  await restore.click();
+  await expect(page.locator('#data-dialog .backup-import-status')).toContainText('Recovery snapshots changed');
+  await expect(restore).toBeDisabled();
+  expect(prompts).toHaveLength(0);
+  expect(await history()).toBe(saved);
+  expect(await coreRecord(page)).toEqual(current);
+
+  await page.locator('#data-dialog [data-close-data]').click();
+  await page.locator('#data-btn').click();
+  await picker.selectOption('1');
+  await expect(picker.locator('option:checked')).toContainText('pre-attempt-edit');
+  await restore.click();
+  await expect(page.locator('#data-dialog')).toBeHidden();
+  expect(prompts).toHaveLength(1);
+  await page.reload();
+  const restored = await coreRecord(page);
+  expect(restored.attempts).toEqual(linked.attempts);
+  expect(restored.retests).toEqual(linked.retests);
+});
+
 test('V22 can undo a reset with exact proof links and the original evidence cycle', async ({ page }) => {
   test.setTimeout(60_000);
   await startPrivateWorkbench(page);
