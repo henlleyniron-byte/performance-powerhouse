@@ -2710,6 +2710,12 @@ function submitAttempt(event) {
   if (existingIndex >= 0) {
     if (snapshotState('pre-attempt-edit') === false) { toast('Edit paused. Your draft and existing recovery history are still available.'); return; }
     const original = attempts[existingIndex];
+    // Older checks also name the original in chainId. Only change that link
+    // when the selection shown by the editor was moved or cleared.
+    if (original.chainId) {
+      const previousSource = original.sourceAttemptId || PowerhouseEvidence.completedLinks(state.retests)[original.id] || null;
+      if (attempt.sourceAttemptId !== previousSource) attempt.chainId = attempt.sourceAttemptId;
+    }
     attempts[existingIndex] = { ...original, ...attempt, createdAt: original.createdAt, updatedAt: attempt.createdAt };
   } else attempts.push(attempt);
   const closedRetest = completeEligibleRetests(attempt, attempts);

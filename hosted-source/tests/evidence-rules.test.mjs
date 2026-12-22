@@ -190,3 +190,19 @@ test('a backup preserves matching legacy links and rejects conflicting originals
     assert.equal(JSON.stringify(conflict), originalBytes);
   }
 });
+
+test('replaying a check with conflicting original IDs keeps it uncredited and restorable', () => {
+  const other = { ...backupSource, id: 'other', question: 'Another original' };
+  const answer = { ...backupTransfer, chainId: other.id };
+  const attempts = [backupSource, other, answer];
+  const rows = [...retests, ...retests.map(row => ({
+    ...row, id: 'other-' + row.id, sourceAttemptId: other.id
+  }))];
+  const data = { ratings: {}, attempts, retests: rows };
+  const before = structuredClone(data);
+  validate(data);
+  const replayed = rules.rebuildRetests(attempts, rows, () => assert.fail('Keep both schedules'), backupSource);
+  assert.deepEqual(replayed, rows);
+  assert.deepEqual(data, before);
+  validate({ ...data, retests: replayed });
+});

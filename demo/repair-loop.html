@@ -358,6 +358,8 @@ globalThis.PowerhouseEvidence = Object.freeze({
   eligibleRetest(attempt, retests, attempts) {
     const stage = attempt.type === 'fresh-transfer' ? 1 : attempt.type === 'delayed-retest' ? 2 : 0;
     if (!stage || attempt.unaided !== true || attempt.novelQuestion !== true || !(attempt.total > 0) || attempt.earned !== attempt.total || attempt.error || Number(attempt.guesses ?? 0) !== 0 || (attempt.trustedEarned != null && attempt.trustedEarned !== attempt.total)) return null;
+    // Replay must not award a link that backup validation would reject.
+    if (attempt.chainId != null && attempt.chainId !== '' && attempt.chainId !== attempt.sourceAttemptId) return null;
     const reference = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
     const question = reference(attempt.question);
     const source = attempts.find(item => item.id === attempt.sourceAttemptId);

@@ -346,6 +346,59 @@ test('V22 can undo a reset with exact proof links and the original evidence cycl
   await expect(page.locator('#cycle-subject')).toHaveValue('physics');
 });
 
+test('moving a legacy transfer keeps its backup restorable and clearing it removes both links', async ({ page }) => {
+  test.setTimeout(60_000);
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  await saveAttempt(page, { ...original, question: 'Fictional units D', date: '2026-07-02' });
+  const [first, second] = (await coreRecord(page)).attempts;
+  await saveAttempt(page, { ...transfer, sourceId: first.id });
+  await saveAttempt(page, { ...delayed, sourceId: first.id });
+
+  // The older backup identifies the original through the check and its completed retest.
+  const legacy = await coreRecord(page);
+  const check = legacy.attempts[2];
+  check.chainId = first.id;
+  check.sourceAttemptId = null;
+  await page.locator('#data-btn').click();
+  await reviewBackup(page, Buffer.from(JSON.stringify(legacy)), true);
+  await expect(page.locator('#data-dialog')).toBeHidden();
+  await openLedger(page, '/index.html');
+
+  async function changeSource(from, to) {
+    await page.locator(`[data-v6-edit="${check.id}"]`).click();
+    await expect(page.locator('#fs-source')).toHaveValue(from);
+    await page.locator('#fs-source').selectOption(to);
+    await page.locator('#attempt-form button[type="submit"]').click();
+    await expect(page.locator('#attempt-dialog')).toBeHidden();
+    return coreRecord(page);
+  }
+  const moved = await changeSource(first.id, second.id);
+  expect(moved.attempts[2]).toMatchObject({ id: check.id, sourceAttemptId: second.id, chainId: second.id });
+  expect(moved.retests.map(row => row.id)).toEqual(legacy.retests.map(row => row.id));
+  expect(moved.retests.filter(row => row.completedAt)).toEqual([
+    expect.objectContaining({ sourceAttemptId: second.id, stage: 1, completedByAttemptId: check.id })
+  ]);
+  const prior = await page.evaluate(key => JSON.parse(localStorage.getItem(key))[0].state, recoveryKey);
+  expect(prior.attempts[2]).toEqual(check);
+  expect(prior.retests).toEqual(legacy.retests);
+
+  await page.locator('#data-btn').click();
+  const backup = await downloadLedger(page);
+  await page.locator('#data-dialog [data-close-data]').click();
+  const cleared = await changeSource(second.id, '');
+  expect(cleared.attempts[2]).toMatchObject({ id: check.id, sourceAttemptId: null, chainId: null });
+  expect(cleared.retests.every(row => !row.completedAt)).toBe(true);
+
+  await page.locator('#data-btn').click();
+  await reviewBackup(page, backup, true);
+  await expect(page.locator('#data-dialog')).toBeHidden();
+  await page.reload();
+  const restored = await coreRecord(page);
+  expect(restored.attempts).toEqual(moved.attempts);
+  expect(restored.retests).toEqual(moved.retests);
+});
+
 test('an invalid transfer cannot replace saved work through either backup picker', async ({ page }) => {
   await startPrivateWorkbench(page);
   await saveAttempt(page, original);

@@ -218,7 +218,7 @@
     },
     {
       "path": "public/evidence-rules.js",
-      "sha256": "867947eb9f1a84bcc3818411406331493fbb5318fbaaa0bfa3e3beff728c7638",
+      "sha256": "a3655dc33f648622f4181cd49cc5fcd511c58cafaca8147641f210f0c1f46941",
       "mode": "100644"
     },
     {
@@ -243,7 +243,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "ec05cc825db7ed50fe064dbacc86b3d5f3d9fc80528f5faf63135955db8c2951",
+      "sha256": "74aea88b8c61ca35bcd4c90ce8a63818169a8bdd96da45260cc57717099f3b55",
       "mode": "100644"
     },
     {
@@ -603,7 +603,7 @@
     },
     {
       "path": "tests/evidence-rules.test.mjs",
-      "sha256": "36547f4ca4fe1fa21cd0da24fbc8755afd9e8d048a95e2ced4808c82fafe83ae",
+      "sha256": "4e2d9c517d78b42ab02646cfbc0b911a2334d0d29c45fa3bee3382395bda235b",
       "mode": "100644"
     },
     {
