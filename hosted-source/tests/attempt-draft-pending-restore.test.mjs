@@ -239,7 +239,18 @@ domTest('live shared URL, shared body and global privacy flag refuse captured re
 });
 
 domTest('normal private autosave and exact saved-original export still work independently of restoration',async()=>{
- const q=await mount(),raw=q.values.get(KEY);q.exportButton.click();assert.equal(await q.blob.text(),raw);q.context.openAttemptDialog();q.edit('attempt-question','Normally autosaved attempt');q.edit('marks-earned','3');q.flush();
- assert.equal(JSON.parse(q.values.get(KEY)).fields['attempt-question'],'Normally autosaved attempt');assert.ok(q.writes>0);assert.equal(JSON.parse(q.values.get(KEY+'__trinity_originals_v1')).some(copy=>copy.raw===raw),true);
- q.exportButton.click();assert.equal(await q.blob.text(),q.values.get(KEY));assert.equal(q.context.state.attempts.length,1);assert.equal(q.context.state.retests[0].completedAt,null);
+ const q = await mount(), raw = q.values.get(KEY);
+ const before = structuredClone(q.context.state);
+ q.exportButton.click();
+ assert.equal(await q.blob.text(), raw);
+ q.context.openAttemptDialog();
+ q.edit('attempt-question', 'Normally autosaved attempt');
+ q.edit('marks-earned', '3');
+ q.flush();
+ assert.equal(JSON.parse(q.values.get(KEY)).fields['attempt-question'], 'Normally autosaved attempt');
+ assert.ok(q.writes > 0);
+ assert.ok(JSON.parse(q.values.get(KEY+'__trinity_originals_v1')).some(copy => copy.raw === raw));
+ q.exportButton.click();
+ assert.equal(await q.blob.text(), q.values.get(KEY));
+ assert.deepEqual(q.context.state, before);
 });
