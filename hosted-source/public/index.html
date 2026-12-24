@@ -2728,6 +2728,7 @@ function submitAttempt(event) {
   if (!saveState()) { state=previousState; toast('This attempt was not saved. Keep the form open and export its draft before leaving.'); return; }
   rememberAttemptContext(attempt.subject, attempt.topicKey);
   $('attempt-dialog').close();
+  $('attempt-form').dispatchEvent(new Event('powerhouse-attempt-saved'));
   refreshAll();
   if (existingIndex < 0 && attempt.sourceAttemptId &&
       window.PowerhouseVerificationDesk?.reviewSavedCheck(attempt.id)) {

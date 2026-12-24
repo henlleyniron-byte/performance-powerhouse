@@ -141,10 +141,15 @@ domTest('saving a correction rechecks the target if it disappeared after opening
  q.context.saveState = () => assert.fail('A missing edit must not write the ledger');
  vm.runInContext(readFileSync('public/powerhouse/model.js', 'utf8'), q.context);
  vm.runInContext(submit, q.context);
- q.context.submitAttempt({preventDefault() {}});
+ q.form.addEventListener('submit', q.context.submitAttempt);
+ q.form.dispatchEvent(new q.window.Event('submit', {cancelable: true}));
  assert.match(message, /no longer in Evidence/);
  assert.equal(q.dialog.open, true);
  assert.deepEqual(q.collect(), fields);
+ // Cancelling in the same task as the rejected save must keep the draft recoverable.
+ q.dialog.close();
+ q.flush(0);
+ assert.equal(q.window.PowerhouseAttemptDraft.recoveryStatus(), 'restore');
  assert.equal(q.attemptedWrites, 0);
  assert.equal(JSON.stringify(q.context.state), before);
 });

@@ -84,6 +84,44 @@ test('both retest queues preserve an unfinished correction and reopen the right 
   expect(await coreRecord(page)).toEqual(corrected);
 });
 
+test('saving unchanged ledger entries keeps an unfinished correction available after reload', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-07-12T08:00:00+05:30'));
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, { question: 'Fictional graph A', date: '2026-07-01', earned: 2 });
+  await saveAttempt(page, { question: 'Fictional graph B', date: '2026-07-02', earned: 3 });
+  const before = await coreRecord(page);
+  const [first, second] = before.attempts;
+  const dialog = page.locator('#attempt-dialog');
+  const save = dialog.locator('button[type=submit]');
+  const note = 'Fictional correction to graph A';
+  await page.locator(`[data-v6-edit="${first.id}"]`).click();
+  await dialog.locator('#attempt-note').fill(note);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect.poll(async () => (await savedDraft(page))?.fields['attempt-note']).toBe(note);
+  const raw = await page.evaluate(key => localStorage.getItem(key), draftKey);
+
+  // Even opening the same row from the ledger loads the old note, not the draft.
+  for (const row of [second, first]) {
+    await page.locator(`[data-v6-edit="${row.id}"]`).click();
+    await expect(dialog.locator('#attempt-note')).toHaveValue(row.note);
+    await save.click();
+    await expect(dialog).toBeHidden();
+    expect(await page.evaluate(key => localStorage.getItem(key), draftKey)).toBe(raw);
+  }
+
+  await page.reload();
+  await page.waitForFunction(() => Boolean(window.PowerhouseAttemptDraft));
+  await page.locator('#app-tabs [data-panel="attempts"]').click();
+  await page.locator('#v14-draft-restore').click();
+  await expect(dialog.locator('#v6-edit-id')).toHaveValue(first.id);
+  await expect(dialog.locator('#attempt-note')).toHaveValue(note);
+  await save.click();
+  await expect.poll(async () => (await savedDraft(page))?.status).toBe('submitted');
+  const after = await coreRecord(page);
+  expect(after.attempts).toMatchObject([{ id: first.id, note }, { id: second.id, note: second.note }]);
+  expect(after.retests).toEqual(before.retests);
+});
+
 test('a correction cannot bring back a deleted transfer or close either retest', async ({ page }) => {
   test.setTimeout(60_000);
   await startPrivateWorkbench(page);

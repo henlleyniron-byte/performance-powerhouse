@@ -25,10 +25,23 @@
   }
  }
  const collect=()=>({schema:'powerhouse-attempt-draft-v1',savedAt:new Date().toISOString(),fields:Object.fromEntries([...form.querySelectorAll('input[id],textarea[id],select[id]')].filter(input=>!['submit','button'].includes(input.type)).map(input=>[input.id,input.type==='checkbox'?input.checked:input.value]))});
- function flush(){clearTimeout(timer);timer=null;if(!pending||!privateActive())return;try{draft.save(pending);pending=null;}catch(error){el('v14-draft-status').textContent=error.message;}render();}
+ function saveDraft(snapshot) {
+  clearTimeout(timer);
+  timer = null;
+  if (!snapshot || !privateActive()) return;
+  try { draft.save(snapshot); pending = null; }
+  catch (error) { el('v14-draft-status').textContent = error.message; }
+  render();
+ }
+ function flush() { saveDraft(pending); }
+ // Every editor opens with a form reset. Loading a ledger row, even the same
+ // attempt ID, does not mean the user restored the unfinished correction.
+ let editorDraft = null;
+ form.addEventListener('reset', () => { editorDraft = null; });
  function rememberFields() {
   if (!privateActive()) return;
   pending = collect();
+  editorDraft = pending;
   clearTimeout(timer);
   timer = setTimeout(flush, 250);
   render();
@@ -37,7 +50,11 @@
  form.addEventListener('change', rememberFields);
  window.addEventListener('pagehide', flush);
  window.addEventListener('beforeunload', flush);
- form.addEventListener('submit',()=>{setTimeout(()=>{if(!privateActive())return;if(!el('attempt-dialog').open&&!PowerhouseCoreStore.readOnly){flush();if(draft.value){try{draft.save({...draft.value,status:'submitted'});}catch{}render();}}},0);});
+ form.addEventListener('powerhouse-attempt-saved', () => {
+  if (!privateActive() || !editorDraft || editorDraft !== latestDraft() || PowerhouseCoreStore.readOnly) return;
+  saveDraft({ ...editorDraft, status: 'submitted' });
+  editorDraft = null;
+ });
  function restoreSnapshot(draftValue) {
   validate(draftValue);
   const fields = { ...draftValue.fields };
@@ -115,6 +132,7 @@
   }
   if (typeof refreshDiagnosisHint === 'function') refreshDiagnosisHint();
   if (el('fs-source')) form.dispatchEvent(new Event('powerhouse-draft-restored'));
+  editorDraft = latest;
   status.textContent = 'Latest available draft fields restored without saving. Verify missing selections, date, question and marks before submitting.';
  };
  el('v14-draft-export').onclick=()=>{if(!privateActive())return;const a=document.createElement('a'),raw=pending?JSON.stringify(pending):draft.raw,url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.href=url;a.download='powerhouse-unsubmitted-attempt.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};

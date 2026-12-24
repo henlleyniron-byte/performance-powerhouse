@@ -198,7 +198,7 @@
     },
     {
       "path": "public/data-safety/powerhouse-evidence-v14.js",
-      "sha256": "9e7ada0c679abbddc008080f5ba914b1d148905f1bd6aafea25929edb080652c",
+      "sha256": "56157b1c16ffe4c6fa08e5b0607aaa29afc6a9435c785226ece5f065fd930c3f",
       "mode": "100644"
     },
     {
@@ -243,7 +243,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "9e81a7afe88d5231239c0df771d9d75390d2dc76e679ad7996084b8c7639a6d2",
+      "sha256": "7608ab845d03f36110f24d7ded6252d712a158f942df3d330471e1267d11196c",
       "mode": "100644"
     },
     {
@@ -548,7 +548,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "ce2303c2fd097d6dec8cac0e72cc183becc8e1d8d78c9594f84cba302fa8702a",
+      "sha256": "b8d8611f4ff8c1d4bb5412125f5b3898538ec5f19b20b31030208f0d279af0e8",
       "mode": "100644"
     },
     {
@@ -578,7 +578,7 @@
     },
     {
       "path": "tests/attempt-draft-pending-restore.test.mjs",
-      "sha256": "13c1b67da1011dce6f422f160105dfba848ec626e31243e2c5851e5060c2be1c",
+      "sha256": "fbc577ba0128bfb3ea0faa66ce06cf3db12e130290504ac7ee954c2d638a41e6",
       "mode": "100644"
     },
     {
