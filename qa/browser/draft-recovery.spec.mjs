@@ -84,6 +84,61 @@ test('both retest queues preserve an unfinished correction and reopen the right 
   expect(await coreRecord(page)).toEqual(corrected);
 });
 
+test('a correction cannot bring back a deleted transfer or close either retest', async ({ page }) => {
+  test.setTimeout(60_000);
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, { question: 'Fictional units A', date: '2026-07-01', earned: 2 });
+  const sourceId = (await coreRecord(page)).attempts[0].id;
+  await saveAttempt(page, {
+    type: 'fresh-transfer', question: 'Fictional transfer B', date: '2026-07-05', earned: 5, novel: true, sourceId
+  });
+  await saveAttempt(page, {
+    type: 'delayed-retest', question: 'Fictional retest C', date: '2026-07-12', earned: 5, novel: true, sourceId
+  });
+  const completed = await coreRecord(page);
+  const [, transfer, later] = completed.attempts;
+  expect(completed.retests.map(row => row.completedByAttemptId)).toEqual([transfer.id, later.id]);
+
+  const note = 'Fictional note to check against the marking guide';
+  const dialog = page.locator('#attempt-dialog');
+  await page.locator(`[data-v6-edit="${transfer.id}"]`).click();
+  await dialog.locator('#attempt-note').fill(note);
+  await expect.poll(async () => (await savedDraft(page))?.fields['attempt-note']).toBe(note);
+  const raw = await page.evaluate(key => localStorage.getItem(key), draftKey);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  page.once('dialog', prompt => prompt.accept());
+  await page.locator(`[data-delete-attempt="${transfer.id}"]`).click();
+  await page.reload();
+  await page.locator('#app-tabs [data-panel="attempts"]').click();
+  const reopened = await coreRecord(page);
+  expect(reopened.attempts).toEqual([completed.attempts[0], later]);
+  expect(reopened.retests.map(row => row.id)).toEqual(completed.retests.map(row => row.id));
+  expect(reopened.retests.every(row => !row.completedAt && !row.completedByAttemptId)).toBe(true);
+
+  await page.locator('#v14-draft-restore').click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#v14-draft-status')).toContainText('no longer in Evidence');
+  const download = page.waitForEvent('download');
+  await page.locator('#v14-draft-export').click();
+  expect(await readFile(await (await download).path(), 'utf8')).toBe(raw);
+  expect(await page.evaluate(key => localStorage.getItem(key), draftKey)).toBe(raw);
+  expect(await coreRecord(page)).toEqual(reopened);
+
+  // A deliberate recovery of the original record makes the same draft usable again.
+  await page.locator('#data-btn').click();
+  await expect(page.locator('#v6-recovery-select option:checked')).toContainText('pre-attempt-delete');
+  page.once('dialog', prompt => prompt.accept());
+  await page.locator('#v6-restore-recovery').click();
+  await expect(page.locator('#data-dialog')).toBeHidden();
+  await page.locator('#app-tabs [data-panel="attempts"]').click();
+  await page.locator('#v14-draft-restore').click();
+  await expect(dialog).toBeVisible();
+  await expect(page.locator('#v6-edit-id')).toHaveValue(transfer.id);
+  await expect(page.locator('#fs-source')).toHaveValue(sourceId);
+  await expect(page.locator('#attempt-note')).toHaveValue(note);
+  expect((await coreRecord(page)).retests).toEqual(completed.retests);
+});
+
 test('a linked draft restores its exact source after a cold reload', async ({ page }) => {
   await startPrivateWorkbench(page);
   await saveAttempt(page, { question: 'Fictional milliseconds worksheet', date: '2026-07-01', earned: 2 });

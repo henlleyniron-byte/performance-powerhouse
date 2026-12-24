@@ -2696,8 +2696,9 @@ function submitAttempt(event) {
   const items = Number($('attempt-items').value || 1);
   const minutes = Number($('attempt-minutes').value);
   if (!Number.isInteger(items) || items < 1 || !Number.isInteger(guesses) || guesses > items || !Number.isFinite(minutes) || minutes < 0 || (trustedEarned !== null && !Number.isFinite(trustedEarned))) { toast('Check item count, guesses, time and trusted marks.'); return; }
+  const editId = $('v6-edit-id')?.value;
   const attempt = {
-    id: $('v6-edit-id')?.value || uid(), date: $('attempt-date').value, sourceAttemptId: $('v6-source-id')?.value || null, subject: $('attempt-subject').value, topicKey: $('attempt-topic').value,
+    id: editId || uid(), date: $('attempt-date').value, sourceAttemptId: $('v6-source-id')?.value || null, subject: $('attempt-subject').value, topicKey: $('attempt-topic').value,
     type: $('attempt-type').value,
     question: $('attempt-question').value.trim(), unaided: $('attempt-unaided').checked, novelQuestion: $('attempt-novel').checked, earned, trustedEarned, total, minutes: Number($('attempt-minutes').value),
     items: Math.max(1, Number($('attempt-items').value || 1)), guesses,
@@ -2708,6 +2709,10 @@ function submitAttempt(event) {
   const previousState = state;
   const attempts = state.attempts.slice();
   const existingIndex = attempts.findIndex(a => a.id === attempt.id);
+  if (editId && existingIndex < 0) {
+    toast('This attempt is no longer in Evidence. Your correction was not saved. Close the form to export the draft.');
+    return;
+  }
   if (existingIndex >= 0) {
     if (snapshotState('pre-attempt-edit') === false) { toast('Edit paused. Your draft and existing recovery history are still available.'); return; }
     const original = attempts[existingIndex];

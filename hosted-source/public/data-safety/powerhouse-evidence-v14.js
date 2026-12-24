@@ -41,6 +41,11 @@
  function restoreSnapshot(draftValue) {
   validate(draftValue);
   const fields = { ...draftValue.fields };
+  // The answer being corrected can disappear while its original question remains.
+  const editId = fields['v6-edit-id'];
+  if (editId && !state.attempts.some(attempt => attempt.id === editId)) {
+   throw Error('The attempt this draft edits is no longer in Evidence. Export the draft for review. No attempt was added.');
+  }
   const picker = el('fs-source');
   if (picker && (Object.hasOwn(fields, 'fs-source') || Object.hasOwn(fields, 'v6-source-id'))) {
    const displayed = fields['fs-source'];
@@ -99,6 +104,7 @@
   try { fields = restoreSnapshot(latest); }
   catch (error) { status.textContent = error.message; return; }
   openAttemptDialog();
+  if (fields['v6-edit-id']) el('attempt-title').textContent = 'Correct a recorded attempt';
   if (fields['attempt-subject']) {
    el('attempt-subject').value = fields['attempt-subject'];
    fillTopicSelect(fields['attempt-subject'], fields['attempt-topic'] || '');

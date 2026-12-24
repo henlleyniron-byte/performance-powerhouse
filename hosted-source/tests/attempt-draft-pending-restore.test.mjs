@@ -10,7 +10,9 @@ const KEY='alpp_attempt_draft_v14';
 const savedFields={'attempt-subject':'physics','attempt-date':'2026-10-28','attempt-type':'fresh-transfer','attempt-topic':'physics|0|0','attempt-question':'Earlier saved question','marks-earned':'2','marks-total':'5','trusted-earned':'1.5','attempt-minutes':'10','attempt-items':'1','attempt-confidence':'medium','attempt-guesses':'0','attempt-error':'K','attempt-note':'Earlier correction','attempt-unaided':true,'attempt-novel':false,'v6-edit-id':'edit-original','v6-source-id':'source-original'};
 const draft=(fields=savedFields,extra={})=>({schema:'powerhouse-attempt-draft-v1',savedAt:'2026-10-28T00:00:00Z',fields:{...fields},...extra});
 
-async function mount({raw=JSON.stringify(draft()),paused=false,withSourcePicker=false,attempts=[{id:'source-original',subject:'physics',topicKey:'physics|0|0'}]}={}){
+const original = {id:'source-original',subject:'physics',topicKey:'physics|0|0'};
+const editTarget = {...original,id:'edit-original',type:'fresh-transfer',sourceAttemptId:original.id};
+async function mount({raw=JSON.stringify(draft()),paused=false,withSourcePicker=false,attempts=[original,editTarget]}={}){
  const {parseHTML}=await import(pathToFileURL(packagePath).href);
  const index=readFileSync('public/index.html','utf8'),start=index.indexOf('<dialog id="attempt-dialog">'),end=index.indexOf('</dialog>',start)+9;
  assert.ok(start>=0&&end>start,'Actual attempt dialog must be available');
@@ -95,7 +97,7 @@ domTest('unverifiable linked drafts preserve exact downloadable bytes without op
  ];
  for(const sample of cases){
   const raw=' \n'+JSON.stringify(draft({...savedFields,'fs-source':source.id,...sample.fields}))+'\n';
-  const q=await mount({raw,attempts:sample.attempts??[source],withSourcePicker:true});
+  const q=await mount({raw,attempts:[...(sample.attempts??[source]),editTarget],withSourcePicker:true});
   const before=q.collect(), academic=JSON.stringify(q.context.state);
   q.restore.click();
   assert.equal(q.opened,0);
@@ -107,6 +109,44 @@ domTest('unverifiable linked drafts preserve exact downloadable bytes without op
   assert.equal(q.attemptedWrites,0);
   assert.equal(JSON.stringify(q.context.state),academic);
  }
+});
+
+domTest('a different transfer for the same original cannot stand in for a deleted edit target', async () => {
+ const raw = '  ' + JSON.stringify(draft()) + '\n';
+ const attempts = [original, { ...editTarget, id: 'different-transfer' }];
+ const q = await mount({raw, attempts, withSourcePicker: true});
+ const fields = q.collect(), before = JSON.stringify(q.context.state);
+ q.restore.click();
+ assert.equal(q.opened, 0);
+ assert.match(q.status.textContent, /no longer in Evidence/);
+ assert.deepEqual(q.collect(), fields);
+ q.exportButton.click();
+ assert.equal(await q.blob.text(), raw);
+ assert.equal(q.attemptedWrites, 0);
+ assert.equal(JSON.stringify(q.context.state), before);
+});
+
+domTest('saving a correction rechecks the target if it disappeared after opening the editor', async () => {
+ const q = await mount({withSourcePicker: true});
+ q.restore.click();
+ assert.equal(q.opened, 1);
+ assert.equal(q.document.getElementById('attempt-title').textContent, 'Correct a recorded attempt');
+ q.context.state.attempts = [original];
+ const fields = q.collect(), before = JSON.stringify(q.context.state);
+ const index = readFileSync('public/index.html', 'utf8');
+ const submit = index.slice(index.indexOf('function submitAttempt('), index.indexOf('function deleteAttempt('));
+ let message;
+ q.context.toast = text => { message = text; };
+ q.context.completeEligibleRetests = () => assert.fail('A missing edit must not replay proof');
+ q.context.saveState = () => assert.fail('A missing edit must not write the ledger');
+ vm.runInContext(readFileSync('public/powerhouse/model.js', 'utf8'), q.context);
+ vm.runInContext(submit, q.context);
+ q.context.submitAttempt({preventDefault() {}});
+ assert.match(message, /no longer in Evidence/);
+ assert.equal(q.dialog.open, true);
+ assert.deepEqual(q.collect(), fields);
+ assert.equal(q.attemptedWrites, 0);
+ assert.equal(JSON.stringify(q.context.state), before);
 });
 
 domTest('source picker input snapshots one exact ID and changing check type clears both fields',async()=>{
@@ -141,9 +181,10 @@ domTest('saved-only recovery restores exact fields and source IDs without storag
 });
 
 domTest('Restore prefers the latest pending snapshot and a subsequent edit cannot save the older question or marks',async()=>{
- const q=await mount();q.restore.click();q.edit('attempt-question','Latest exact question <keep>\tnew line\nreason');q.edit('marks-earned','4');q.edit('trusted-earned','3.5');q.edit('attempt-note','Latest diagnosis');q.edit('attempt-unaided',false);q.edit('attempt-novel',true);q.edit('v6-edit-id','new-edit-id');q.edit('v6-source-id','new-source-id');
+ const attempts=[original, editTarget, {...editTarget, id:'new-edit-id'}];
+ const q=await mount({attempts});q.restore.click();q.edit('attempt-question','Latest exact question <keep>\tnew line\nreason');q.edit('marks-earned','4');q.edit('trusted-earned','3.5');q.edit('attempt-note','Latest diagnosis');q.edit('attempt-unaided',false);q.edit('attempt-novel',true);q.edit('v6-edit-id','new-edit-id');q.edit('v6-source-id','new-source-id');
  const latest=q.collect(),raw=q.values.get(KEY),before=JSON.stringify(q.context.state);q.dialog.close();q.restore.click();
- assert.deepEqual(q.collect(),latest);assert.equal(q.writes,0,'Restore must not force the pending save');assert.equal(q.values.get(KEY),raw);
+ assert.equal(q.opened,2);assert.deepEqual(q.collect(),latest);assert.equal(q.writes,0,'Restore must not force the pending save');assert.equal(q.values.get(KEY),raw);
  q.edit('attempt-note','One further correction');q.flush();const stored=JSON.parse(q.values.get(KEY));
  assert.equal(stored.fields['attempt-question'],latest['attempt-question']);assert.equal(stored.fields['marks-earned'],'4');assert.equal(stored.fields['v6-source-id'],'new-source-id');assert.equal(stored.fields['attempt-note'],'One further correction');assert.equal(JSON.stringify(q.context.state),before);
 });
