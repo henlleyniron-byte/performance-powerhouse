@@ -3467,6 +3467,13 @@ function showWelcome() {
   $('welcome-dialog').showModal();
 }
 
+function openQueuedCheck(sourceId, type) {
+  if (shareSafeMode) return;
+  // Use the repair board's draft guard before resetting any editor fields.
+  const result = window.PowerhouseAttemptDraft?.openLinked(sourceId, type);
+  if (!result?.ok) toast(result?.message || 'Draft recovery is not ready. Reopen the workbench before logging this check.');
+}
+
 function initEvents() {
   $('attempt-dialog').setAttribute('aria-labelledby', 'attempt-title');
   $('cycle-review-open').addEventListener('click', openCycleReview);
@@ -3505,11 +3512,20 @@ function initEvents() {
   $('save-daily-targets').addEventListener('click', saveDailyTargets);
   $('daily-history-body').addEventListener('click', e => { const b = e.target.closest('[data-delete-daily]'); if (b) deleteDailyEntry(b.dataset.deleteDaily); });
   document.querySelectorAll('[data-close-dialog]').forEach(b => b.addEventListener('click', () => $('attempt-dialog').close()));
-  $('retest-queue').addEventListener('click', e => { const b = e.target.closest('[data-retest-topic]'); if (b) { openAttemptDialog(b.dataset.retestTopic, b.dataset.retestType || 'fresh-transfer'); if ($('v6-source-id')) $('v6-source-id').value = b.dataset.retestSource || ''; } });
+  $('retest-queue').addEventListener('click', e => {
+    const button = e.target.closest('[data-retest-source]');
+    if (button) openQueuedCheck(button.dataset.retestSource, button.dataset.retestType);
+  });
   $('priority-topics').addEventListener('click', e => { const b = e.target.closest('[data-priority-topic]'); if (b) openAttemptDialog(b.dataset.priorityTopic); });
   $('calibration-risk').addEventListener('click', e => { const b = e.target.closest('[data-calibration-topic]'); if (b) openAttemptDialog(b.dataset.calibrationTopic); });
   $('repair-log-btn').addEventListener('click', () => openAttemptDialog('', 'reattempt'));
-  $('panel-repairs').addEventListener('click', e => { const b=e.target.closest('[data-repair-topic]'); if (b) { openAttemptDialog(b.dataset.repairTopic, b.dataset.repairType || 'reattempt'); if ($('v6-source-id')) $('v6-source-id').value = b.dataset.repairSource || ''; } });
+  $('panel-repairs').addEventListener('click', e => {
+    const button = e.target.closest('[data-repair-topic]');
+    if (!button) return;
+    const { repairSource, repairTopic, repairType } = button.dataset;
+    if (repairSource !== undefined) openQueuedCheck(repairSource, repairType);
+    else openAttemptDialog(repairTopic, 'reattempt');
+  });
   $('share-safe-btn').addEventListener('click', toggleShareSafe);
   $('mobile-quick-log').addEventListener('click', () => openAttemptDialog());
   $('backup-health').addEventListener('click', () => $('data-btn').click());

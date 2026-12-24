@@ -8,6 +8,80 @@ async function savedDraft(page) {
   return page.evaluate(key => JSON.parse(localStorage.getItem(key)), draftKey);
 }
 
+test('both retest queues preserve an unfinished correction and reopen the right check after saving', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.clock.setFixedTime(new Date('2026-07-12T08:00:00+05:30'));
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, { question: 'Fictional units A', date: '2026-07-01', earned: 2 });
+  await saveAttempt(page, { question: 'Fictional units B', date: '2026-07-01', earned: 3 });
+  const [first, second] = (await coreRecord(page)).attempts;
+  await saveAttempt(page, {
+    type: 'fresh-transfer', question: 'Fictional transfer B', date: '2026-07-05',
+    earned: 5, novel: true, sourceId: second.id
+  });
+  const before = await coreRecord(page);
+  const dialog = page.locator('#attempt-dialog');
+  const restore = page.locator('#v14-draft-restore');
+  const note = 'Fictional correction for A only';
+  await page.locator(`[data-v6-edit="${first.id}"]`).click();
+  await expect(dialog).toBeVisible();
+
+  // Keep the edit, close and queue click inside the same 250 ms autosave window.
+  await page.evaluate(({ note, id }) => {
+    const field = document.getElementById('attempt-note');
+    field.value = note;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('#attempt-form [data-close-dialog]').click();
+    document.querySelector('#app-tabs [data-panel="repairs"]').click();
+    document.querySelector(`[data-repair-source="${id}"]`).click();
+  }, { note, id: second.id });
+  await expect(dialog).toBeHidden();
+  await expect(restore).toBeFocused();
+  await expect.poll(async () => (await savedDraft(page))?.fields['attempt-note']).toBe(note);
+  const draft = await savedDraft(page);
+
+  // After a cold reload the Command queue must respect the saved draft too.
+  await page.reload();
+  await page.waitForFunction(() => Boolean(window.PowerhouseAttemptDraft));
+  await page.locator('#app-tabs [data-panel="command"]').click();
+  await page.locator('#panel-command .v12-legacy > summary').click();
+  const transfer = page.locator(`[data-retest-source="${first.id}"]`);
+  await transfer.click();
+  await expect(dialog).toBeHidden();
+  await expect(restore).toBeFocused();
+  expect(await savedDraft(page)).toEqual(draft);
+  expect(await coreRecord(page)).toEqual(before);
+
+  await restore.click();
+  await expect(dialog).toBeVisible();
+  await expect(page.locator('#v6-edit-id')).toHaveValue(first.id);
+  await expect(page.locator('#attempt-note')).toHaveValue(note);
+  await dialog.locator('button[type=submit]').click();
+  await expect.poll(async () => (await savedDraft(page))?.status).toBe('submitted');
+  const corrected = await coreRecord(page);
+  expect(corrected.attempts[0]).toMatchObject({ id: first.id, note });
+  expect(corrected.attempts.slice(1)).toEqual(before.attempts.slice(1));
+  expect(corrected.retests).toEqual(before.retests);
+
+  for (const [panel, button, id, type] of [
+    ['command', transfer, first.id, 'fresh-transfer'],
+    ['repairs', page.locator(`[data-repair-source="${second.id}"]`), second.id, 'delayed-retest']
+  ]) {
+    await page.locator(`#app-tabs [data-panel="${panel}"]`).click();
+    await button.click();
+    await expect(dialog).toBeVisible();
+    await expect(page.locator('#v6-edit-id')).toHaveValue('');
+    await expect(page.locator('#fs-source')).toHaveValue(id);
+    await expect(page.locator('#v6-source-id')).toHaveValue(id);
+    await expect(page.locator('#attempt-type')).toHaveValue(type);
+    await expect(page.locator('#marks-earned')).toHaveValue('');
+    await expect(page.locator('#attempt-unaided')).not.toBeChecked();
+    await expect(page.locator('#attempt-novel')).not.toBeChecked();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+  }
+  expect(await coreRecord(page)).toEqual(corrected);
+});
+
 test('a linked draft restores its exact source after a cold reload', async ({ page }) => {
   await startPrivateWorkbench(page);
   await saveAttempt(page, { question: 'Fictional milliseconds worksheet', date: '2026-07-01', earned: 2 });

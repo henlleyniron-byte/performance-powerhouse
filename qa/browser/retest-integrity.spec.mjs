@@ -33,6 +33,8 @@ test('the Command Centre respects the exact original and reopens both stages whe
   expect((await coreRecord(page)).retests).toEqual(before.retests);
   await page.locator('#app-tabs [data-panel="repairs"]').click();
   await page.locator(`[data-repair-source="${sourceId}"]`).click();
+  await expect(page.locator('#attempt-dialog')).toBeVisible();
+  await expect(page.locator('#attempt-question')).toHaveValue('');
   await expect(page.locator('#fs-source')).toHaveValue(sourceId);
   await expect(page.locator('#attempt-type')).toHaveValue('fresh-transfer');
   await expect(page.locator('#attempt-unaided')).not.toBeChecked();

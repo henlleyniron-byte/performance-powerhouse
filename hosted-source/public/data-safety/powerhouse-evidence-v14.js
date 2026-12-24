@@ -113,15 +113,17 @@
  };
  el('v14-draft-export').onclick=()=>{if(!privateActive())return;const a=document.createElement('a'),raw=pending?JSON.stringify(pending):draft.raw,url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.href=url;a.download='powerhouse-unsubmitted-attempt.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  // A work brief may prepare fields, but it must never reset another unsubmitted attempt.
- window.PowerhouseAttemptDraft=Object.freeze({recoveryStatus,openRecovery(){
-  if(!recoveryStatus())return;
+ function openRecovery(){
+  if(!recoveryStatus())return false;
   navigate('attempts');
   render();
   const restore=el('v14-draft-restore'),exportButton=el('v14-draft-export');
   if(!restore.disabled)restore.focus();
   else if(!exportButton.disabled)exportButton.focus();
   else el('data-btn')?.focus();
- },openLinked(id,type){
+  return true;
+ }
+ window.PowerhouseAttemptDraft=Object.freeze({recoveryStatus,openRecovery,openLinked(id,type){
   if(!privateActive())return {ok:false,message:'Return to the private view to log completed work.'};
   if(PowerhouseCoreStore.readOnly)return {ok:false,message:'Core saving is paused. Preserve the current copies before logging new work.'};
   if(!['reattempt','fresh-transfer','delayed-retest'].includes(type))return {ok:false,message:'Open the verification desk to inspect this stage.'};
@@ -130,9 +132,8 @@
   const topic=typeof allTopics==='function'?allTopics(source.subject).find(row=>row.key===source.topicKey):null;
   if(!topic)return {ok:false,message:'This source has no matching syllabus topic. Review the original and use the existing log to choose its actual topic. No fields were changed.'};
   if(el('attempt-dialog').open)return {ok:false,message:'An attempt editor is already open. Its current fields were kept.'};
-  if(pending||draft.readOnly||draft.raw&&draft.value?.status!=='submitted'){
-   navigate('attempts');render();notice.hidden=false;el('v14-draft-restore').focus();
-   return {ok:false,message:'An unsubmitted attempt or unreadable draft already exists. Restore or export it before preparing a different check. Its fields were kept.'};
+  if(openRecovery()){
+   return {ok:false,message:'Your draft was kept. Restore it or export a copy from Evidence before starting another check.'};
   }
   openAttemptDialog(source.topicKey||'',type);el('attempt-subject').value=source.subject;fillTopicSelect(source.subject,source.topicKey||'');
   if(el('v6-source-id'))el('v6-source-id').value=id;
