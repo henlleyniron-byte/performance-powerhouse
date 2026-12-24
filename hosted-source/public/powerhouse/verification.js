@@ -20,9 +20,15 @@
   const checkStages = new Map([
     ['reattempt', 'reattempt'], ['fresh-transfer', 'transfer'], ['delayed-retest', 'delayed']
   ]);
-  function selectionProblem(attempt, originalId, stage) {
+  // Older backups can name the original only on the completed retest. The
+  // per-view index is keyed by exact answer ID. A false entry means conflicting
+  // assignments and must block credit for either original.
+  function linkedTo(attempt, originalId, links) {
+    return attempt.sourceAttemptId === originalId || attempt.chainId === originalId || links?.[attempt.id] === originalId;
+  }
+  function selectionProblem(attempt, originalId, stage, links) {
     if (!attempt) return '';
-    if ([attempt.sourceAttemptId, attempt.chainId].some(id => id != null && id !== '' && id !== originalId)) {
+    if ([attempt.sourceAttemptId, attempt.chainId, links?.[attempt.id]].some(id => id != null && id !== '' && id !== originalId)) {
       return 'This check is linked to another original attempt. Select a check for this original.';
     }
     const recorded = checkStages.get(attempt.type);
@@ -30,7 +36,7 @@
       ? 'This check was logged for a different stage. Select a check for this step.' : '';
   }
 
-  function assess(chain, attempts, today) {
+  function assess(chain, attempts, today, links) {
     if (!validDate(today)) return {stage:'invalid-date', label:'Assessment date is invalid', next:'Use a real completion date before assessing this chain.'};
     const original = attempts.find(attempt => attempt.id === chain?.originalId);
     if (!original || !validDate(original.date) || original.date > today || !reference(original.question)) {
@@ -44,24 +50,24 @@
     const delayed = attempts.find(attempt => attempt.id === chain.delayedId);
     const good = attempt => fullPass(attempt) && validDate(attempt.date) && attempt.date <= today
       && attempt.subject === original.subject && attempt.id !== original.id && reference(attempt.question);
-    const repeatProblem = selectionProblem(reattempt, original.id, 'reattempt');
+    const repeatProblem = selectionProblem(reattempt, original.id, 'reattempt', links);
     if (repeatProblem || !good(reattempt) || days(original.date, reattempt?.date) < 0) {
       return {stage:'reattempt', label:'Independent reattempt needed', next:repeatProblem || 'Log a correctly marked unaided check with an actual question reference, no guesses and no unresolved lost marks.'};
     }
-    const transferProblem = selectionProblem(transfer, original.id, 'transfer');
+    const transferProblem = selectionProblem(transfer, original.id, 'transfer', links);
     if (transferProblem || !good(transfer) || transfer.id === reattempt.id || transfer.novelQuestion !== true
       || days(reattempt.date, transfer.date) < 0
       || [original, reattempt].some(attempt => reference(attempt.question) === reference(transfer.question))) {
       return {stage:'transfer', label:'Fresh transfer needed', next:transferProblem || 'Use a different unseen question reference. A new attempt ID or an unseen checkbox does not prove transfer.'};
     }
-    const delayedProblem = selectionProblem(delayed, original.id, 'delayed');
+    const delayedProblem = selectionProblem(delayed, original.id, 'delayed', links);
     if (delayedProblem || !good(delayed) || [reattempt.id, transfer.id].includes(delayed.id) || delayed.novelQuestion !== true
       || days(transfer.date, delayed.date) < 7
       || [original, reattempt, transfer].some(attempt => reference(attempt.question) === reference(delayed.question))) {
       return {stage:'delayed', label:'Delayed check needed', next:delayedProblem || 'Return at least seven days after transfer for a different independent unseen question with no unresolved lost marks.'};
     }
     // Reopen only for an explicitly linked later failure. Same-day order is not inferred.
-    const laterFailure = attempts.find(attempt => (attempt.sourceAttemptId === original.id || attempt.chainId === original.id)
+    const laterFailure = attempts.find(attempt => linkedTo(attempt, original.id, links)
       && validDate(attempt.date) && attempt.date > delayed.date && attempt.date <= today
       && attempt.subject === original.subject && attempt.unaided === true
       && typeof attempt.total === 'number' && Number.isFinite(attempt.total) && attempt.total > 0
@@ -79,12 +85,12 @@
     delayed: {type:'delayed-retest', field:'delayedId', label:'Delayed retest'}
   });
 
-  function reviewChecks(chain, attempts, today, recentId='') {
+  function reviewChecks(chain, attempts, today, recentId='', links) {
     const source = attempts.find(row => row.id === chain.originalId);
     if (!source) return [];
-    const prior = assess(chain, attempts, today);
+    const prior = assess(chain, attempts, today, links);
     const linked = attempts.filter(row => row.id !== source.id && row.subject === source.subject &&
-      (row.sourceAttemptId === source.id || row.chainId === source.id) &&
+      linkedTo(row, source.id, links) &&
       Object.values(checks).some(check => check.type === row.type));
     const failure = prior.reopenedBy && linked.find(row => row.id === prior.reopenedBy);
     const recent = linked.slice().sort((a,b) =>
@@ -98,7 +104,7 @@
       if (!fullPass(record)) return {...base, status:'Needs a fully marked, unaided pass with no guesses or unresolved errors'};
       if (stage !== check) return {...base, status:prior.label};
       if (failure && record.date < failure.date) return {...base, status:'Use a check completed after the recorded failure'};
-      const proposed = assess({...chain, [check.field]:record.id, confirmSkill:false}, attempts, today);
+      const proposed = assess({...chain, [check.field]:record.id, confirmSkill:false}, attempts, today, links);
       if (proposed.stage === prior.stage) return {...base, status:proposed.next};
       return {...base, ready:true, status:'Ready to review for this stage'};
     });

@@ -41,10 +41,15 @@
     });
   }
   const weak=attempts.filter(a=>realDay(a.date)&&a.date<=date&&(a.earned<a.total||a.guesses>0||a.error)&&!['reattempt','fresh-transfer','delayed-retest'].includes(a.type)).map(a=>({...a,risk:(a.confidence==='high'?100:0)+Math.max(0,a.total-a.earned)*5+Number(a.guesses||0)})).sort((a,b)=>b.risk-a.risk);
+  let links;
   for (const a of weak) {
     const chain = chains[a.id];
     if (seen.has(a.id) || chain?.keyHold || finished.has(a.id)) continue;
-    if (chain && ['retained', 'delayed', 'scope'].includes(root.PowerhouseVerification?.assess(chain, attempts, date).stage)) continue;
+    if (chain && root.PowerhouseVerification) {
+      links ??= evidence.completedLinks(checks);
+      const { stage } = root.PowerhouseVerification.assess(chain, attempts, date, links);
+      if (['retained', 'delayed', 'scope'].includes(stage)) continue;
+    }
     seen.add(a.id);
     tasks.push({id:'repair-'+a.id,source:a.id,subject:a.subject,label:'Repair / transfer · '+a.question,reason:'Recorded lost marks / uncertainty. Check existing repair evidence before adding work.',minutes:55,priority:a.risk,type:'repair'});
   }

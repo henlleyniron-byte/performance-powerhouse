@@ -203,7 +203,7 @@
     },
     {
       "path": "public/data-safety/powerhouse-record-review.js",
-      "sha256": "b7df76855c2cdb24f8969a20f29953fa1af64a96dc4c9eb0fb6979e65bef192f",
+      "sha256": "9e61e3774ef6e2d3210ecbb3c3488d28de5e2b835ccecbf2598b2b23852dbe91",
       "mode": "100644"
     },
     {
@@ -323,7 +323,7 @@
     },
     {
       "path": "public/powerhouse/launchpad-model.js",
-      "sha256": "7388928da14c25db27c00531e676e4355e524ae32a1000b77efdee9f97fe59e9",
+      "sha256": "3cdc455a88f0c98be36518902afc234583d7a18c79d7d79b6f3f483dc7ef8393",
       "mode": "100644"
     },
     {
@@ -343,7 +343,7 @@
     },
     {
       "path": "public/powerhouse/planning.js",
-      "sha256": "cbd1b4bfa09a91331de9cfeeb1959b467b8410ce7118a3ea5cceb7060829fe35",
+      "sha256": "f63837d4c52bd9c417f2c9c5db96912c5eab21d3726d0962c6ebabfa28d26ccc",
       "mode": "100644"
     },
     {
@@ -367,8 +367,13 @@
       "mode": "100644"
     },
     {
+      "path": "public/powerhouse/repair-board-model.js",
+      "sha256": "e0870c614a43d5a20b43d50d9fa650cfdebe9037f5eac7299255cd5e0e06d658",
+      "mode": "100644"
+    },
+    {
       "path": "public/powerhouse/repair-board-ui.js",
-      "sha256": "54685cc126e78ceb6435b0d3a25746a5e7c8aa78d283a164f211be8048b41652",
+      "sha256": "84c3b607bf5257804f5652350d3f8f504d29289ac54a57a78daa65339c1eccb6",
       "mode": "100644"
     },
     {
@@ -378,7 +383,12 @@
     },
     {
       "path": "public/powerhouse/repair-inspector-model.js",
-      "sha256": "d4c6fe6f812c6c0c605585585a5d0f3005dfa8b38b57b75096a1e3dc1b91c9e6",
+      "sha256": "6af435b63417d40b3d8d28915c126c9d1c030fff6390aabdbc7d6a5a377c5a70",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/repair-session-model.js",
+      "sha256": "c3b9ecbb306b81fb605f38fb159b438586c6fde86a7e533645a9859783e52667",
       "mode": "100644"
     },
     {
@@ -393,12 +403,12 @@
     },
     {
       "path": "public/powerhouse/verification-ui.js",
-      "sha256": "9fecbdc28720fcb45f8bd53d70a4d691b9460268decb1e5760afc5511a324d69",
+      "sha256": "34dd9fbacbbce74ad1a43cae4f633c8b78ad0b5210dd449e380805cd976c01ac",
       "mode": "100644"
     },
     {
       "path": "public/powerhouse/verification.js",
-      "sha256": "2e831d18cfdf8706a5ed0a7a8fc85afe82de4fe48f83fa774fcb92ad7dfe3c03",
+      "sha256": "fd54a828efec92591b3a51e36b9520e93eaa51f157482a919e53c916169406e7",
       "mode": "100644"
     },
     {
@@ -538,7 +548,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "da81c04467f731efe8516db7db8d28c927eff539a21ca2c2afd7b5c480e68d40",
+      "sha256": "4a23898121ab9ebce2497350f3f899cf2fb9ae023cf4458e100af54f7f0ceb4b",
       "mode": "100644"
     },
     {
@@ -808,7 +818,7 @@
     },
     {
       "path": "tests/verification-integrity.test.mjs",
-      "sha256": "c199baf3b38cd810ca5bf72f12b123bd28275522871b517b9210b42319f58f48",
+      "sha256": "33e27a5989b879830453dd93044939d31eb7fd065cf6d8481c89de6417ebed06",
       "mode": "100644"
     },
     {

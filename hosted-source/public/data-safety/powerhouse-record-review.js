@@ -21,7 +21,7 @@
     function sourceStatus(source) {
       const chain = ledger.records?.[source];
       if (chain && assess) {
-        const { stage, label, next } = assess(chain, attempts, today);
+        const { stage, label, next } = assess(chain, attempts, today, links);
         const kinds = { retained: 'retained', transfer: 'transfer', delayed: 'waiting', reattempt: 'reattempt' };
         return { kind: kinds[stage] || 'repair', label, next, source };
       }

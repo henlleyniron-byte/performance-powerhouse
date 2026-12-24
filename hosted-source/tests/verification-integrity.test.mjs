@@ -6,6 +6,11 @@ import '../public/powerhouse/verification.js';
 import '../public/powerhouse/model.js';
 import '../public/evidence-rules.js';
 import '../public/data-safety/powerhouse-record-review.js';
+import '../public/powerhouse/repair-inspector-model.js';
+import '../public/powerhouse/repair-session-model.js';
+import '../public/powerhouse/repair-board-model.js';
+import '../public/powerhouse/planning.js';
+import '../public/powerhouse/launchpad-model.js';
 
 const E = globalThis.PowerhouseVerification;
 const original = {id:'original',subject:'physics',question:'2023 Q1',date:'2026-10-01',earned:1,total:2,guesses:0,unaided:true};
@@ -77,6 +82,63 @@ test('the ledger follows exact historical links for both stages without inferrin
   assert.equal(review(fresh, [{ ...checks[0], completedByAttemptId: null }]).source, fresh.id);
   assert.equal(review(fresh, [...checks, { ...checks[0], sourceAttemptId: other.id }]).source, fresh.id);
   assert.deepEqual({ attempts, checks }, before);
+});
+
+function restoredChecks() {
+  const today = '2026-10-16', topicKey = 'physics|0|0';
+  const first = { ...original, topicKey };
+  const other = { ...first, id: 'other', question: 'Fictional other' };
+  const repeat = { ...reattempt, topicKey }; // Unassigned paper evidence stays selectable.
+  const fresh = { ...transfer, topicKey, type: 'fresh-transfer', date: '2026-10-04' };
+  const later = { ...delayed, topicKey, type: 'delayed-retest', date: '2026-10-11' };
+  const attempts = [first, other, repeat, fresh, later];
+  const retests = [fresh, later].map((answer, i) => ({
+    id: 'check-' + i, topicKey, sourceAttemptId: other.id, stage: i + 1, due: answer.date,
+    completedAt: answer.date, completedByAttemptId: answer.id
+  }));
+  const backup = { ratings: {}, attempts, retests };
+  PowerhouseEvidence.validateBackup(backup, [topicKey], ['physics'],
+    ['topic-question', 'fresh-transfer', 'delayed-retest'], [], today);
+  const links = PowerhouseEvidence.completedLinks(retests);
+  return { today, first, other, fresh, later, backup, attempts, retests, links };
+}
+
+test('a restored transfer and delayed answer can only verify the original named by their checks', () => {
+  const { today, first, other, fresh, later, backup, attempts, retests, links } = restoredChecks();
+  const before = structuredClone(backup);
+  const correct = { ...chain, originalId: other.id };
+  assert.equal(E.assess(correct, attempts, today, links).stage, 'retained');
+  assert.equal(E.assess(chain, attempts, today, links).stage, 'transfer');
+  const review = record => E.reviewChecks(record, attempts, today, '', links).filter(row => row.ready);
+  assert.deepEqual(review({ ...chain, transferId: '', delayedId: '' }), []);
+  assert.equal(review({ ...correct, transferId: '', delayedId: '' })[0].record.id, fresh.id);
+  assert.equal(review({ ...correct, delayedId: '' })[0].record.id, later.id);
+
+  const paper = { ...fresh, id: 'paper', type: 'topic-question' };
+  const mixed = { ...chain, transferId: paper.id };
+  assert.equal(E.assess(mixed, [...attempts, paper], today, links).stage, 'delayed');
+  const history = PowerhouseEvidence.completedLinks(retests.map(row => ({ ...row, completedByAttemptId: null })));
+  assert.equal(E.assess(chain, attempts, today, history).stage, 'retained');
+  const disputed = PowerhouseEvidence.completedLinks([...retests, { ...retests[0], sourceAttemptId: first.id }]);
+  for (const record of [chain, correct]) assert.equal(E.assess(record, attempts, today, disputed).stage, 'transfer');
+  assert.deepEqual(backup, before);
+});
+
+test('a misassigned restored check leaves the repair visible across the ledger, board and study suggestions', () => {
+  const { today, first, backup, attempts, retests, links } = restoredChecks();
+  const before = structuredClone(backup);
+  const records = { [first.id]: chain };
+  const trail = PowerhouseRepairInspector.inspect(chain, attempts, today, links);
+  assert.equal(trail.due, null);
+  assert.match(trail.steps.find(step => step.id === 'transfer').problems[0], /another original/);
+  assert.equal(PowerhouseRepairSession.plan(first.id, attempts, records, today, links).stage, 'transfer');
+  const rows = PowerhouseRepairBoard.build(attempts, records, today, E.assess, links);
+  assert.equal(rows.find(row => row.id === first.id).group, 'repair');
+  assert.equal(PowerhouseRecordReview.status(first, attempts, retests, records, today, E.assess).kind, 'transfer');
+  assert.ok(PowerhousePlanning.candidates(attempts, retests, today, records).some(task => task.source === first.id));
+  const view = { snapshots: { core: { data: backup }, verification: { data: records } }, errors: [] };
+  assert.ok(PowerhouseLaunchpad.queue(view, today, E.assess).some(task => task.id === 'core-error:' + first.id));
+  assert.deepEqual(backup, before);
 });
 
 test('a ledger view assesses a source once and never reuses its decision for a later view', () => {

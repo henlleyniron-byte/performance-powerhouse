@@ -389,6 +389,55 @@ test('a transfer linked only by its restored check follows the original in the l
   expect(saved.retests).toEqual(backup.retests);
 });
 
+test('restored checks appear for their original and cannot close another repair on the same topic', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.clock.setFixedTime(new Date('2026-07-12T08:00:00+05:30'));
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  await saveAttempt(page, { ...original, question: 'Fictional units D' });
+  const [first, other] = (await coreRecord(page)).attempts;
+  await saveAttempt(page, { question: 'Fictional paper check', date: '2026-07-02', earned: 5 });
+  await saveAttempt(page, { ...transfer, sourceId: first.id });
+  await saveAttempt(page, { ...delayed, sourceId: first.id, date: '2026-07-12' });
+  const backup = await coreRecord(page);
+  const [, , repeat, fresh, later] = backup.attempts;
+  for (const answer of [fresh, later]) {
+    delete answer.sourceAttemptId;
+    delete answer.chainId;
+  }
+  await page.locator('#data-btn').click();
+  await reviewBackup(page, Buffer.from(JSON.stringify(backup)), true);
+  await expect(page.locator('#data-dialog')).toBeHidden();
+  await page.reload();
+  await page.locator('#app-tabs [data-panel="repairs"]').click();
+  const source = page.locator('#v7-original');
+  const review = page.locator('#v25-check-review');
+  await source.selectOption(first.id);
+  await expect(review).toContainText(fresh.question);
+  await expect(review).toContainText(later.question);
+  await source.selectOption(other.id);
+  await expect(review).toBeHidden();
+
+  // A manual selection must still respect the assignments in the restored backup.
+  const form = page.locator('#v7-form');
+  await form.locator('[name=skill]').fill('Check the prefix');
+  await form.locator('[name=diagnosis]').fill('Missed a unit conversion');
+  await form.locator('[name=repair]').fill('Convert to seconds');
+  await form.locator('[name=markingSource]').fill('Fictional key');
+  await form.locator('[name=reattemptId]').selectOption(repeat.id);
+  await form.locator('[name=transferId]').selectOption(fresh.id);
+  await form.locator('[name=delayedId]').selectOption(later.id);
+  await form.locator('[name=confirmSkill]').check();
+  await form.locator('button[type=submit]').click();
+  await expect(form).toContainText('This check is linked to another original attempt');
+  await expect(page.locator('#v7-verification')).toContainText('0 retained chosen weaknesses / 1 recorded chains');
+  await openLedger(page, '/index.html');
+  await expect(page.locator(`[data-attempt-id="${other.id}"] .v14-stage`)).toHaveText('Fresh transfer needed');
+  const saved = await coreRecord(page);
+  expect(saved.attempts).toEqual(backup.attempts);
+  expect(saved.retests).toEqual(backup.retests);
+});
+
 test('moving a legacy transfer keeps its backup restorable and clearing it removes both links', async ({ page }) => {
   test.setTimeout(60_000);
   await startPrivateWorkbench(page);

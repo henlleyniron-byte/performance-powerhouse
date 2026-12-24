@@ -34,7 +34,10 @@
         });
       }
     }
-    const recent=attempts.filter(r=>marks(r)&&date(r.date)&&r.date<=today&&(r.earned<r.total||Number(r.guesses)>0||r.error)&&!(assess&&chains?.[r.id]&&assess(chains[r.id],attempts,today).stage==='retained'));
+    const links = assess && chains && checks.length ? root.PowerhouseEvidence.completedLinks(checks) : undefined;
+    const recent = attempts.filter(r => marks(r) && date(r.date) && r.date <= today &&
+      (r.earned < r.total || Number(r.guesses) > 0 || r.error) &&
+      !(assess && chains?.[r.id] && assess(chains[r.id], attempts, today, links).stage === 'retained'));
     for (const r of recent.slice().sort((a,b) => b.date.localeCompare(a.date)).slice(0,3)) {
       out.push({
         id: 'core-error:' + r.id, subject: r.subject, title: r.question || 'Marked work needing review',
