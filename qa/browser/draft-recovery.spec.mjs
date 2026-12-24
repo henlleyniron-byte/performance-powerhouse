@@ -44,8 +44,10 @@ test('both retest queues preserve an unfinished correction and reopen the right 
   await page.reload();
   await page.waitForFunction(() => Boolean(window.PowerhouseAttemptDraft));
   await page.locator('#app-tabs [data-panel="command"]').click();
-  await page.locator('#panel-command .v12-legacy > summary').click();
+  await page.getByText('Detailed dashboard · subject summaries, diagnostics & execution guard', { exact: true }).click();
+  await page.getByText('Evidence detail & weekly review', { exact: true }).click();
   const transfer = page.locator(`[data-retest-source="${first.id}"]`);
+  await expect(transfer).toBeVisible();
   await transfer.click();
   await expect(dialog).toBeHidden();
   await expect(restore).toBeFocused();
