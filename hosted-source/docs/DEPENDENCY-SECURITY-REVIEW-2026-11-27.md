@@ -22,3 +22,9 @@ References:
 - [Next.js security advisories](https://github.com/vercel/next.js/security/advisories)
 - [Next.js 16.4.6 release](https://github.com/vercel/next.js/releases/tag/v16.4.6)
 - [Drizzle v1 upgrade guide](https://orm.drizzle.team/docs/upgrade-v1)
+
+## Advisory update — 24 December 2026
+
+The lockfile result above is historical; no new `npm audit` result was generated for this update. On current `main`, `react-server-dom-webpack@19.2.8` and `@vitejs/plugin-rsc@0.5.26` fall within the affected ranges in the [React Server Components advisory](https://github.com/react/react/security/advisories/GHSA-xqc2-xf4c-x3h3) and [Vite plugin-RSC advisory](https://github.com/vitejs/vite-plugin-react/security/advisories/GHSA-59pf-q495-3c99). This candidate pins `react-server-dom-webpack@19.3.1` and `@vitejs/plugin-rsc@0.5.39`, which meet those advisories' patched-version criteria. These are dependency-tree findings; they do not establish exploitability or deployed versions.
+
+The 15 December Next.js Image Optimization advisories for [crafted TIFF](https://github.com/vercel/next.js/security/advisories/GHSA-8887-pcm3-cj28) and [attacker-controlled PNG](https://github.com/vercel/next.js/security/advisories/GHSA-7v27-pfr2-q832) list Next.js 16.0.0 through 16.5.1 as affected and 16.5.2 as patched. Current `main` pins `next@16.4.1`; this candidate pins `next@16.4.6`, so both match the affected version range. Those advisories concern Next.js's self-hosted `/_next/image` route and their stated image-source conditions. The inspected `hosted-source/worker/index.ts` routes `/_vinext/image` through Vinext's image-optimization handler instead. This source does not show Next.js's `/_next/image` route, but it does not establish how Vinext's optimizer behaves or which artifact is deployed. Confirm the runtime path before assigning applicability or claiming impact or remediation.
