@@ -103,9 +103,16 @@ test('a correction cannot bring back a deleted transfer or close either retest',
   const dialog = page.locator('#attempt-dialog');
   await page.locator(`[data-v6-edit="${transfer.id}"]`).click();
   await dialog.locator('#attempt-note').fill(note);
-  await expect.poll(async () => (await savedDraft(page))?.fields['attempt-note']).toBe(note);
-  const raw = await page.evaluate(key => localStorage.getItem(key), draftKey);
   await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect.poll(async () => (await savedDraft(page))?.fields['attempt-note']).toBe(note);
+  // Leaving the textarea can schedule one last autosave. Flush it on pagehide
+  // before capturing the exact bytes that deletion and recovery must preserve.
+  await page.reload();
+  await page.locator('#app-tabs [data-panel="attempts"]').click();
+  const raw = await page.evaluate(key => localStorage.getItem(key), draftKey);
+  expect(JSON.parse(raw).fields).toMatchObject({
+    'v6-edit-id': transfer.id, 'v6-source-id': sourceId, 'attempt-note': note
+  });
   page.once('dialog', prompt => prompt.accept());
   await page.locator(`[data-delete-attempt="${transfer.id}"]`).click();
   await page.reload();
