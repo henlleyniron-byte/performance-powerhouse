@@ -346,6 +346,49 @@ test('V22 can undo a reset with exact proof links and the original evidence cycl
   await expect(page.locator('#cycle-subject')).toHaveValue('physics');
 });
 
+test('a transfer linked only by its restored check follows the original in the ledger and CSV', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.clock.setFixedTime(new Date('2026-07-12T08:00:00+05:30'));
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  await saveAttempt(page, { ...original, question: 'Fictional units D' });
+  const [first, other] = (await coreRecord(page)).attempts;
+  await saveAttempt(page, { ...transfer, sourceId: first.id });
+  const backup = await coreRecord(page);
+  const answer = backup.attempts[2];
+  delete answer.sourceAttemptId;
+  delete answer.chainId;
+  await page.locator('#data-btn').click();
+  await reviewBackup(page, Buffer.from(JSON.stringify(backup)), true);
+  await expect(page.locator('#data-dialog')).toBeHidden();
+  await openLedger(page, '/index.html');
+
+  const row = page.locator(`[data-attempt-id="${answer.id}"]`);
+  await expect(row.locator('.v14-stage')).toHaveText('Delayed retest ready');
+  await row.getByRole('button', { name: 'Inspect evidence chain' }).click();
+  await expect(page.locator('#v7-original')).toHaveValue(first.id);
+  const form = page.locator('#v7-form');
+  await form.locator('[name=skill]').fill('Time conversion');
+  await form.locator('[name=diagnosis]').fill('Check the stated unit');
+  await form.locator('[name=repair]').fill('Convert milliseconds first');
+  await form.locator('[name=markingSource]').fill('Fictional disputed key');
+  await form.locator('[name=keyHold]').check();
+  await form.locator('button[type=submit]').click();
+  await page.locator('#app-tabs [data-panel="attempts"]').click();
+  await page.locator('#v14-ledger-stage').selectOption('repair');
+  await expect(row.locator('.v14-stage')).toHaveText('Marking key on verification hold');
+  await expect(page.locator('#attempt-table-body tr')).toHaveCount(2);
+  const download = page.waitForEvent('download');
+  await page.locator('#v6-csv').click();
+  const csv = await readFile(await (await download).path(), 'utf8');
+  expect(csv).toContain(first.question);
+  expect(csv).toContain(answer.question);
+  expect(csv).not.toContain(other.question);
+  const saved = await coreRecord(page);
+  expect(saved.attempts).toEqual(backup.attempts);
+  expect(saved.retests).toEqual(backup.retests);
+});
+
 test('moving a legacy transfer keeps its backup restorable and clearing it removes both links', async ({ page }) => {
   test.setTimeout(60_000);
   await startPrivateWorkbench(page);

@@ -152,12 +152,8 @@
     // Filters, displayed rows and CSV exports use the same saved evidence, never form drafts.
     const ledger = window.PowerhouseVerificationDesk?.snapshot();
     const today = todayISO();
-    function reviewState(attempt) {
-      if (!ledger?.readable) {
-        return { kind: 'paused', label: 'Verification paused · open Repairs', source: attempt.sourceAttemptId || attempt.id };
-      }
-      return PowerhouseRecordReview.status(attempt, state.attempts, state.retests, ledger.records, today, PowerhouseVerification.assess);
-    }
+    const reviewState = PowerhouseRecordReview.forLedger(
+      state.attempts, state.retests, ledger, today, window.PowerhouseVerification?.assess);
     const search = filters.search.trim().toLowerCase();
     const floor = filters.range === 'all' ? '0000-00-00' : M.shift(today, 1 - Number(filters.range));
     const rows = state.attempts.filter(a =>

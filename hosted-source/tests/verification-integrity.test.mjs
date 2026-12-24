@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import '../public/powerhouse/verification.js';
 import '../public/powerhouse/model.js';
+import '../public/evidence-rules.js';
+import '../public/data-safety/powerhouse-record-review.js';
 
 const E = globalThis.PowerhouseVerification;
 const original = {id:'original',subject:'physics',question:'2023 Q1',date:'2026-10-01',earned:1,total:2,guesses:0,unaided:true};
@@ -51,6 +53,48 @@ test('impossible dates and invalid assessment dates cannot enter the completed a
   assert.notEqual(PowerhouseModel.validateAttempt({...input,date:'2026-10-16'},'bad'),'');
   assert.equal(E.assess(chain,[original,reattempt,transfer,delayed],'bad').stage,'invalid-date');
   assert.notEqual(assess([{...original,date:'2026-02-30'},reattempt,transfer,delayed]).stage,'retained');
+});
+
+test('the ledger follows exact historical links for both stages without inferring a source by topic', () => {
+  const topicKey = 'physics|0|0';
+  const first = { ...original, topicKey };
+  const other = { ...first, id: 'other', question: 'Fictional other' };
+  const fresh = { ...transfer, topicKey, type: 'fresh-transfer', date: '2026-10-04' };
+  const later = { ...delayed, topicKey, type: 'delayed-retest' };
+  const attempts = [first, other, fresh, later];
+  const checks = [fresh, later].map((answer, i) => ({
+    id: 'check-' + i, topicKey, sourceAttemptId: first.id, stage: i + 1, due: answer.date,
+    completedAt: answer.date, completedByAttemptId: answer.id
+  }));
+  const before = structuredClone({ attempts, checks });
+  const records = { [first.id]: { ...chain, keyHold: true } };
+  const review = (row, rows = checks) => PowerhouseRecordReview.status(
+    row, attempts, rows, records, '2026-10-16', E.assess);
+  for (const answer of [fresh, later]) assert.deepEqual(review(answer), review(first));
+  assert.equal(review(fresh).label, 'Marking key on verification hold');
+  assert.equal(review(other).source, other.id);
+  assert.equal(review({ ...fresh, sourceAttemptId: other.id }).source, other.id);
+  assert.equal(review(fresh, [{ ...checks[0], completedByAttemptId: null }]).source, fresh.id);
+  assert.equal(review(fresh, [...checks, { ...checks[0], sourceAttemptId: other.id }]).source, fresh.id);
+  assert.deepEqual({ attempts, checks }, before);
+});
+
+test('a ledger view assesses a source once and never reuses its decision for a later view', () => {
+  const answer = { ...transfer, sourceAttemptId: original.id };
+  const attempts = [original, answer];
+  let calls = 0;
+  const view = ledger => PowerhouseRecordReview.forLedger(attempts, [], ledger, '2026-10-16', (record, rows, day) => {
+    calls++;
+    return E.assess(record, rows, day);
+  });
+  const held = view({ readable: true, records: { original: { ...chain, keyHold: true } } });
+  assert.equal(held(original).kind, 'repair');
+  assert.equal(held(answer).kind, 'repair');
+  assert.equal(calls, 1);
+  assert.equal(view({ readable: false })(answer).kind, 'paused');
+  const cleared = view({ readable: true, records: {} });
+  assert.equal(cleared(original).kind, 'repair');
+  assert.equal(cleared(answer).kind, 'recorded');
 });
 
 test('completing workflow navigation never announces assessed closure or writes assessment records', () => {
