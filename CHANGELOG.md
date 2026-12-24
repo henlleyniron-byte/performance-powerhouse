@@ -1,4 +1,4 @@
-# Changelog — Performance Powerhouse V4 Community Edition
+# Changelog — Performance Powerhouse
 
 ## 5.0.1 — 2026-10-12
 
