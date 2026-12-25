@@ -243,6 +243,39 @@ domTest('live shared URL, shared body and global privacy flag refuse captured re
  }
 });
 
+domTest('backgrounding saves the latest private fields before autosave without crediting an attempt', async () => {
+ const q = await mount({raw:null});
+ const before = JSON.stringify(q.context.state);
+ q.context.openAttemptDialog();
+ q.edit('attempt-question', 'Fictional unfinished question');
+ Object.defineProperty(q.document, 'visibilityState', {configurable:true, value:'hidden'});
+ assert.equal(q.values.has(KEY), false);
+ q.document.dispatchEvent(new q.window.Event('visibilitychange'));
+ assert.equal(JSON.parse(q.values.get(KEY)).fields['attempt-question'], 'Fictional unfinished question');
+ assert.equal(JSON.stringify(q.context.state), before);
+ const writes = q.writes;
+ q.flush();
+ assert.equal(q.writes, writes);
+});
+
+domTest('a suspended draft resumes autosave only after returning to private mode', async () => {
+ const q = await mount();
+ const raw = q.values.get(KEY);
+ q.restore.click();
+ q.edit('attempt-note', 'Fictional pending correction');
+ q.dialog.close();
+ q.context.shareSafeMode = true;
+ q.document.dispatchEvent(new q.window.Event('powerhouse-share-state'));
+ Object.defineProperty(q.document, 'visibilityState', {configurable:true, value:'hidden'});
+ q.document.dispatchEvent(new q.window.Event('visibilitychange'));
+ q.flush();
+ assert.equal(q.attemptedWrites, 0);
+ assert.equal(q.values.get(KEY), raw);
+ q.context.shareSafeMode = false;
+ q.document.dispatchEvent(new q.window.Event('powerhouse-share-state'));
+ assert.equal(JSON.parse(q.values.get(KEY)).fields['attempt-note'], 'Fictional pending correction');
+});
+
 domTest('confirmed replacement preserves the original and autosaves subsequent edits without asking again',async()=>{
  const q = await mount(), raw = q.values.get(KEY);
  const before = structuredClone(q.context.state);

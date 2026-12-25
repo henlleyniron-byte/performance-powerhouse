@@ -65,6 +65,10 @@
  }
  form.addEventListener('input', rememberFields);
  form.addEventListener('change', rememberFields);
+ // A mobile browser can suspend a hidden tab without firing pagehide.
+ document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && privateActive()) flush();
+ });
  window.addEventListener('pagehide', flush);
  window.addEventListener('beforeunload', flush);
  form.addEventListener('powerhouse-attempt-saved', () => {
@@ -186,7 +190,11 @@
  }});
  document.addEventListener('click',event=>{const button=event.target.closest('[data-v14-chain]');if(!button)return;navigate('repairs');const picker=el('v7-original');if(picker&&[...picker.options].some(option=>option.value===button.dataset.v14Chain)){picker.value=button.dataset.v14Chain;picker.dispatchEvent(new Event('change'));el('v7-verification').scrollIntoView({block:'start'});}else toast('The source attempt is unavailable. Inspect its original backup.');});
  const requested=new URL(location.href).searchParams.get('attempt');if(requested){PowerhouseUpgrade.showEvidence({record:requested,search:'',range:'all',subject:'all',type:'all',error:'all'});}
- document.addEventListener('powerhouse-share-state',render);
+ document.addEventListener('powerhouse-share-state', () => {
+  // The debounce may have expired while storage was suspended in Share-safe.
+  if (pending && privateActive() && !draft.readOnly) flush();
+  else render();
+ });
  window.addEventListener('storage',event=>{if(event.key===null||event.key===KEY||event.key===draft.checkpointKey||event.key?.startsWith(KEY+'__trinity_claim_v1:'))render();});
  render();
 });

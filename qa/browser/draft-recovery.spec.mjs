@@ -299,6 +299,35 @@ for (const previous of ['no draft', 'an unsubmitted draft', 'a submitted draft']
   });
 }
 
+test('a private draft is saved before a backgrounded tab can be suspended', async ({ page }) => {
+  await startPrivateWorkbench(page);
+  const before = await coreRecord(page);
+  await page.locator('#log-from-ledger').click();
+  // Exercise the lifecycle event without letting the debounce or pagehide run.
+  const captured = await page.evaluate(key => {
+    const question = document.getElementById('attempt-question');
+    question.value = 'Fictional unfinished circuit';
+    question.dispatchEvent(new Event('input', { bubbles: true }));
+    const before = localStorage.getItem(key);
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    try {
+      document.dispatchEvent(new Event('visibilitychange'));
+      return { before, after: JSON.parse(localStorage.getItem(key)) };
+    } finally {
+      delete document.visibilityState;
+    }
+  }, draftKey);
+  expect(captured.before).toBeNull();
+  expect(captured.after.fields['attempt-question']).toBe('Fictional unfinished circuit');
+  expect(captured.after.status).toBeUndefined();
+  await page.reload();
+  await page.waitForFunction(() => Boolean(window.PowerhouseAttemptDraft));
+  await page.locator('#app-tabs [data-panel="attempts"]').click();
+  await page.locator('#v14-draft-restore').click();
+  await expect(page.locator('#attempt-question')).toHaveValue('Fictional unfinished circuit');
+  expect(await coreRecord(page)).toEqual(before);
+});
+
 test('opening a shared view hides draft actions and retains the private draft', async ({ page }) => {
   await startPrivateWorkbench(page);
   await page.locator('#log-from-ledger').click();
