@@ -37,9 +37,26 @@
  // Every editor opens with a form reset. Loading a ledger row, even the same
  // attempt ID, does not mean the user restored the unfinished correction.
  let editorDraft = null;
- form.addEventListener('reset', () => { editorDraft = null; });
+ const warning = el('v14-draft-warning');
+ form.addEventListener('reset', () => {
+  editorDraft = null;
+  if (warning) warning.hidden = !latestDraft();
+ });
  function rememberFields() {
-  if (!privateActive()) return;
+  const dialog = el('attempt-dialog');
+  if (!privateActive() || !dialog?.open) return;
+  const earlier = latestDraft();
+  if (!editorDraft && earlier) {
+   // An earlier draft may still be waiting for its autosave timer.
+   const replace = !draft.readOnly && window.confirm('Replace your unfinished attempt draft with this form? Cancel discards this change and returns to the earlier draft.');
+   if (!privateActive() || !dialog.open || earlier !== latestDraft()) return;
+   if (!replace) {
+    dialog.close();
+    openRecovery();
+    return;
+   }
+  }
+  if (warning && !warning.hidden) warning.hidden = true;
   pending = collect();
   editorDraft = pending;
   clearTimeout(timer);
@@ -133,6 +150,7 @@
   if (typeof refreshDiagnosisHint === 'function') refreshDiagnosisHint();
   if (el('fs-source')) form.dispatchEvent(new Event('powerhouse-draft-restored'));
   editorDraft = latest;
+  if (warning) warning.hidden = true;
   status.textContent = 'Latest available draft fields restored without saving. Verify missing selections, date, question and marks before submitting.';
  };
  el('v14-draft-export').onclick=()=>{if(!privateActive())return;const a=document.createElement('a'),raw=pending?JSON.stringify(pending):draft.raw,url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.href=url;a.download='powerhouse-unsubmitted-attempt.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};

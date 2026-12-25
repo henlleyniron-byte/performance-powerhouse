@@ -122,6 +122,66 @@ test('saving unchanged ledger entries keeps an unfinished correction available a
   expect(after.retests).toEqual(before.retests);
 });
 
+test('editing another record asks before replacing an unfinished draft', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-07-12T08:00:00+05:30'));
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, { question: 'Fictional circuit A', date: '2026-07-01', earned: 2 });
+  await saveAttempt(page, { question: 'Fictional circuit B', date: '2026-07-02', earned: 3 });
+  const before = await coreRecord(page);
+  const [first, second] = before.attempts;
+  const dialog = page.locator('#attempt-dialog');
+  const warning = page.locator('#v14-draft-warning');
+  const note = 'Fictional correction to circuit A';
+  const prompts = [];
+  let replace = false;
+  page.on('dialog', async prompt => {
+    prompts.push(prompt.message());
+    if (replace) await prompt.accept();
+    else await prompt.dismiss();
+  });
+  await page.locator(`[data-v6-edit="${first.id}"]`).click();
+  // Keep both edits in one task so the first draft is still pending.
+  await page.evaluate(({ note, id }) => {
+    const field = document.getElementById('attempt-note');
+    field.value = note;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('#attempt-form [data-close-dialog]').click();
+    document.querySelector(`[data-v6-edit="${id}"]`).click();
+    field.value = 'Fictional change to B';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  }, { note, id: second.id });
+  expect(prompts).toEqual([expect.stringMatching(/replace your unfinished attempt draft/i)]);
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#v14-draft-restore')).toBeFocused();
+  await expect.poll(async () => (await savedDraft(page))?.fields['attempt-note']).toBe(note);
+
+  await page.reload();
+  await page.waitForFunction(() => Boolean(window.PowerhouseAttemptDraft));
+  await page.locator('#app-tabs [data-panel="attempts"]').click();
+  await page.locator('#v14-draft-restore').click();
+  await expect(warning).toBeHidden();
+  await expect(dialog.locator('#v6-edit-id')).toHaveValue(first.id);
+  await expect(dialog.locator('#attempt-note')).toHaveValue(note);
+  await dialog.locator('#attempt-note').fill('Fictional resumed correction');
+  await expect.poll(async () => (await savedDraft(page))?.fields['attempt-note']).toBe('Fictional resumed correction');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+  await page.locator('#log-from-ledger').click();
+  await expect(warning).toBeVisible();
+  expect(prompts).toHaveLength(1);
+  replace = true;
+  await dialog.locator('#attempt-subject').selectOption('chemistry');
+  await expect(warning).toBeHidden();
+  await dialog.locator('#attempt-question').fill('Fictional new question');
+  await expect.poll(async () => (await savedDraft(page))?.fields['attempt-question']).toBe('Fictional new question');
+  expect(prompts).toHaveLength(2);
+  expect((await savedDraft(page)).fields['v6-edit-id']).toBe('');
+  const after = await coreRecord(page);
+  expect(after.attempts).toEqual(before.attempts);
+  expect(after.retests).toEqual(before.retests);
+});
+
 test('a correction cannot bring back a deleted transfer or close either retest', async ({ page }) => {
   test.setTimeout(60_000);
   await startPrivateWorkbench(page);

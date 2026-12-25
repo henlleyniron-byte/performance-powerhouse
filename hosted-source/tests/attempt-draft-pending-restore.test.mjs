@@ -243,19 +243,37 @@ domTest('live shared URL, shared body and global privacy flag refuse captured re
  }
 });
 
-domTest('normal private autosave and exact saved-original export still work independently of restoration',async()=>{
+domTest('confirmed replacement preserves the original and autosaves subsequent edits without asking again',async()=>{
  const q = await mount(), raw = q.values.get(KEY);
  const before = structuredClone(q.context.state);
  q.exportButton.click();
  assert.equal(await q.blob.text(), raw);
+ let prompts = 0;
+ q.window.confirm = () => { prompts++; return true; };
  q.context.openAttemptDialog();
  q.edit('attempt-question', 'Normally autosaved attempt');
  q.edit('marks-earned', '3');
  q.flush();
+ assert.equal(prompts, 1);
  assert.equal(JSON.parse(q.values.get(KEY)).fields['attempt-question'], 'Normally autosaved attempt');
  assert.ok(q.writes > 0);
  assert.ok(JSON.parse(q.values.get(KEY+'__trinity_originals_v1')).some(copy => copy.raw === raw));
  q.exportButton.click();
  assert.equal(await q.blob.text(), q.values.get(KEY));
  assert.deepEqual(q.context.state, before);
+});
+
+domTest('a competing save during confirmation preserves the other tab and the new fields for export', async () => {
+ const q = await mount();
+ const other = JSON.stringify(draft({...savedFields, 'attempt-note': 'Fictional edit from another tab'}));
+ q.context.openAttemptDialog();
+ q.window.confirm = () => { q.values.set(KEY, other); return true; };
+ q.edit('attempt-question', 'Fictional replacement');
+ q.flush();
+ assert.equal(q.values.get(KEY), other);
+ assert.equal(q.attemptedWrites, 0);
+ assert.equal(q.window.PowerhouseAttemptDraft.recoveryStatus(), 'review');
+ q.dialog.close();
+ q.exportButton.click();
+ assert.equal(JSON.parse(await q.blob.text()).fields['attempt-question'], 'Fictional replacement');
 });
