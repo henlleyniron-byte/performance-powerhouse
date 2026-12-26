@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const read=n=>readFileSync(new URL('../public/'+n,import.meta.url),'utf8');
-const c=vm.createContext({Date,Intl,URL,Set,Map});vm.runInContext(read('science-intelligence/model.js'),c);vm.runInContext(read('powerhouse/launchpad-model.js'),c);
+const c=vm.createContext({Date,Intl,URL,Set,Map});vm.runInContext(read('science-intelligence/model.js'),c);vm.runInContext(read('evidence-rules.js'),c);
+vm.runInContext(read('powerhouse/launchpad-model.js'),c);
 const M=c.ScienceIntelligence,L=c.PowerhouseLaunchpad,copy=x=>JSON.parse(JSON.stringify(x));
 const baseline=()=>({id:'b1',subject:'biology',reference_id:'biology:2024:I:1:',session_id:'s1',date:'2026-10-01',earned:0,total:1,guesses:0,minutes:2,marking_source:'Scheme p1',error:'Concept error',repair:'One precise rule',role:'baseline',unaided:true,fresh:false,core_attempt_id:'',retest_dates:['2026-10-04','2026-10-11']});
 const progress=()=>({...copy(M.initialProgress()),sessions:[{id:'s1',subject:'biology',set:'A',date:'2026-10-01',phase:2,closed:false}],records:[baseline()]});
@@ -39,4 +40,48 @@ test('recovery exports exact damaged bytes and reports unreadable/denied modules
 test('existing stores are read only, new launchpad and clocks are included in the candidate',()=>{
  const ui=read('powerhouse/launchpad-ui.js');assert.doesNotMatch(ui,/localStorage\.setItem/);assert.match(ui,/if\(shareSafeMode\)/);assert.match(ui,/openAttemptDialog/);
  assert.match(read('science-intelligence/index.html'),/id="resumeSession"/);assert.match(read('science-intelligence/index.html'),/id="clockReadout"/);assert.match(read('sw.js'),/launchpad-model\.js/);
+});
+
+test('next study block offers only the stage unlocked for each original', () => {
+ const first = {id:'first',sourceAttemptId:'a',stage:1,topicKey:'physics|0|0',due:'2026-10-04'};
+ const second = {...first,id:'second',stage:2,due:'2026-10-08'};
+ const other = {...first,id:'other',sourceAttemptId:'b',completedAt:first.due,completedByAttemptId:'another'};
+ const source = {id:'a', subject:'physics', topicKey:first.topicKey, question:'Q1', earned:1, total:2, date:'2026-10-01'};
+ const fresh = {...source, id:'fresh', sourceAttemptId:'a', date:first.due, type:'fresh-transfer', question:'Q2',
+   earned:2, unaided:true, novelQuestion:true};
+ const core = {attempts:[source, {...source,id:'b'}, {...fresh,id:'another',sourceAttemptId:'b'}],
+   retests:[second,other,first]};
+ const queue = () => L.queue({snapshots:{core:{data:core}}},'2026-10-12').filter(t => t.id.startsWith('core-retest:'));
+ assert.equal(queue().length, 1);
+ first.completedAt = first.due;
+ assert.equal(queue()[0].id, 'core-retest:first:2026-10-04');
+ core.attempts.push(fresh);
+ first.completedByAttemptId = fresh.id;
+ second.completedAt = second.due;
+ assert.equal(queue()[0].id, 'core-retest:second:2026-10-08');
+ core.attempts.push({...fresh,id:'later',type:'delayed-retest',date:second.due,question:'Q3'});
+ second.completedByAttemptId = 'later';
+ assert.equal(queue().length, 0);
+});
+
+test('next actions honour saved marking holds without consuming checks or hiding other subjects', () => {
+  const source = {id:'a', subject:'physics', date:'2026-10-01', question:'Fictional units', earned:1, total:2};
+  const retests = ['a', 'b'].map(id => ({
+    id, sourceAttemptId:id, topicKey:'physics|0|0', stage:1, due:'2026-10-04'
+  }));
+  const core = {attempts:[source, {...source, id:'b'}], retests};
+  const chemistry = {records:[{itemId:'sample', at:'2026-10-03', earned:0, total:1}]};
+  const view = {snapshots:{core:{data:core}, chemistry:{data:chemistry}}};
+  const before = JSON.stringify(view);
+  const queue = ledger => L.queue(view, '2026-10-12', null, ledger);
+  const checks = ledger => Array.from(queue(ledger).filter(t => t.id.startsWith('core-retest:')), t => t.id);
+  const held = {readable:true, records:{a:{originalId:'a', keyHold:true}}};
+  assert.deepEqual(checks(held), ['core-retest:b:2026-10-04']);
+  assert.match(queue(held).find(t => t.id === 'core-error:a').note, /verification hold/);
+  assert.equal(checks({readable:true, records:{}}).length, 2);
+  const conflict = {...held, readable:false};
+  assert.deepEqual(checks(conflict), []);
+  assert.ok(queue(conflict).some(t => t.id === 'verification-review'));
+  assert.ok(queue(conflict).some(t => t.id === 'chemistry:sample'));
+  assert.equal(JSON.stringify(view), before);
 });

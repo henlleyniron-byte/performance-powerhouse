@@ -173,7 +173,6 @@ if (!globalThis.__POWERHOUSE_SHARE_BOOT__) {
   }
 
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
   body {
     margin: 0;
     min-height: 100vh;
@@ -1008,6 +1007,7 @@ button, .tab, .r-btn, .log-mini { min-height: 44px; }
   <form id="attempt-form">
     <div class="dialog-head"><div><div class="eyebrow">Performance evidence</div><h2 id="attempt-title">Log a completed attempt</h2></div><button class="icon-btn" type="button" data-close-dialog aria-label="Close">×</button></div>
     <div class="dialog-body">
+      <p id="v14-draft-warning" class="diagnosis-hint" hidden>You have an unfinished draft. You’ll be asked before your first edit replaces it.</p>
       <div class="form-grid">
         <div class="field"><label for="attempt-subject">Subject</label><select id="attempt-subject" required><option value="">Choose a subject</option><option value="physics">Physics</option><option value="chemistry">Chemistry</option><option value="biology">Biology</option></select></div>
         <div class="field"><label for="attempt-date">Date</label><input id="attempt-date" type="date" required></div>
@@ -1753,23 +1753,24 @@ function backupHealth() {
   const days = (Date.now() - new Date(lastBackup).getTime()) / 86400000;
   return Number.isFinite(days) && days >= 0 && days < 7 ? 'Recent' : 'Due';
 }
-function renderCourseCorrection() {
+function renderCourseCorrection({ keepEdits = false } = {}) {
   if (!$('panel-course')) return;
   const cs = courseState();
   const today = todayISO();
   const attempts7 = attemptsInLastDays(7);
   const signal = repeatedErrorSignal();
-  const overdue = actionableRetests().filter(r => r.due < today).length;
+  const schedule = retestSchedule();
+  const overdue = actionableRetests(schedule).filter(r => r.due < today).length;
   const outputToday = hasMarkedOutputToday();
   const overrides7 = (cs.planningOverrides || []).filter(x => x.date >= addDays(today,-6)).length;
 
-  $('discipline-mode').checked = cs.disciplineMode !== false;
+  if (!keepEdits) $('discipline-mode').checked = cs.disciplineMode !== false;
   $('course-status-badge').textContent = cs.disciplineMode !== false ? 'LOCK' : 'OPEN';
   $('cc-output-today').textContent = outputToday ? 'Yes' : 'No';
-  $('cc-overdue').textContent = overdue;
+  $('cc-overdue').textContent = schedule.paused ? '—' : overdue;
   $('cc-overrides').textContent = overrides7;
   $('cc-backup').textContent = backupHealth();
-  $('target-date').value = cs.targetDate || '';
+  if (!keepEdits) $('target-date').value = cs.targetDate || '';
 
   if (!outputToday) {
     $('cc-verdict').textContent = 'Do not optimize the system yet. Produce one marked output first.';
@@ -1787,7 +1788,7 @@ function renderCourseCorrection() {
 
   $('cc-status-pills').innerHTML = [
     `<span class="pill">${outputToday ? '✓ marked output today' : '○ output still needed'}</span>`,
-    `<span class="pill">${overdue ? `${overdue} overdue retest${overdue===1?'':'s'}` : 'retests under control'}</span>`,
+    `<span class="pill">${overdue ? `${overdue} overdue retest${overdue===1?'':'s'}` : schedule.paused ? 'retests paused' : schedule.notice ? 'marking key on hold' : 'retests under control'}</span>`,
     `<span class="pill">${signal ? `${signal.code} top error · ${signal.count}×/7d` : 'no repeated error yet'}</span>`,
     `<span class="pill">backup ${backupHealth().toLowerCase()}</span>`
   ].join('');
@@ -1795,7 +1796,7 @@ function renderCourseCorrection() {
   $('correction-rule-grid').innerHTML = COURSE_CORRECTION_RULES.map(rule => `<button type="button" class="correction-rule${['resource','tracker','reset','late'].includes(rule.id) ? ' hot' : ''}" data-correction-rule="${rule.id}"><strong>${escapeHTML(rule.label)}</strong><span>${escapeHTML(rule.hint)}</span></button>`).join('');
 
   const audit = cs.dailyAudits?.[today] || {};
-  document.querySelectorAll('[data-audit]').forEach(box => box.checked = Boolean(audit[box.dataset.audit]));
+  if (!keepEdits) document.querySelectorAll('[data-audit]').forEach(box => box.checked = Boolean(audit[box.dataset.audit]));
 
   const activeDays = lastNDates(7).filter(day => markedAttemptsOn(day).length).length;
   const retests7 = retestsCompletedInLastDays(7).length;
@@ -2132,7 +2133,8 @@ function navigate(panel) {
   document.querySelector('.workspace-more')?.removeAttribute('open');
   document.querySelectorAll('main > .content').forEach(c => c.classList.toggle('active', c.id === `panel-${panel}`));
   if (panel === 'course') renderCourseCorrection();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  // Start the new panel at the top without scrolling through its controls.
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function buildSubjectPanel(subject) {
@@ -2279,7 +2281,8 @@ function renderKPIs() {
   $('kpi-trusted').textContent = trustedTotal ? `${Math.round(trustedEarned / trustedTotal * 100)}%` : '—';
   $('kpi-tested').textContent = `${evidenceDays}/7`;
   const dueToday = todayISO();
-  $('kpi-due').textContent = actionableRetests().filter(r => r.due <= dueToday).length;
+  const schedule = retestSchedule();
+  $('kpi-due').textContent = schedule.paused ? '—' : actionableRetests(schedule).filter(r => r.due <= dueToday).length;
   if (targetDate) {
     const days = dateDiffDays(todayISO(), targetDate);
     $('kpi-days').textContent = days > 0 ? `${days}d` : days === 0 ? 'Today' : 'Passed';
@@ -2310,14 +2313,17 @@ function renderRetests() {
   $('retest-status').textContent = total ? `${completed}/${total} scheduled retrieval checks completed. Fresh questions only.` : 'Mastery requires fresh retrieval after time has passed.';
   const today = todayISO();
   const through = addDays(today, 7);
-  const dueFirst = actionableRetests().filter(r => r.due <= through).slice(0, 6);
+  const schedule = retestSchedule();
+  const dueFirst = actionableRetests(schedule).filter(r => r.due <= through).slice(0, 6);
+  const empty = schedule.notice || (total ? 'No checks due in the next seven days.'
+    : 'No retests queued yet. Log a marked attempt with lost marks; the dashboard will schedule the 3-day and 7-day checks.');
   $('retest-queue').innerHTML = dueFirst.length ? dueFirst.map(r => {
     const topic = getTopic(r.topicKey);
     if (!topic) return '';
     const overdue = r.due < today;
     const dueText = overdue ? `${Math.floor((new Date(today) - new Date(r.due)) / 86400000)}d overdue` : r.due === today ? 'due today' : `due ${r.due}`;
     return `<div class="queue-item"><div><div class="queue-title">${escapeHTML(topic.name)}</div><div class="queue-meta">${titleCase(topic.subject)} · ${r.stage === 1 ? 'fresh-transfer check' : 'delayed stability check'}</div></div><button class="log-mini queue-due" data-retest-source="${escapeHTML(r.sourceAttemptId)}" data-retest-topic="${escapeHTML(r.topicKey)}" data-retest-type="${r.stage === 1 ? 'fresh-transfer' : 'delayed-retest'}">${dueText}</button></div>`;
-  }).join('') : '<div class="empty-state">No retests queued yet. Log a marked attempt with lost marks; the dashboard will schedule the 3-day and 7-day checks.</div>';
+  }).join('') : `<div class="empty-state">${empty}</div>`;
 }
 
 function renderErrors() {
@@ -2554,9 +2560,10 @@ function renderRepairs() {
   $('repair-kpi-closure').textContent = intel.totalRetests ? `${Math.round(intel.completedRetests / intel.totalRetests * 100)}%` : '—';
   $('repair-kpi-active').textContent = intel.priorities.length;
   const today = todayISO();
-  const queue = actionableRetests();
+  const schedule = retestSchedule();
+  const queue = actionableRetests(schedule);
   const dueCount = queue.filter(r => r.due <= today).length;
-  $('repair-due-badge').textContent = dueCount;
+  $('repair-due-badge').textContent = schedule.paused ? '—' : dueCount;
   $('repair-priority-list').innerHTML = intel.priorities.length ? intel.priorities.slice(0,6).map(row => {
     const topic = getTopic(row.topicKey);
     if (!topic) return '';
@@ -2565,13 +2572,14 @@ function renderRepairs() {
   }).join('') : '<div class="empty-state">No repair intelligence yet. Log one honest marked attempt with the dominant cause of any lost marks.</div>';
 
   const pending = queue.slice(0,6);
+  const empty = schedule.notice || 'No transfer/retest checks are waiting. Lost marks or unsupported guesses will create a closure queue automatically.';
   $('repair-transfer-list').innerHTML = pending.length ? pending.map(r => {
     const topic = getTopic(r.topicKey); if (!topic) return '';
     const stageName = r.stage === 1 ? 'Fresh transfer' : 'Delayed stability';
     const type = r.stage === 1 ? 'fresh-transfer' : 'delayed-retest';
     const due = r.due < today ? `${Math.floor((new Date(today) - new Date(r.due))/86400000)}d overdue` : r.due === today ? 'due today' : `due ${r.due}`;
     return `<div class="queue-item"><div><div class="queue-title">${escapeHTML(topic.name)}</div><div class="queue-meta">${titleCase(topic.subject)} · ${stageName}</div></div><button class="log-mini queue-due" data-repair-source="${escapeHTML(r.sourceAttemptId)}" data-repair-topic="${escapeHTML(r.topicKey)}" data-repair-type="${type}">${due}</button></div>`;
-  }).join('') : '<div class="empty-state">No transfer/retest checks are waiting. Lost marks or unsupported guesses will create a closure queue automatically.</div>';
+  }).join('') : `<div class="empty-state">${empty}</div>`;
 
   $('subject-playbooks').innerHTML = `
     <div class="subject-playbook"><b style="color:var(--phy)">Physics · find the first wrong decision</b><span>Model/concept → equation choice → graph → sign/direction → algebra → units. Do not repair only the final arithmetic if the reasoning broke earlier.</span></div>
@@ -2635,13 +2643,41 @@ function completeEligibleRetests(attempt, attempts) {
 }
 
 function rebuildRetests(attempts = state.attempts, change = null) {
-  const retests = PowerhouseEvidence.rebuildRetests(attempts, state.retests, uid, change);
+  const beforeEdit = change && state.attempts.find(a => a.id === change.id);
+  const retests = PowerhouseEvidence.rebuildRetests(attempts, state.retests, uid, change, beforeEdit);
   state = { ...state, attempts, retests };
 }
 
-function actionableRetests() {
-  return PowerhouseEvidence.actionableRetests(state.retests);
+// A disputed key pauses the next check for that exact question. The original
+// schedule and completed proof stay in the core record and its full backup.
+function retestSchedule() {
+  const ledger = window.PowerhouseVerificationDesk?.snapshot();
+  if (!ledger?.readable) {
+    return { paused: true, rows: [], notice: 'Retests paused. Open Repairs to check the verification ledger.' };
+  }
+  const rows = state.retests.filter(row =>
+    !ledger.records[row.sourceAttemptId]?.keyHold || PowerhouseEvidence.hasProof(row));
+  const notice = rows.length < state.retests.length
+    ? 'Checks with disputed marking keys are on hold. Verify the source in Repairs.' : '';
+  return { paused: false, rows, notice };
 }
+
+function actionableRetests(schedule = retestSchedule()) {
+  return PowerhouseEvidence.actionableRetests(schedule.rows, state.attempts);
+}
+
+// Refresh only the parts that depend on the saved decision. A whole-page
+// refresh would replace unrelated form fields while a student is editing.
+window.addEventListener('powerhouse-verification-changed', () => {
+  if (shareSafeMode || !$('repair-due-badge')?.isConnected) return;
+  renderKPIs();
+  renderRetests();
+  renderRepairs();
+  renderPriorityTopics();
+  renderNextAction();
+  renderCourseCorrection({ keepEdits: true });
+  for (const subject of SUBJECTS) if ($(`filter-${subject}`)?.value === 'due') filterSubject(subject);
+});
 
 function submitAttempt(event) {
   event.preventDefault();
@@ -2661,8 +2697,9 @@ function submitAttempt(event) {
   const items = Number($('attempt-items').value || 1);
   const minutes = Number($('attempt-minutes').value);
   if (!Number.isInteger(items) || items < 1 || !Number.isInteger(guesses) || guesses > items || !Number.isFinite(minutes) || minutes < 0 || (trustedEarned !== null && !Number.isFinite(trustedEarned))) { toast('Check item count, guesses, time and trusted marks.'); return; }
+  const editId = $('v6-edit-id')?.value;
   const attempt = {
-    id: $('v6-edit-id')?.value || uid(), date: $('attempt-date').value, sourceAttemptId: $('v6-source-id')?.value || null, subject: $('attempt-subject').value, topicKey: $('attempt-topic').value,
+    id: editId || uid(), date: $('attempt-date').value, sourceAttemptId: $('v6-source-id')?.value || null, subject: $('attempt-subject').value, topicKey: $('attempt-topic').value,
     type: $('attempt-type').value,
     question: $('attempt-question').value.trim(), unaided: $('attempt-unaided').checked, novelQuestion: $('attempt-novel').checked, earned, trustedEarned, total, minutes: Number($('attempt-minutes').value),
     items: Math.max(1, Number($('attempt-items').value || 1)), guesses,
@@ -2673,15 +2710,26 @@ function submitAttempt(event) {
   const previousState = state;
   const attempts = state.attempts.slice();
   const existingIndex = attempts.findIndex(a => a.id === attempt.id);
+  if (editId && existingIndex < 0) {
+    toast('This attempt is no longer in Evidence. Your correction was not saved. Close the form to export the draft.');
+    return;
+  }
   if (existingIndex >= 0) {
     if (snapshotState('pre-attempt-edit') === false) { toast('Edit paused. Your draft and existing recovery history are still available.'); return; }
     const original = attempts[existingIndex];
+    // Older checks also name the original in chainId. Only change that link
+    // when the selection shown by the editor was moved or cleared.
+    if (original.chainId) {
+      const previousSource = original.sourceAttemptId || PowerhouseEvidence.completedLinks(state.retests)[original.id] || null;
+      if (attempt.sourceAttemptId !== previousSource) attempt.chainId = attempt.sourceAttemptId;
+    }
     attempts[existingIndex] = { ...original, ...attempt, createdAt: original.createdAt, updatedAt: attempt.createdAt };
   } else attempts.push(attempt);
   const closedRetest = completeEligibleRetests(attempt, attempts);
   if (!saveState()) { state=previousState; toast('This attempt was not saved. Keep the form open and export its draft before leaving.'); return; }
   rememberAttemptContext(attempt.subject, attempt.topicKey);
   $('attempt-dialog').close();
+  $('attempt-form').dispatchEvent(new Event('powerhouse-attempt-saved'));
   refreshAll();
   if (existingIndex < 0 && attempt.sourceAttemptId &&
       window.PowerhouseVerificationDesk?.reviewSavedCheck(attempt.id)) {
@@ -3170,7 +3218,9 @@ function exportWeeklyReport() {
     const trusted = audited.reduce((s,a) => s + Number(a.trustedEarned),0), auditedTotal = audited.reduce((s,a) => s + Number(a.total),0);
     lines.push(`${titleCase(subject)}: ${list.length} attempts · ${earned}/${total} marks${total ? ` (${Math.round(earned/total*100)}%)` : ' · no evidence'}`, `Trusted marks: ${auditedTotal ? `${trusted}/${auditedTotal}` : 'not audited'}`, '');
   }
-  lines.push(`Evidence days: ${new Set(rows.map(a => a.date)).size}/7`, `Due unfinished checks: ${actionableRetests().filter(r => r.due <= end).length}`, '', 'Priority repairs:');
+  const schedule = retestSchedule();
+  const checks = schedule.paused ? schedule.notice : `Due unfinished checks: ${actionableRetests(schedule).filter(r => r.due <= end).length}`;
+  lines.push(`Evidence days: ${new Set(rows.map(a => a.date)).size}/7`, checks, '', 'Priority repairs:');
   priorityTopics(5).forEach(t => lines.push(`- ${titleCase(t.subject)}: ${t.name}`));
   lines.push('', 'Weekly self-analysis', '1. Which error repeated, and why?', '2. What narrow repair did I make?', '3. Which fresh question proved the repair?', '4. Which delayed retest remains due?', '5. What one adjustment will protect next week’s paper practice?', '', 'Attempt ledger');
   rows.forEach(a => lines.push(`${a.date} · ${titleCase(a.subject)} · ${a.question} · ${a.earned}/${a.total} · ${a.type} · ${a.error || 'no error recorded'}`));
@@ -3424,6 +3474,13 @@ function showWelcome() {
   $('welcome-dialog').showModal();
 }
 
+function openQueuedCheck(sourceId, type) {
+  if (shareSafeMode) return;
+  // Use the repair board's draft guard before resetting any editor fields.
+  const result = window.PowerhouseAttemptDraft?.openLinked(sourceId, type);
+  if (!result?.ok) toast(result?.message || 'Draft recovery is not ready. Reopen the workbench before logging this check.');
+}
+
 function initEvents() {
   $('attempt-dialog').setAttribute('aria-labelledby', 'attempt-title');
   $('cycle-review-open').addEventListener('click', openCycleReview);
@@ -3462,11 +3519,20 @@ function initEvents() {
   $('save-daily-targets').addEventListener('click', saveDailyTargets);
   $('daily-history-body').addEventListener('click', e => { const b = e.target.closest('[data-delete-daily]'); if (b) deleteDailyEntry(b.dataset.deleteDaily); });
   document.querySelectorAll('[data-close-dialog]').forEach(b => b.addEventListener('click', () => $('attempt-dialog').close()));
-  $('retest-queue').addEventListener('click', e => { const b = e.target.closest('[data-retest-topic]'); if (b) { openAttemptDialog(b.dataset.retestTopic, b.dataset.retestType || 'fresh-transfer'); if ($('v6-source-id')) $('v6-source-id').value = b.dataset.retestSource || ''; } });
+  $('retest-queue').addEventListener('click', e => {
+    const button = e.target.closest('[data-retest-source]');
+    if (button) openQueuedCheck(button.dataset.retestSource, button.dataset.retestType);
+  });
   $('priority-topics').addEventListener('click', e => { const b = e.target.closest('[data-priority-topic]'); if (b) openAttemptDialog(b.dataset.priorityTopic); });
   $('calibration-risk').addEventListener('click', e => { const b = e.target.closest('[data-calibration-topic]'); if (b) openAttemptDialog(b.dataset.calibrationTopic); });
   $('repair-log-btn').addEventListener('click', () => openAttemptDialog('', 'reattempt'));
-  $('panel-repairs').addEventListener('click', e => { const b=e.target.closest('[data-repair-topic]'); if (b) { openAttemptDialog(b.dataset.repairTopic, b.dataset.repairType || 'reattempt'); if ($('v6-source-id')) $('v6-source-id').value = b.dataset.repairSource || ''; } });
+  $('panel-repairs').addEventListener('click', e => {
+    const button = e.target.closest('[data-repair-topic]');
+    if (!button) return;
+    const { repairSource, repairTopic, repairType } = button.dataset;
+    if (repairSource !== undefined) openQueuedCheck(repairSource, repairType);
+    else openAttemptDialog(repairTopic, 'reattempt');
+  });
   $('share-safe-btn').addEventListener('click', toggleShareSafe);
   $('mobile-quick-log').addEventListener('click', () => openAttemptDialog());
   $('backup-health').addEventListener('click', () => $('data-btn').click());

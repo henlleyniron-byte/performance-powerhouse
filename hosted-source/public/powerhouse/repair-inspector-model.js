@@ -1,7 +1,7 @@
 /* Explain linked evidence without changing the authoritative verification rules. */
 (function(root){
   'use strict';
-  function inspect(chain,attempts,today){
+  function inspect(chain,attempts,today,links){
     const E=root.PowerhouseVerification,byId=new Map(attempts.map(a=>[a.id,a]));
     const source=byId.get(chain.originalId),repeat=byId.get(chain.reattemptId),transfer=byId.get(chain.transferId),delayed=byId.get(chain.delayedId);
     const row=(id,title,record,problems,detail='')=>({id,title,record:record?{id:record.id,question:record.question||'',date:record.date||'',subject:record.subject||'',earned:record.earned,total:record.total}:null,passed:!problems.length,problems,detail});
@@ -11,7 +11,7 @@
     function check(stage, title, a, previous, earlier, detail = '') {
       if (!a) return row(stage, title, a, ['No marked check is linked.'], detail);
       const problems = [];
-      const conflict = E.selectionProblem(a, chain.originalId, stage);
+      const conflict = E.selectionProblem(a, chain.originalId, stage, links);
       if (conflict) problems.push(conflict);
       const minDays = stage === 'delayed' ? 7 : 0;
       if(!source)problems.push('Restore the original attempt before trusting this check.');
@@ -50,7 +50,7 @@
         due ? `Earliest delayed check: ${due}${due > today ? ' · still waiting' : ''}` : ''),
       row('scope','Human check of the evidence scope',null,chain.confirmSkill?[]:['Confirm that every linked check assessed this chosen weakness.'])
     ];
-    const assessment=E.assess(chain,attempts,today);
+    const assessment=E.assess(chain,attempts,today,links);
     if(assessment.reopenedBy)steps.push(row('reopened','Later linked failure that reopened this weakness',byId.get(assessment.reopenedBy),['This later independent linked result failed a recorded check. Repair it before replacing the earlier links.']));
     return {assessment,steps,due,skill:chain.skill||source?.question||'Chosen weakness'};
   }

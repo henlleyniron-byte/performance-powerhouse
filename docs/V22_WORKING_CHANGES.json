@@ -33,7 +33,7 @@
     },
     {
       "path": "app/api/powerhouse/route.ts",
-      "sha256": "31dc309313dff6efa76bc34e7724ae556157d72bcd407be8651fc140b14337a6",
+      "sha256": "b7ff0efcd87337a2a43df24fa62a5e0d067a3674797fd6edd99afb30463d8c2c",
       "mode": "100644"
     },
     {
@@ -123,7 +123,7 @@
     },
     {
       "path": "public/al-performance-command-centre.html",
-      "sha256": "6208a1eaaee38a9f19a5c607e993079f894076746ef4e3d934b9f190e0327f8b",
+      "sha256": "6eb41654ad0606111c4ecdecfc544ea63203f4d3d420903998545facf33f10cb",
       "mode": "100644"
     },
     {
@@ -193,17 +193,17 @@
     },
     {
       "path": "public/data-safety/powerhouse-core-ui.js",
-      "sha256": "93b2c4a96b3cb706b29a8da454f48e01ae6fc0ab0dd3b6efffc3862ae4322238",
+      "sha256": "03004b771572f959f1b0af529bb4ee00970ddd8c75be3a228a39590e97e06e24",
       "mode": "100644"
     },
     {
       "path": "public/data-safety/powerhouse-evidence-v14.js",
-      "sha256": "d7cc168036c692d0e6e865e6f069d0ca3e60ca6d31d878ad0180b1ca2bfe153e",
+      "sha256": "2d83f68ae915e999210a6dc1c152f49d791f5711d8c43f2594c6d47e13885d42",
       "mode": "100644"
     },
     {
       "path": "public/data-safety/powerhouse-record-review.js",
-      "sha256": "1ba67f79539b154af38e8f9197414a495eeaaec055127bd8ec792f2bb53342d3",
+      "sha256": "9e61e3774ef6e2d3210ecbb3c3488d28de5e2b835ccecbf2598b2b23852dbe91",
       "mode": "100644"
     },
     {
@@ -218,7 +218,7 @@
     },
     {
       "path": "public/evidence-rules.js",
-      "sha256": "867947eb9f1a84bcc3818411406331493fbb5318fbaaa0bfa3e3beff728c7638",
+      "sha256": "a52e2c4524edbcf910eed635a69a42f9b6d46cc1eee8da1696b254530009fd16",
       "mode": "100644"
     },
     {
@@ -243,7 +243,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "729ac99a3b18b0968f43a90173c1caffae3fee6a7504bb01b3a0c27c80f0e62b",
+      "sha256": "e1dffbe81af8e069c1faf60bb8ab3cb69d7b26a5fbe02cb28c3a1a5ba626e229",
       "mode": "100644"
     },
     {
@@ -303,7 +303,7 @@
     },
     {
       "path": "public/powerhouse/app.js",
-      "sha256": "034e1ccab0594dce52e5e05fcd46777fe56a9815e4c796b833df2e72c96274e1",
+      "sha256": "612511a6f1bbb02b8b69b5df31840b96aec75dbe1d78786750f41ea1f969289e",
       "mode": "100644"
     },
     {
@@ -318,12 +318,17 @@
     },
     {
       "path": "public/powerhouse/execution-v10.js",
-      "sha256": "2e584efd194eb7b6959b4147c25a0a336ad48223e102267b5b04e1ce15b1564d",
+      "sha256": "85794f429a21d7f73073b0c3702570a67cd0c52023873acc28c04408c9435ee0",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/launchpad-model.js",
+      "sha256": "3cdc455a88f0c98be36518902afc234583d7a18c79d7d79b6f3f483dc7ef8393",
       "mode": "100644"
     },
     {
       "path": "public/powerhouse/launchpad-ui.js",
-      "sha256": "01db6fe13b1f706e666c3da73c0cec991ce70d5fdddbbab06f4e75fc05ee6735",
+      "sha256": "6d995be35882e2dba151315021c0c0301455f27a41b8277a0d755194a3f34abf",
       "mode": "100644"
     },
     {
@@ -333,7 +338,12 @@
     },
     {
       "path": "public/powerhouse/planning-ui.js",
-      "sha256": "b666eda82984eb8aa9c531af633bba523544cc0457bb4fe9fdc0ab9747c845b6",
+      "sha256": "710dfabd84e891974053708b812b678a11e857cea6e1c71084688e000e96f59f",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/planning.js",
+      "sha256": "f63837d4c52bd9c417f2c9c5db96912c5eab21d3726d0962c6ebabfa28d26ccc",
       "mode": "100644"
     },
     {
@@ -357,8 +367,13 @@
       "mode": "100644"
     },
     {
+      "path": "public/powerhouse/repair-board-model.js",
+      "sha256": "e0870c614a43d5a20b43d50d9fa650cfdebe9037f5eac7299255cd5e0e06d658",
+      "mode": "100644"
+    },
+    {
       "path": "public/powerhouse/repair-board-ui.js",
-      "sha256": "54685cc126e78ceb6435b0d3a25746a5e7c8aa78d283a164f211be8048b41652",
+      "sha256": "84c3b607bf5257804f5652350d3f8f504d29289ac54a57a78daa65339c1eccb6",
       "mode": "100644"
     },
     {
@@ -368,7 +383,17 @@
     },
     {
       "path": "public/powerhouse/repair-inspector-model.js",
-      "sha256": "d4c6fe6f812c6c0c605585585a5d0f3005dfa8b38b57b75096a1e3dc1b91c9e6",
+      "sha256": "6af435b63417d40b3d8d28915c126c9d1c030fff6390aabdbc7d6a5a377c5a70",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/repair-session-model.js",
+      "sha256": "c3b9ecbb306b81fb605f38fb159b438586c6fde86a7e533645a9859783e52667",
+      "mode": "100644"
+    },
+    {
+      "path": "public/powerhouse/review-model.js",
+      "sha256": "5565dc4b5e39f5bb2c51ea140187b5a6cf06e5c901f8e2bea428ff44e946a736",
       "mode": "100644"
     },
     {
@@ -378,17 +403,17 @@
     },
     {
       "path": "public/powerhouse/verification-ui.js",
-      "sha256": "fbe0715728c3f4aefe84167b7219f23fd8c0dd265992521da72f37cb8e0cc2b3",
+      "sha256": "34dd9fbacbbce74ad1a43cae4f633c8b78ad0b5210dd449e380805cd976c01ac",
       "mode": "100644"
     },
     {
       "path": "public/powerhouse/verification.js",
-      "sha256": "2e831d18cfdf8706a5ed0a7a8fc85afe82de4fe48f83fa774fcb92ad7dfe3c03",
+      "sha256": "390bdbff0cf6bac40253880ffa08636377adb27afc017afb74fa6e7519f4520d",
       "mode": "100644"
     },
     {
       "path": "public/powerhouse/workspace-v12.js",
-      "sha256": "f67ce2b44ce2311ef1d7fee1d60e0c70f4a95fc205465eba2012bed0145ee55e",
+      "sha256": "1ebfd448c38699e3aadaf2bebdee411c287fdf7d5e042737258bfa999cf32b43",
       "mode": "100644"
     },
     {
@@ -523,7 +548,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "97aa57bacfc8353e8169c5f138bc325d6feb4910150b13a4228400868f0ccb7a",
+      "sha256": "8d5af2667532d2809a17973604306c655cd44e37f98f1036a6bbdd043c250de3",
       "mode": "100644"
     },
     {
@@ -553,7 +578,7 @@
     },
     {
       "path": "tests/attempt-draft-pending-restore.test.mjs",
-      "sha256": "c1445e6d5d07cb646e92a66ae730da7a44c7a14d60409e9dcc354f0a5d32b20f",
+      "sha256": "e9f7cb5a65739ffd42cb6df44ebc68c08e5e4b7fd89642734dda791f7866eae3",
       "mode": "100644"
     },
     {
@@ -588,7 +613,7 @@
     },
     {
       "path": "tests/evidence-rules.test.mjs",
-      "sha256": "36547f4ca4fe1fa21cd0da24fbc8755afd9e8d048a95e2ced4808c82fafe83ae",
+      "sha256": "4d13b6dc289ab156f025d0c4d54caa2022c426171689a1cc02f21f3cb4067f4b",
       "mode": "100644"
     },
     {
@@ -623,7 +648,7 @@
     },
     {
       "path": "tests/paper-offline-cache.test.mjs",
-      "sha256": "e59283aeb2adaa0405c25698f45880a9fd9e96a2183d34c82876b2f07822c520",
+      "sha256": "e2ede8ec0088aeac079db2b02fd2d210047433ce2dcc70aa05e160bfe23e9b13",
       "mode": "100644"
     },
     {
@@ -679,6 +704,11 @@
     {
       "path": "tests/physics-share-mode.test.mjs",
       "sha256": "cc1dc44722aba8e5ba0e431877429f28200ddcb4bce07410aa6f974880d77db8",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/planning-v8.test.mjs",
+      "sha256": "05e3f6a1c4b66b58c27a046051fbfba5da65a825d2d88a40c592480782bac0a1",
       "mode": "100644"
     },
     {
@@ -738,7 +768,12 @@
     },
     {
       "path": "tests/request-security.test.mjs",
-      "sha256": "bf2a4be57840c696fcb0d1793f8b5d4553b49ca7391dac762c0e3cd02a5397fc",
+      "sha256": "8e26117627f019bc75d88ed7efe19d92276e1b904ca5c9f42ef515173a90bc1e",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/review-summary.test.cjs",
+      "sha256": "28492dc8a24e47a9f5dba8e9de22b743de8eae0adacd03d7fb09293795fd52d6",
       "mode": "100644"
     },
     {
@@ -749,6 +784,11 @@
     {
       "path": "tests/share-safe-dashboard.test.mjs",
       "sha256": "344c0046f05a61f5320196ff2e7d5aecf2ebd7a98d4859ab349c0b56c24bcff7",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/study-flow.test.mjs",
+      "sha256": "aeea04a6267f03ebda26d8e4ace9ed930fb4eccb5efe99129f3da3da7bbfc76b",
       "mode": "100644"
     },
     {
@@ -778,7 +818,7 @@
     },
     {
       "path": "tests/verification-integrity.test.mjs",
-      "sha256": "a4c9816b40513d7543056f743e1e100251d25274d1e8578aac935980928b400a",
+      "sha256": "92c621cdf1cc242cc240b343e5b77bd60172018311b20ee251dd01ba35caea0d",
       "mode": "100644"
     },
     {

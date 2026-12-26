@@ -25,9 +25,34 @@
  }
  function candidates(attempts,retests,date,chains={}){
   const map=new Map(attempts.map(a=>[a.id,a])),seen=new Set(),tasks=[];
-  for(const r of retests.filter(r=>!r.completedAt&&realDay(r.due)&&r.due<=date).sort((a,b)=>a.due.localeCompare(b.due))){const a=map.get(r.sourceAttemptId);if(!a||seen.has(a.id)||chains[a.id]?.keyHold)continue;if(r.stage===2&&!retests.some(t=>t.sourceAttemptId===a.id&&t.stage===1&&t.completedAt))continue;seen.add(a.id);tasks.push({id:r.id,source:a.id,subject:a.subject,label:'Due check · '+a.question,reason:'Due '+r.due+'; independent retrieval, then strict marking.',minutes:30,priority:1000+(a.confidence==='high'?50:0),type:'retest'});}
+  const evidence = root.PowerhouseEvidence;
+  const checks = retests.filter(r => realDay(r.due));
+  const finished = new Set(checks.filter(r => r.stage === 2 && evidence.hasProof(r)).map(r => r.sourceAttemptId));
+  for (const r of evidence.actionableRetests(checks, attempts)) {
+    if (r.due > date) break;
+    const a = map.get(r.sourceAttemptId);
+    if (!a || seen.has(a.id) || chains[a.id]?.keyHold) continue;
+    seen.add(a.id);
+    const stage = r.stage === 1 ? 'Fresh transfer' : 'Delayed retest';
+    tasks.push({
+      id: r.id, source: a.id, subject: a.subject, label: stage + ' · ' + a.question,
+      reason: 'Due ' + r.due + '. Recall independently, then mark strictly.',
+      minutes: 30, priority: 1000 + (a.confidence === 'high' ? 50 : 0), type: 'retest'
+    });
+  }
   const weak=attempts.filter(a=>realDay(a.date)&&a.date<=date&&(a.earned<a.total||a.guesses>0||a.error)&&!['reattempt','fresh-transfer','delayed-retest'].includes(a.type)).map(a=>({...a,risk:(a.confidence==='high'?100:0)+Math.max(0,a.total-a.earned)*5+Number(a.guesses||0)})).sort((a,b)=>b.risk-a.risk);
-  for(const a of weak){if(seen.has(a.id)||chains[a.id]?.keyHold||retests.some(r=>r.sourceAttemptId===a.id&&r.stage===2&&r.completedAt)||['retained','delayed','scope'].includes(root.PowerhouseVerification?.assess(chains[a.id]||{},attempts,date).stage))continue;seen.add(a.id);tasks.push({id:'repair-'+a.id,source:a.id,subject:a.subject,label:'Repair / transfer · '+a.question,reason:'Recorded lost marks / uncertainty. Check existing repair evidence before adding work.',minutes:55,priority:a.risk,type:'repair'});}
+  let links;
+  for (const a of weak) {
+    const chain = chains[a.id];
+    if (seen.has(a.id) || chain?.keyHold || finished.has(a.id)) continue;
+    if (chain && root.PowerhouseVerification) {
+      links ??= evidence.completedLinks(checks);
+      const { stage } = root.PowerhouseVerification.assess(chain, attempts, date, links);
+      if (['retained', 'delayed', 'scope'].includes(stage)) continue;
+    }
+    seen.add(a.id);
+    tasks.push({id:'repair-'+a.id,source:a.id,subject:a.subject,label:'Repair / transfer · '+a.question,reason:'Recorded lost marks / uncertainty. Check existing repair evidence before adding work.',minutes:55,priority:a.risk,type:'repair'});
+  }
   for(const subject of ['biology','chemistry','physics'])if(!tasks.some(t=>t.subject===subject))tasks.push({id:'baseline-'+subject,subject,label:subject[0].toUpperCase()+subject.slice(1)+' · one marked section',reason:'Choose from the canonical Error Bank. Existing unmarked work takes priority.',minutes:55,priority:0,type:'baseline'});
   return tasks.sort((a,b)=>b.priority-a.priority);
  }

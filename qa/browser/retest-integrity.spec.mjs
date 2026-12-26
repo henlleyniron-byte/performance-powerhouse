@@ -33,6 +33,8 @@ test('the Command Centre respects the exact original and reopens both stages whe
   expect((await coreRecord(page)).retests).toEqual(before.retests);
   await page.locator('#app-tabs [data-panel="repairs"]').click();
   await page.locator(`[data-repair-source="${sourceId}"]`).click();
+  await expect(page.locator('#attempt-dialog')).toBeVisible();
+  await expect(page.locator('#attempt-question')).toHaveValue('');
   await expect(page.locator('#fs-source')).toHaveValue(sourceId);
   await expect(page.locator('#attempt-type')).toHaveValue('fresh-transfer');
   await expect(page.locator('#attempt-unaided')).not.toBeChecked();
@@ -251,6 +253,63 @@ test('a refused reset keeps the live Command Centre ledger in the paused downloa
   expect(await coreRecord(page)).toEqual(before);
 });
 
+test('a recovery selection cannot switch to another snapshot after a refused reset in a second tab', async ({ page, context }) => {
+  test.setTimeout(60_000);
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const sourceId = (await coreRecord(page)).attempts[0].id;
+  await saveAttempt(page, { ...transfer, sourceId });
+  const linked = await coreRecord(page);
+  const transferId = linked.attempts[1].id;
+  expect(linked.retests[0].completedByAttemptId).toBe(transferId);
+
+  // Keep the linked version in recovery and remove the link from the working copy.
+  await page.locator(`[data-v6-edit="${transferId}"]`).click();
+  await page.locator('#fs-source').selectOption('');
+  await page.locator('#attempt-form button[type="submit"]').click();
+  await expect(page.locator('#attempt-dialog')).toBeHidden();
+  const current = await coreRecord(page);
+  expect(current.retests.every(row => !row.completedAt)).toBe(true);
+  await page.locator('#data-btn').click();
+  const picker = page.locator('#v6-recovery-select');
+  await expect(picker.locator('option:checked')).toContainText('pre-attempt-edit');
+
+  // The snapshot fits but the ledger write fails. Both copies have two attempts.
+  const other = await context.newPage();
+  await other.goto('/index.html');
+  await refuseWrites(other);
+  await other.locator('#data-btn').click();
+  await requestReset(other);
+  await expect(other.locator('#data-dialog .backup-import-status')).toContainText('Reset could not be saved');
+  await other.close();
+  const history = () => page.evaluate(key => localStorage.getItem(key), recoveryKey);
+  const saved = await history();
+  expect(JSON.parse(saved).map(row => row.label)).toEqual(['pre-reset', 'pre-attempt-edit']);
+  expect(await coreRecord(page)).toEqual(current);
+
+  const restore = page.locator('#v6-restore-recovery');
+  const prompts = [];
+  page.on('dialog', dialog => { prompts.push(dialog.message()); return dialog.accept(); });
+  await restore.click();
+  await expect(page.locator('#data-dialog .backup-import-status')).toContainText('Recovery snapshots changed');
+  await expect(restore).toBeDisabled();
+  expect(prompts).toHaveLength(0);
+  expect(await history()).toBe(saved);
+  expect(await coreRecord(page)).toEqual(current);
+
+  await page.locator('#data-dialog [data-close-data]').click();
+  await page.locator('#data-btn').click();
+  await picker.selectOption('1');
+  await expect(picker.locator('option:checked')).toContainText('pre-attempt-edit');
+  await restore.click();
+  await expect(page.locator('#data-dialog')).toBeHidden();
+  expect(prompts).toHaveLength(1);
+  await page.reload();
+  const restored = await coreRecord(page);
+  expect(restored.attempts).toEqual(linked.attempts);
+  expect(restored.retests).toEqual(linked.retests);
+});
+
 test('V22 can undo a reset with exact proof links and the original evidence cycle', async ({ page }) => {
   test.setTimeout(60_000);
   await startPrivateWorkbench(page);
@@ -289,6 +348,198 @@ test('V22 can undo a reset with exact proof links and the original evidence cycl
   await expect(page.locator('#cycle-subject')).toHaveValue('physics');
 });
 
+test('a transfer linked only by its restored check follows the original in the ledger and CSV', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.clock.setFixedTime(new Date('2026-07-12T08:00:00+05:30'));
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  await saveAttempt(page, { ...original, question: 'Fictional units D' });
+  const [first, other] = (await coreRecord(page)).attempts;
+  await saveAttempt(page, { ...transfer, sourceId: first.id });
+  const backup = await coreRecord(page);
+  const answer = backup.attempts[2];
+  delete answer.sourceAttemptId;
+  delete answer.chainId;
+  await page.locator('#data-btn').click();
+  await reviewBackup(page, Buffer.from(JSON.stringify(backup)), true);
+  await expect(page.locator('#data-dialog')).toBeHidden();
+  await openLedger(page, '/index.html');
+
+  const row = page.locator(`[data-attempt-id="${answer.id}"]`);
+  await expect(row.locator('.v14-stage')).toHaveText('Delayed retest ready');
+  await row.getByRole('button', { name: 'Inspect evidence chain' }).click();
+  await expect(page.locator('#v7-original')).toHaveValue(first.id);
+  const form = page.locator('#v7-form');
+  await form.locator('[name=skill]').fill('Time conversion');
+  await form.locator('[name=diagnosis]').fill('Check the stated unit');
+  await form.locator('[name=repair]').fill('Convert milliseconds first');
+  await form.locator('[name=markingSource]').fill('Fictional disputed key');
+  await form.locator('[name=keyHold]').check();
+  await form.locator('button[type=submit]').click();
+  await page.locator('#app-tabs [data-panel="attempts"]').click();
+  await page.locator('#v14-ledger-stage').selectOption('repair');
+  await expect(row.locator('.v14-stage')).toHaveText('Marking key on verification hold');
+  await expect(page.locator('#attempt-table-body tr')).toHaveCount(2);
+  const download = page.waitForEvent('download');
+  await page.locator('#v6-csv').click();
+  const csv = await readFile(await (await download).path(), 'utf8');
+  expect(csv).toContain(first.question);
+  expect(csv).toContain(answer.question);
+  expect(csv).not.toContain(other.question);
+  const saved = await coreRecord(page);
+  expect(saved.attempts).toEqual(backup.attempts);
+  expect(saved.retests).toEqual(backup.retests);
+});
+
+test('restored checks appear for their original and cannot close another repair on the same topic', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.clock.setFixedTime(new Date('2026-07-12T08:00:00+05:30'));
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  await saveAttempt(page, { ...original, question: 'Fictional units D' });
+  const [first, other] = (await coreRecord(page)).attempts;
+  await saveAttempt(page, { question: 'Fictional paper check', date: '2026-07-02', earned: 5 });
+  await saveAttempt(page, { ...transfer, sourceId: first.id });
+  await saveAttempt(page, { ...delayed, sourceId: first.id, date: '2026-07-12' });
+  const backup = await coreRecord(page);
+  const [, , repeat, fresh, later] = backup.attempts;
+  for (const answer of [fresh, later]) {
+    delete answer.sourceAttemptId;
+    delete answer.chainId;
+  }
+  await page.locator('#data-btn').click();
+  await reviewBackup(page, Buffer.from(JSON.stringify(backup)), true);
+  await expect(page.locator('#data-dialog')).toBeHidden();
+  await page.reload();
+  await page.locator('#app-tabs [data-panel="repairs"]').click();
+  const source = page.locator('#v7-original');
+  const review = page.locator('#v25-check-review');
+  await source.selectOption(first.id);
+  await expect(review).toContainText(fresh.question);
+  await expect(review).toContainText(later.question);
+  await source.selectOption(other.id);
+  await expect(review).toBeHidden();
+
+  // A manual selection must still respect the assignments in the restored backup.
+  const form = page.locator('#v7-form');
+  await form.locator('[name=skill]').fill('Check the prefix');
+  await form.locator('[name=diagnosis]').fill('Missed a unit conversion');
+  await form.locator('[name=repair]').fill('Convert to seconds');
+  await form.locator('[name=markingSource]').fill('Fictional key');
+  await form.locator('[name=reattemptId]').selectOption(repeat.id);
+  await form.locator('[name=transferId]').selectOption(fresh.id);
+  await form.locator('[name=delayedId]').selectOption(later.id);
+  await form.locator('[name=confirmSkill]').check();
+  await form.locator('button[type=submit]').click();
+  await expect(form).toContainText('This check is linked to another original attempt');
+  await expect(page.locator('#v7-verification')).toContainText('0 retained chosen weaknesses / 1 recorded chains');
+  await openLedger(page, '/index.html');
+  await expect(page.locator(`[data-attempt-id="${other.id}"] .v14-stage`)).toHaveText('Fresh transfer needed');
+  const saved = await coreRecord(page);
+  expect(saved.attempts).toEqual(backup.attempts);
+  expect(saved.retests).toEqual(backup.retests);
+});
+
+test('after two failures the restored repair only offers the pass since the latest failure', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.clock.setFixedTime(new Date('2026-07-17T08:00:00+05:30'));
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const sourceId = (await coreRecord(page)).attempts[0].id;
+  await saveAttempt(page, { ...original, type: 'reattempt', sourceId, date: '2026-07-02', earned: 5 });
+  await saveAttempt(page, { ...transfer, sourceId });
+  await saveAttempt(page, { ...delayed, sourceId, date: '2026-07-12' });
+  const backup = await coreRecord(page);
+  const [, repeat, fresh, later] = backup.attempts;
+  for (const [day, earned] of [[13, 2], [14, 5], [15, 2], [16, 5]]) {
+    backup.attempts.push({
+      ...repeat, id: `retry-${day}`, date: `2026-07-${day}`, question: `Fictional retry ${day}`,
+      earned, error: earned < 5 ? 'M' : ''
+    });
+  }
+  await page.locator('#data-btn').click();
+  await reviewBackup(page, Buffer.from(JSON.stringify(backup)), true);
+  await expect(page.locator('#data-dialog')).toBeHidden();
+  await page.reload();
+  await page.locator('#app-tabs [data-panel="repairs"]').click();
+  await page.locator('#v7-original').selectOption(sourceId);
+  const form = page.locator('#v7-form');
+  await form.locator('[name=skill]').fill('Time conversion');
+  await form.locator('[name=diagnosis]').fill('Missed the prefix');
+  await form.locator('[name=repair]').fill('Convert to seconds');
+  await form.locator('[name=markingSource]').fill('Fictional key');
+  await form.locator('[name=reattemptId]').selectOption(repeat.id);
+  await form.locator('[name=transferId]').selectOption(fresh.id);
+  await form.locator('[name=delayedId]').selectOption(later.id);
+  await form.locator('[name=confirmSkill]').check();
+  await form.locator('button[type=submit]').click();
+  await expect(form).toContainText('Chosen weakness reopened by a later failed check');
+  const review = form.locator('#v25-check-review');
+  await expect(review.locator('li').filter({ hasText: 'Fictional retry 14' })).toContainText('before the failed check on 2026-07-15');
+  await expect(review.locator('[data-check-id]')).toHaveCount(1);
+  await review.locator('[data-check-id="retry-16"]').click();
+  await expect(form.locator('[name=reattemptId]')).toHaveValue('retry-16');
+  await expect(form.locator('[name=confirmSkill]')).not.toBeChecked();
+  const saved = await coreRecord(page);
+  expect(saved.attempts).toEqual(backup.attempts);
+  expect(saved.retests).toEqual(backup.retests);
+});
+
+test('moving a legacy transfer keeps its backup restorable and clearing it removes both links', async ({ page }) => {
+  test.setTimeout(60_000);
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  await saveAttempt(page, { ...original, question: 'Fictional units D', date: '2026-07-02' });
+  const [first, second] = (await coreRecord(page)).attempts;
+  await saveAttempt(page, { ...transfer, sourceId: first.id });
+  await saveAttempt(page, { ...delayed, sourceId: first.id });
+
+  // The older backup identifies the original through the check and its completed retest.
+  const legacy = await coreRecord(page);
+  const check = legacy.attempts[2];
+  check.chainId = first.id;
+  check.sourceAttemptId = null;
+  await page.locator('#data-btn').click();
+  await reviewBackup(page, Buffer.from(JSON.stringify(legacy)), true);
+  await expect(page.locator('#data-dialog')).toBeHidden();
+  await openLedger(page, '/index.html');
+
+  async function changeSource(from, to) {
+    await page.locator(`[data-v6-edit="${check.id}"]`).click();
+    await expect(page.locator('#attempt-dialog')).toBeVisible();
+    await expect(page.locator('#v6-edit-id')).toHaveValue(check.id);
+    await expect(page.locator('#fs-source')).toHaveValue(from);
+    await page.locator('#fs-source').selectOption(to);
+    await page.locator('#attempt-form button[type="submit"]').click();
+    await expect(page.locator('#attempt-dialog')).toBeHidden();
+    return coreRecord(page);
+  }
+  const moved = await changeSource(first.id, second.id);
+  expect(moved.attempts[2]).toMatchObject({ id: check.id, sourceAttemptId: second.id, chainId: second.id });
+  expect(moved.retests.map(row => row.id)).toEqual(legacy.retests.map(row => row.id));
+  expect(moved.retests.filter(row => row.completedAt)).toEqual([
+    expect.objectContaining({ sourceAttemptId: second.id, stage: 1, completedByAttemptId: check.id })
+  ]);
+  const prior = await page.evaluate(key => JSON.parse(localStorage.getItem(key))[0].state, recoveryKey);
+  expect(prior.attempts[2]).toEqual(check);
+  expect(prior.retests).toEqual(legacy.retests);
+
+  await page.locator('#data-btn').click();
+  const backup = await downloadLedger(page);
+  await page.locator('#data-dialog [data-close-data]').click();
+  const cleared = await changeSource(second.id, '');
+  expect(cleared.attempts[2]).toMatchObject({ id: check.id, sourceAttemptId: null, chainId: null });
+  expect(cleared.retests.every(row => !row.completedAt)).toBe(true);
+
+  await page.locator('#data-btn').click();
+  await reviewBackup(page, backup, true);
+  await expect(page.locator('#data-dialog')).toBeHidden();
+  await page.reload();
+  const restored = await coreRecord(page);
+  expect(restored.attempts).toEqual(moved.attempts);
+  expect(restored.retests).toEqual(moved.retests);
+});
+
 test('an invalid transfer cannot replace saved work through either backup picker', async ({ page }) => {
   await startPrivateWorkbench(page);
   await saveAttempt(page, original);
@@ -320,4 +571,313 @@ test('an invalid transfer cannot replace saved work through either backup picker
   expect(prompts).toEqual([]);
   await page.reload();
   expect(await coreRecord(page)).toEqual(before);
+});
+
+for (const [path, panel] of [['/index.html', 'review'], [commandCentre, 'repairs']]) {
+  test(`returning from ${panel} shows Command at the top immediately on ${path}`, async ({ page }) => {
+    await startPrivateWorkbench(page);
+    await saveAttempt(page, original);
+    if (path === commandCentre) await page.goto(path);
+    const before = await coreRecord(page);
+
+    for (const reducedMotion of ['reduce', 'no-preference']) {
+      await page.emulateMedia({ reducedMotion });
+      await page.locator(`#app-tabs [data-panel="${panel}"]`).click();
+      // Use the page default when revealing off-screen content. Forcing instant
+      // scrolling here would hide an animation that can move a button mid-click.
+      const offsets = await page.locator('#app-tabs [data-panel="command"]').evaluate(tab => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+        const previous = window.scrollY;
+        tab.click();
+        return { previous, current: window.scrollY };
+      });
+      expect(offsets.previous, reducedMotion).toBeGreaterThan(0);
+      expect(offsets.current, reducedMotion).toBe(0);
+      await expect(page.locator('#panel-command')).toBeVisible();
+    }
+    expect((await coreRecord(page)).retests).toEqual(before.retests);
+  });
+}
+
+test('restoring date-only history keeps the transfer due across the practice desk, review and backup comparison', async ({ page }) => {
+  test.setTimeout(60_000);
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const backup = await coreRecord(page);
+  for (const row of backup.retests) row.completedAt = row.due;
+  const transferDue = backup.retests.find(row => row.stage === 1).due;
+  await page.locator('#data-btn').click();
+  await reviewBackup(page, Buffer.from(JSON.stringify(backup)), true);
+  await expect(page.locator('#data-dialog')).toBeHidden();
+
+  // Compare two fictional copies without connecting an account or uploading anything.
+  await page.route('**/api/powerhouse', route => route.fulfill({
+    json: { accountKey: 'fictional', revision: 1, snapshot: backup }
+  }));
+  await page.reload();
+  await expect(page.locator('#practice-due')).toContainText('1 linked check due');
+  await expect(page.locator('#repair-due-badge')).toHaveText('1');
+  await page.locator('#app-tabs [data-panel="review"]').click();
+  const tasks = page.locator('#next-study-block article');
+  await expect(tasks.filter({ hasText: 'Fresh transfer' })).toContainText(transferDue);
+  await expect(tasks.filter({ hasText: 'Delayed retest' })).toHaveCount(0);
+  const downloading = page.waitForEvent('download');
+  await page.locator('#v12-summary-export').click();
+  const text = await readFile(await (await downloading).path(), 'utf8');
+  expect(JSON.parse(text)).toMatchObject({ seven: { due: 1 }, thirty: { due: 1 } });
+  expect(text).not.toContain(original.question);
+  expect(text).not.toContain(backup.attempts[0].id);
+
+  // Both checks are open, but only the transfer can be attempted now.
+  await page.locator('#app-tabs [data-panel="command"]').click();
+  await page.locator('#v6-connect').click();
+  await expect(page.locator('#v6-local-count')).toContainText('2 open retests');
+  await expect(page.locator('#v6-cloud-count')).toContainText('2 open retests');
+  expect((await coreRecord(page)).retests).toEqual(backup.retests);
+});
+
+test('an older backup waits four days after a late transfer on both desks', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.clock.setFixedTime(new Date('2026-07-11T08:00:00+05:30'));
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const sourceId = (await coreRecord(page)).attempts[0].id;
+  await saveAttempt(page, { ...transfer, sourceId, date: '2026-07-08' });
+  const backup = await coreRecord(page);
+  const check = backup.retests.find(row => row.stage === 2);
+  expect(check.due).toBe('2026-07-12');
+  check.due = '2026-07-08';
+  await page.locator('#data-btn').click();
+  await reviewBackup(page, Buffer.from(JSON.stringify(backup)), true);
+  await expect(page.locator('#data-dialog')).toBeHidden();
+
+  for (const path of [commandCentre, '/index.html']) {
+    await page.goto(path);
+    await expect(page.locator('#repair-due-badge')).toHaveText('0');
+    await expect(page.locator('#retest-queue [data-retest-source]')).toHaveText('due 2026-07-12');
+    expect((await coreRecord(page)).retests).toEqual(backup.retests);
+  }
+  await expect(page.locator('#practice-due')).toContainText('0 linked checks due');
+  await expect(page.locator('[data-attempt-id="' + sourceId + '"] .v14-stage')).toContainText('eligibility pending');
+  await expect(page.locator('#next-study-block article').filter({ hasText: 'Delayed retest' })).toContainText('2026-07-12');
+
+  await page.clock.setFixedTime(new Date('2026-07-12T08:00:00+05:30'));
+  await openLedger(page, '/index.html');
+  await expect(page.locator('#practice-due')).toContainText('1 linked check due');
+  await saveAttempt(page, { ...delayed, sourceId, date: '2026-07-12' });
+  const after = await coreRecord(page);
+  expect(after.retests.find(row => row.id === check.id)).toMatchObject({
+    completedByAttemptId: after.attempts.at(-1).id, completedAt: '2026-07-12'
+  });
+});
+
+test('both desks save early answers without closing a later restored check', async ({ page }) => {
+  test.setTimeout(90_000);
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const backup = await coreRecord(page);
+  const sourceId = backup.attempts[0].id;
+  const [first, second] = backup.retests;
+  first.due = '2026-07-06';
+  second.due = '2026-07-13';
+  await page.locator('#data-btn').click();
+  await reviewBackup(page, Buffer.from(JSON.stringify(backup)), true);
+  await expect(page.locator('#data-dialog')).toBeHidden();
+
+  await openLedger(page, '/index.html');
+  await page.locator(`[data-v6-edit="${sourceId}"]`).click();
+  const note = 'Fictional correction to the units note.';
+  await page.locator('#attempt-note').fill(note);
+  await page.locator('#attempt-form button[type="submit"]').click();
+  await expect(page.locator('#attempt-dialog')).toBeHidden();
+  const edited = await coreRecord(page);
+  expect(edited.attempts[0]).toMatchObject({ id: sourceId, note });
+  expect(edited.retests).toEqual(backup.retests);
+
+  await openLedger(page, commandCentre);
+  await saveAttempt(page, { ...transfer, sourceId });
+  expect((await coreRecord(page)).retests).toEqual(backup.retests);
+  await saveAttempt(page, { ...transfer, sourceId, date: first.due, question: 'Fictional units D' });
+  const linked = await coreRecord(page);
+  expect(linked.retests[0].completedByAttemptId).toBe(linked.attempts[2].id);
+  expect(linked.retests[1]).toEqual(second);
+
+  await openLedger(page, '/index.html');
+  await saveAttempt(page, { ...delayed, sourceId, date: '2026-07-12' });
+  expect((await coreRecord(page)).retests).toEqual(linked.retests);
+  await saveAttempt(page, { ...delayed, sourceId, date: second.due, question: 'Fictional units E' });
+  await page.reload();
+  const saved = await coreRecord(page);
+  expect(saved.attempts).toHaveLength(5);
+  expect(saved.retests.map(r => [r.id, r.due, r.completedByAttemptId])).toEqual([
+    [first.id, first.due, saved.attempts[2].id],
+    [second.id, second.due, saved.attempts[4].id]
+  ]);
+});
+
+test('saved marking holds govern the ledger and retest suggestions across tabs and reloads', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.clock.setFixedTime(new Date('2026-10-12T08:00:00+05:30'));
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const sourceId = (await coreRecord(page)).attempts[0].id;
+  await saveAttempt(page, { ...original, type:'reattempt', date:'2026-07-02', earned:5, sourceId });
+  const before = await coreRecord(page);
+  const key = 'alpp_verification_chains_v7';
+  const legacy = JSON.stringify({ [sourceId]: {
+    originalId: sourceId, skill: 'Units', diagnosis: 'Wrong prefix', repair: 'Convert to seconds',
+    markingSource: 'Fictional key', keyHold: true, reattemptId: before.attempts[1].id
+  } });
+  await page.evaluate(({ key, legacy }) => {
+    localStorage.setItem(key, legacy);
+    localStorage.setItem('alpp_calendar_projection_v1', JSON.stringify({
+      schema: 'powerhouse-calendar-v1', timezone: 'Asia/Colombo', fetchedAt: '2026-10-12T07:00:00+05:30',
+      startDate: '2026-10-12', endDate: '2026-10-13', events: [{
+        id: 'block', kind: 'study', title: 'Fictional block',
+        start: '2026-10-12T14:00:00+05:30', end: '2026-10-12T17:00:00+05:30'
+      }]
+    }));
+  }, { key, legacy });
+  await page.reload();
+
+  const stage = tab => tab.locator(`[data-attempt-id="${sourceId}"] .v14-stage`);
+  const plans = tab => tab.locator('#v8-planning .v8-task').filter({ hasText: original.question });
+  const next = tab => tab.locator('#next-study-block article').filter({ hasText: 'Fresh transfer' });
+  await expect(stage(page)).toHaveText('Marking key on verification hold');
+  await expect(page.locator('#v8-planning')).toContainText('Fictional block');
+  await expect(plans(page)).toHaveCount(0);
+  await expect(page.locator('#next-study-block')).toContainText('verification hold');
+  await expect(next(page)).toHaveCount(0);
+
+  // A scheduled check remains in the backup, but a disputed key cannot be used yet.
+  const offers = tab => tab.locator('#retest-queue [data-retest-source], #repair-transfer-list [data-repair-source]');
+  await expect(page.locator('#practice-due')).toContainText('0 linked checks due');
+  await expect(page.locator('#repair-due-badge')).toHaveText('0');
+  await expect(offers(page)).toHaveCount(0);
+  await expect(page.locator('#repair-transfer-list')).toContainText('on hold');
+  await expect(page.locator('#v10-summary')).toContainText('0 actionable checks due');
+  await page.locator('#app-tabs [data-panel="review"]').click();
+  const download = page.waitForEvent('download');
+  await page.locator('#v12-summary-export').click();
+  const summary = await readFile(await (await download).path(), 'utf8');
+  expect(JSON.parse(summary)).toMatchObject({ seven: { due: 0 }, thirty: { due: 0 } });
+  expect(summary).not.toContain(sourceId);
+  expect(summary).not.toContain('Fictional key');
+  await page.getByText('Weekly report & four-week trend', { exact: true }).click();
+  await page.locator('#v6-review-copy').click();
+  await expect(page.locator('#v6-copy-text')).toContainText('Next action: review the marking source');
+  await page.locator('#v6-copy-dialog [data-v6-close]').first().click();
+
+  const other = await page.context().newPage();
+  await other.goto('/index.html#course');
+  await expect(stage(other)).toHaveText('Marking key on verification hold');
+  await other.locator('#target-date').fill('2027-09-17');
+  await page.bringToFront();
+  await page.locator('#app-tabs [data-panel="repairs"]').click();
+  await page.locator('#v7-original').selectOption(sourceId);
+  const form = page.locator('#v7-form');
+  await form.locator('[name=keyHold]').uncheck();
+  await expect(offers(page)).toHaveCount(0);
+  await expect(stage(page)).toHaveText('Marking key on verification hold');
+  await expect(plans(page)).toHaveCount(0);
+  await form.locator('button[type=submit]').click();
+  await expect(stage(page)).toHaveText('Fresh transfer needed');
+  await expect(plans(page)).toContainText('Fresh transfer');
+  await expect(next(page)).toHaveCount(1);
+  await expect(page.locator('#practice-due')).toContainText('1 linked check due');
+  await expect(page.locator('#repair-due-badge')).toHaveText('1');
+  await expect(offers(page)).toHaveCount(2);
+  await expect(page.locator('#v10-summary')).toContainText('1 actionable check due');
+
+  await other.bringToFront();
+  await expect(stage(other)).toContainText('Verification paused');
+  await expect(other.locator('.v7-notice')).toContainText('Another tab changed this ledger');
+  await expect(other.locator('#v8-planning')).toContainText('Attempt suggestions paused');
+  await expect(other.locator('#next-study-block')).toContainText('Attempt suggestions paused');
+  await expect(other.locator('#practice-due')).toContainText('paused');
+  await expect(other.locator('#v12-summary-export')).toBeDisabled();
+  await expect(offers(other)).toHaveCount(0);
+  await expect(other.locator('#target-date')).toHaveValue('2027-09-17');
+  await other.close();
+
+  await page.reload();
+  await expect(stage(page)).toHaveText('Fresh transfer needed');
+  await expect(plans(page)).toContainText('Fresh transfer');
+  await expect(page.locator('#practice-due')).toContainText('1 linked check due');
+  await page.locator('#app-tabs [data-panel="attempts"]').click();
+  await page.locator('#v14-ledger-stage').selectOption('transfer');
+  await expect(stage(page)).toHaveText('Fresh transfer needed');
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(legacy);
+  expect(await coreRecord(page)).toEqual(before);
+});
+
+test('holding one delayed check leaves the other question on the same topic due', async ({ page }) => {
+  test.setTimeout(60_000);
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  await saveAttempt(page, { ...original, question: 'Fictional units D' });
+  const [first, second] = (await coreRecord(page)).attempts;
+  await saveAttempt(page, { ...transfer, sourceId: first.id });
+  const before = await coreRecord(page);
+  await expect(page.locator('#practice-due')).toContainText('2 linked checks due');
+
+  await page.locator('#app-tabs [data-panel="repairs"]').click();
+  await page.locator('#v7-original').selectOption(first.id);
+  const form = page.locator('#v7-form');
+  await form.locator('[name=skill]').fill('Time conversion');
+  await form.locator('[name=diagnosis]').fill('Check units against the stated key');
+  await form.locator('[name=repair]').fill('Convert milliseconds first');
+  await form.locator('[name=markingSource]').fill('Fictional disputed key');
+  await form.locator('[name=keyHold]').check();
+  await expect(page.locator('#repair-due-badge')).toHaveText('2');
+  await form.locator('button[type=submit]').click();
+
+  const remaining = page.locator('#repair-transfer-list [data-repair-source]');
+  await expect(remaining).toHaveCount(1);
+  await expect(remaining).toHaveAttribute('data-repair-source', second.id);
+  await expect(remaining).toHaveAttribute('data-repair-type', 'fresh-transfer');
+  await expect(page.locator('#practice-due')).toContainText('1 linked check due');
+  await page.locator('#data-btn').click();
+  const download = page.waitForEvent('download');
+  await page.locator('#weekly-report').click();
+  const report = await readFile(await (await download).path(), 'utf8');
+  expect(report).toContain('Due unfinished checks: 1');
+  expect(await coreRecord(page)).toEqual(before);
+});
+
+test('Share-safe return permits a linked retest but still catches a real change in another tab', async ({ page, context }) => {
+  test.setTimeout(60_000);
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const before = await coreRecord(page);
+  const sourceId = before.attempts[0].id;
+  const share = page.getByRole('button', { name: 'Toggle share-safe mode' });
+  const status = page.locator('#trinity-data-status');
+
+  // Hide private controls without treating the temporary empty view as lost data.
+  await share.click();
+  await expect(page.locator('#v12-summary-export')).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText(original.question);
+  await page.locator('#share-safe-return').click();
+  await expect(status).toHaveAttribute('data-paused', 'false');
+  await expect(page.locator('#practice-due')).toContainText('1 linked check due');
+  expect(await coreRecord(page)).toEqual(before);
+
+  // A second tab keeps this baseline while the first records the transfer.
+  const other = await context.newPage();
+  await other.goto('/index.html');
+  await expect(other.locator('#practice-due')).toContainText('1 linked check due');
+  await other.getByRole('button', { name: 'Toggle share-safe mode' }).click();
+  await expect(other.locator('#share-safe-return')).toBeVisible();
+  await page.bringToFront();
+  await saveAttempt(page, { ...transfer, sourceId });
+  const after = await coreRecord(page);
+  expect(after.retests.find(row => row.stage === 1).completedByAttemptId).toBe(after.attempts[1].id);
+  await other.bringToFront();
+  await other.locator('#share-safe-return').click();
+  await expect(other.locator('#trinity-data-status')).toHaveAttribute('data-paused', 'true');
+  await expect(other.locator('#v12-summary-export')).toBeDisabled();
+  await other.reload();
+  await expect(other.locator('#trinity-data-status')).toHaveAttribute('data-paused', 'false');
+  expect(await coreRecord(other)).toEqual(after);
 });

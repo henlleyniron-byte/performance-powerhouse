@@ -16,11 +16,11 @@
     const scoped=rows.filter(row=>subject==='all'||row.subject===subject);
     return {rows:scoped,next:scoped.find(row=>!['waiting','retained'].includes(row.group))||null,waiting:scoped.filter(row=>row.group==='waiting'),elsewhere:rows.some(row=>(subject!=='all'&&row.subject!==subject)&&!['waiting','retained'].includes(row.group))};
   }
-  function plan(id,attempts,records,today){
+  function plan(id,attempts,records,today,links){
     const E=root.PowerhouseVerification;
     if(!E.validDate(today))throw Error('A valid review date is required.');
     const source=attempts.find(attempt=>attempt.id===id),chain=records[id]||{originalId:id};
-    const assessment=E.assess(chain,attempts,today),guide=guidance[assessment.stage]||guidance['missing-source'];
+    const assessment=E.assess(chain,attempts,today,links),guide=guidance[assessment.stage]||guidance['missing-source'];
     const transfer=attempts.find(attempt=>attempt.id===chain.transferId);
     const due=assessment.stage==='delayed'&&E.validDate(transfer?.date)?new Date(Date.parse(transfer.date+'T00:00:00Z')+7*86400000).toISOString().slice(0,10):null;
     const waiting=Boolean(due&&due>today);

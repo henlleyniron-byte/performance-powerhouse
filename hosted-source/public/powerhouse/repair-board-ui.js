@@ -1,6 +1,7 @@
 /* Read-only review, opening the existing verification editor by exact source ID. */
 (globalThis.powerhouseMountPrivate || (mount => mount()))(() => {
   'use strict';
+  const checkLinks = () => state.retests?.length ? PowerhouseEvidence.completedLinks(state.retests) : undefined;
   const M=PowerhouseRepairBoard,esc=escapeHTML,host=document.createElement('section');
   host.id='repair-command';host.className='panel repair-command';host.setAttribute('aria-labelledby','repair-command-title');
   document.getElementById('v12-review-summary').after(host);
@@ -22,7 +23,7 @@
     if(!privateActive())return;
     try{
       const snapshot=window.PowerhouseVerificationDesk.snapshot();if(!snapshot.readable)throw Error('Preserve and recover the verification ledger before preparing a work brief.');
-      const plan=PowerhouseRepairSession.plan(id,state.attempts,snapshot.records,todayISO()),text=PowerhouseRepairSession.brief(plan,todayISO());
+      const plan=PowerhouseRepairSession.plan(id,state.attempts,snapshot.records,todayISO(),checkLinks()),text=PowerhouseRepairSession.brief(plan,todayISO());
       clearWork();work.innerHTML='<div class="rc-brief-heading"><div><p class="eyebrow">ONE CHOSEN WEAKNESS / PRIVATE WORK BRIEF</p><h2 id="rc-work-title">'+esc(plan.title)+'</h2></div><button type="button" class="secondary-btn" id="rc-work-close" aria-label="Close work brief">×</button></div><p class="rc-work-source"><strong>'+esc(plan.skill)+'</strong><br>'+esc(titleCase(plan.subject))+' · '+esc(plan.reference)+' · '+esc(plan.sourceDate)+' · '+esc(plan.score)+'</p><p><strong>'+esc(plan.label)+'</strong>'+(plan.due?' · earliest delayed check <time>'+esc(plan.due)+'</time>':'')+'</p><ol class="rc-work-steps">'+plan.steps.map(step=>'<li>'+esc(step)+'</li>').join('')+'</ol><p>This brief records no work or credit. Keep repair notes and model answers closed during independent checks. Log the actual marked outcome even when the check fails.</p><div class="rc-brief-actions">'+(plan.type?'<button type="button" class="primary-btn" id="rc-work-log">Log this check after completing it →</button>':'')+'<button type="button" class="secondary-btn" id="rc-work-stage">'+(plan.stage==='missing-source'?'Open Data & backup':'Open exact stage in verification desk')+'</button><button type="button" class="secondary-btn" id="rc-work-evidence">Inspect original marked record</button>'+(['repair','reattempt','retained'].includes(plan.stage)?'<button type="button" class="secondary-btn" id="rc-work-recall">Write a recall card</button>':'')+'</div><details class="rc-work-export"><summary>Private brief / copy or download</summary><label>Complete work brief<textarea id="rc-work-text" readonly rows="8"></textarea></label><div class="rc-brief-actions"><button type="button" class="secondary-btn" id="rc-work-copy">Copy work brief</button><a class="secondary-btn" id="rc-work-download">Download Markdown</a></div><p>No repair answers are included. Question references and linked marks remain private.</p></details><p id="rc-work-status" role="status"></p>';
       work.querySelector('#rc-work-text').value=text;workUrl=URL.createObjectURL(new Blob([text],{type:'text/markdown;charset=utf-8'}));const link=work.querySelector('#rc-work-download');link.href=workUrl;link.download='powerhouse-private-work-brief-'+todayISO()+'.md';
       const revision=workRevision,current=()=>activeDialog(work,revision,workRevision);
@@ -38,7 +39,7 @@
       work.querySelector('#rc-work-log')?.addEventListener('click',()=>{
         if(!current())return;
         const ledger=window.PowerhouseVerificationDesk.snapshot();if(!ledger.readable){work.querySelector('#rc-work-status').textContent='The saved ledger changed or needs recovery. Close this brief and refresh before logging a check.';return;}
-        const latest=PowerhouseRepairSession.plan(id,state.attempts,ledger.records,todayISO());if(latest.type!==plan.type||latest.waiting){work.querySelector('#rc-work-status').textContent='The required stage changed. Close this brief and prepare the current next step.';return;}
+        const latest=PowerhouseRepairSession.plan(id,state.attempts,ledger.records,todayISO(),checkLinks());if(latest.type!==plan.type||latest.waiting){work.querySelector('#rc-work-status').textContent='The required stage changed. Close this brief and prepare the current next step.';return;}
         if(!window.PowerhouseAttemptDraft){work.querySelector('#rc-work-status').textContent='Attempt recovery is unavailable. Open the existing attempt desk and preserve any fields before logging work.';return;}
         work.close();const result=window.PowerhouseAttemptDraft.openLinked(id,plan.type);toast(result.message);
       });
@@ -50,7 +51,7 @@
     if(!privateActive())return;
     try{
       const snapshot=window.PowerhouseVerificationDesk.snapshot();if(!snapshot.readable)throw Error('Restore the original verification ledger before inspecting its evidence.');
-      const trail=PowerhouseRepairInspector.inspect(snapshot.records[id]||{originalId:id},state.attempts,todayISO());
+      const trail=PowerhouseRepairInspector.inspect(snapshot.records[id]||{originalId:id},state.attempts,todayISO(),checkLinks());
       inspector.innerHTML='<div class="rc-brief-heading"><div><p class="eyebrow">V15 / EVIDENCE TRAIL</p><h2 id="rc-inspector-title">'+esc(trail.skill)+'</h2></div><button type="button" class="secondary-btn" id="rc-inspector-close" aria-label="Close evidence trail">×</button></div><p class="rc-inspector-verdict"><strong>'+esc(trail.assessment.label)+'</strong><br>'+esc(trail.assessment.next)+'</p><p>Read-only inspection of your linked records. The existing verifier owns the overall stage. Matching references alone do not prove that a question is materially new.</p><ol class="rc-trail">'+trail.steps.map(step=>'<li data-passed="'+step.passed+'"><div class="rc-trail-heading"><h3>'+esc(step.title)+'</h3><span>'+(step.passed?'Recorded checks met':'Needs inspection')+'</span></div>'+(step.record?'<p class="rc-trail-reference">'+esc(step.record.question)+' · '+esc(step.record.subject)+' · '+esc(step.record.date)+' · '+esc(step.record.earned)+' / '+esc(step.record.total)+'</p>':'')+(step.detail?'<p>'+esc(step.detail)+'</p>':'')+(step.problems.length?'<ul>'+step.problems.map(reason=>'<li>'+esc(reason)+'</li>').join('')+'</ul>':'<p class="rc-trail-pass">This row meets its recorded checks. Overall retention still requires the complete chain.</p>')+'</li>').join('')+'</ol><div class="rc-brief-actions"><button type="button" class="primary-btn" id="rc-inspector-open">Open existing verification desk →</button><button type="button" class="secondary-btn" id="rc-inspector-back">Back to review</button></div>';
       const revision=++inspectorRevision,current=()=>activeDialog(inspector,revision,inspectorRevision);
       inspector.querySelector('#rc-inspector-close').onclick=inspector.querySelector('#rc-inspector-back').onclick=()=>{if(current())inspector.close();};
@@ -74,7 +75,7 @@
       PowerhouseReview.normalize(state,todayISO());
       const snapshot=window.PowerhouseVerificationDesk?.snapshot();
       if(!snapshot?.readable)throw Error('The verification ledger could not be read safely. Open Repairs to export its original bytes and use the existing recovery controls.');
-      rows=M.build(state.attempts,snapshot.records,todayISO(),PowerhouseVerification.assess);
+      rows=M.build(state.attempts,snapshot.records,todayISO(),PowerhouseVerification.assess,checkLinks());
     }catch(error){failure=error.message;}
     render();renderNextMove();
   }

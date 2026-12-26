@@ -27,6 +27,30 @@ function dispatch(handler, event, hook) {
   return response;
 }
 
+test('a workbench upgrade revalidates the retest desk, planner and private review together', async () => {
+  const requests = new Map();
+  const handlers = startWorker({ open: async name => ({
+    addAll: async assets => {
+      if (!name.startsWith('powerhouse-local-')) return;
+      for (const asset of assets) {
+        const request = typeof asset === 'string' ? new Request(new URL(asset, origin)) : asset;
+        requests.set(new URL(request.url).pathname, request.cache);
+      }
+    }
+  }) });
+  await dispatch(handlers.install, {}, 'waitUntil');
+
+  // An ordinary request can reuse a fresh HTTP response from the previous version.
+  const workbench = [
+    '/index.html', '/al-performance-command-centre.html', '/evidence-rules.js',
+    '/data-safety/powerhouse-core-ui.js', '/data-safety/powerhouse-record-review.js', '/powerhouse/app.js',
+    '/powerhouse/execution-v10.js', '/powerhouse/launchpad-model.js', '/powerhouse/launchpad-ui.js',
+    '/powerhouse/planning.js', '/powerhouse/planning-ui.js', '/powerhouse/review-model.js',
+    '/powerhouse/verification-ui.js', '/powerhouse/workspace-v12.js'
+  ];
+  assert.deepEqual(workbench.filter(path => !['no-cache', 'reload'].includes(requests.get(path))), []);
+});
+
 test('paper cache revision pins every bundled public file for both checkout line endings', async () => {
   const document = name => readFileSync(new URL('paper-analysis/' + name, publicRoot), 'utf8').replace(/\r\n/g, '\n');
   assert.equal(document('index.html.txt'), document('index.html'));
