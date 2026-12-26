@@ -49,6 +49,34 @@ test('a later explicitly linked independent failure reopens the chosen weakness 
   }
 });
 
+test('a failed check with conflicting original links cannot reopen or enter either repair chain', () => {
+  const other = { ...original, id: 'other', question: 'Fictional friction question' };
+  const failure = {
+    ...delayed, id: 'failed', type: 'delayed-retest', date: '2026-10-12', earned: 1
+  };
+  const cases = [
+    [{ sourceAttemptId: original.id, chainId: other.id }, {}],
+    [{ sourceAttemptId: original.id }, { [failure.id]: other.id }],
+    [{ chainId: original.id }, { [failure.id]: false }]
+  ];
+  for (const [fields, links] of cases) {
+    const attempts = [original, other, reattempt, transfer, delayed, { ...failure, ...fields }];
+    const before = structuredClone(attempts);
+    for (const originalId of [original.id, other.id]) {
+      const chainForOriginal = { ...chain, originalId };
+      assert.equal(E.assess(chainForOriginal, attempts, '2026-10-16', links).stage, 'retained');
+      assert.deepEqual(E.reviewChecks(chainForOriginal, attempts, '2026-10-16', failure.id, links), []);
+    }
+    assert.deepEqual(attempts, before);
+  }
+
+  // A single legacy assignment still identifies the correct original.
+  const attempts = [original, other, reattempt, transfer, delayed, failure];
+  const links = { [failure.id]: other.id };
+  assert.equal(E.assess(chain, attempts, '2026-10-16', links).stage, 'retained');
+  assert.equal(E.assess({ ...chain, originalId: other.id }, attempts, '2026-10-16', links).reopenedBy, failure.id);
+});
+
 test('impossible dates and invalid assessment dates cannot enter the completed attempt or closure path', () => {
   const input={question:'Q1',earned:1,total:1,trustedEarned:null,minutes:1,items:1,guesses:0};
   for (const date of ['2026-02-30','2026-02-29','2026-04-31','2026-13-01']) {

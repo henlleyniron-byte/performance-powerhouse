@@ -20,15 +20,19 @@
   const checkStages = new Map([
     ['reattempt', 'reattempt'], ['fresh-transfer', 'transfer'], ['delayed-retest', 'delayed']
   ]);
-  // Older backups can name the original only on the completed retest. The
-  // per-view index is keyed by exact answer ID. A false entry means conflicting
-  // assignments and must block credit for either original.
+  // Older backups can name the original only on the completed retest.
+  // Keep false from the index so conflicting saved links cannot affect a chain.
+  function originalLinks(attempt, links) {
+    return [attempt.sourceAttemptId, attempt.chainId, links?.[attempt.id]]
+      .filter(id => id != null && id !== '');
+  }
   function linkedTo(attempt, originalId, links) {
-    return attempt.sourceAttemptId === originalId || attempt.chainId === originalId || links?.[attempt.id] === originalId;
+    const assignments = originalLinks(attempt, links);
+    return assignments.length > 0 && assignments.every(id => id === originalId);
   }
   function selectionProblem(attempt, originalId, stage, links) {
     if (!attempt) return '';
-    if ([attempt.sourceAttemptId, attempt.chainId, links?.[attempt.id]].some(id => id != null && id !== '' && id !== originalId)) {
+    if (originalLinks(attempt, links).some(id => id !== originalId)) {
       return 'This check is linked to another original attempt. Select a check for this original.';
     }
     const recorded = checkStages.get(attempt.type);
