@@ -49,7 +49,7 @@ test('a later explicitly linked independent failure reopens the chosen weakness 
   }
 });
 
-test('a failed check with conflicting original links cannot reopen or enter either repair chain', () => {
+test('a failed check with conflicting original links is visible for review without reopening either chain', () => {
   const other = { ...original, id: 'other', question: 'Fictional friction question' };
   const failure = {
     ...delayed, id: 'failed', type: 'delayed-retest', date: '2026-10-12', earned: 1
@@ -65,7 +65,13 @@ test('a failed check with conflicting original links cannot reopen or enter eith
     for (const originalId of [original.id, other.id]) {
       const chainForOriginal = { ...chain, originalId };
       assert.equal(E.assess(chainForOriginal, attempts, '2026-10-16', links).stage, 'retained');
-      assert.deepEqual(E.reviewChecks(chainForOriginal, attempts, '2026-10-16', failure.id, links), []);
+      const suggestions = E.reviewChecks(chainForOriginal, attempts, '2026-10-16', failure.id, links);
+      const assignments = [fields.sourceAttemptId, fields.chainId, links[failure.id]];
+      if (assignments.includes(originalId)) {
+        assert.equal(suggestions[0].record.id, failure.id);
+        assert.equal(suggestions[0].ready, false);
+        assert.match(suggestions[0].status, /another original/);
+      } else assert.deepEqual(suggestions, []);
     }
     assert.deepEqual(attempts, before);
   }

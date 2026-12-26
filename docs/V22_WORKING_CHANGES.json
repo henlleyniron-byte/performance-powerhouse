@@ -408,7 +408,7 @@
     },
     {
       "path": "public/powerhouse/verification.js",
-      "sha256": "523517b1358dec79c968e94e64e4a8ccca4babbb43ec6cc80709e150f42f6e00",
+      "sha256": "d97ac2b24fcbc0c4bb8835e98b3ab7e579062e611629b333cf80fc2725fd4ca0",
       "mode": "100644"
     },
     {
@@ -548,7 +548,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "a3bef9d0e44fcd5e054b7d743bcc0fdd5934f80a5c07f9b6c8f970198f9d9e5f",
+      "sha256": "8f4788ba6f06c20e66cea28881b1f83607190e1c17452fec9139bbc43fdcc1da",
       "mode": "100644"
     },
     {
@@ -818,7 +818,7 @@
     },
     {
       "path": "tests/verification-integrity.test.mjs",
-      "sha256": "9d81148a600fd56ea12f88528dd6b1623daf77fe35b261689b08267d866510f2",
+      "sha256": "f99c6ea3230e3148414c48e90ae38f1c995e291b4a1d0a435fc640568a018432",
       "mode": "100644"
     },
     {

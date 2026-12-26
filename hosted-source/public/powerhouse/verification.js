@@ -94,7 +94,7 @@
     if (!source) return [];
     const prior = assess(chain, attempts, today, links);
     const linked = attempts.filter(row => row.id !== source.id && row.subject === source.subject &&
-      linkedTo(row, source.id, links) &&
+      originalLinks(row, links).includes(source.id) &&
       Object.values(checks).some(check => check.type === row.type));
     const failure = prior.reopenedBy && linked.find(row => row.id === prior.reopenedBy);
     const recent = linked.slice().sort((a,b) =>
@@ -104,6 +104,8 @@
     return recent.slice(0, 5).map(record => {
       const check = Object.values(checks).find(check => check.type === record.type);
       const base = {record, label:check.label, field:check.field, ready:false};
+      const conflict = selectionProblem(record, source.id, checkStages.get(record.type), links);
+      if (conflict) return {...base, status:conflict};
       if (chain[check.field] === record.id) return {...base, status:'Selected in this chain'};
       if (!fullPass(record)) return {...base, status:'Needs a fully marked, unaided pass with no guesses or unresolved errors'};
       if (stage !== check) return {...base, status:prior.label};
