@@ -440,6 +440,51 @@ test('restored checks appear for their original and cannot close another repair 
   expect(saved.retests).toEqual(backup.retests);
 });
 
+test('after two failures the restored repair only offers the pass since the latest failure', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.clock.setFixedTime(new Date('2026-07-17T08:00:00+05:30'));
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const sourceId = (await coreRecord(page)).attempts[0].id;
+  await saveAttempt(page, { ...original, type: 'reattempt', sourceId, date: '2026-07-02', earned: 5 });
+  await saveAttempt(page, { ...transfer, sourceId });
+  await saveAttempt(page, { ...delayed, sourceId, date: '2026-07-12' });
+  const backup = await coreRecord(page);
+  const [, repeat, fresh, later] = backup.attempts;
+  for (const [day, earned] of [[13, 2], [14, 5], [15, 2], [16, 5]]) {
+    backup.attempts.push({
+      ...repeat, id: `retry-${day}`, date: `2026-07-${day}`, question: `Fictional retry ${day}`,
+      earned, error: earned < 5 ? 'M' : ''
+    });
+  }
+  await page.locator('#data-btn').click();
+  await reviewBackup(page, Buffer.from(JSON.stringify(backup)), true);
+  await expect(page.locator('#data-dialog')).toBeHidden();
+  await page.reload();
+  await page.locator('#app-tabs [data-panel="repairs"]').click();
+  await page.locator('#v7-original').selectOption(sourceId);
+  const form = page.locator('#v7-form');
+  await form.locator('[name=skill]').fill('Time conversion');
+  await form.locator('[name=diagnosis]').fill('Missed the prefix');
+  await form.locator('[name=repair]').fill('Convert to seconds');
+  await form.locator('[name=markingSource]').fill('Fictional key');
+  await form.locator('[name=reattemptId]').selectOption(repeat.id);
+  await form.locator('[name=transferId]').selectOption(fresh.id);
+  await form.locator('[name=delayedId]').selectOption(later.id);
+  await form.locator('[name=confirmSkill]').check();
+  await form.locator('button[type=submit]').click();
+  await expect(form).toContainText('Chosen weakness reopened by a later failed check');
+  const review = form.locator('#v25-check-review');
+  await expect(review.locator('li').filter({ hasText: 'Fictional retry 14' })).toContainText('before the failed check on 2026-07-15');
+  await expect(review.locator('[data-check-id]')).toHaveCount(1);
+  await review.locator('[data-check-id="retry-16"]').click();
+  await expect(form.locator('[name=reattemptId]')).toHaveValue('retry-16');
+  await expect(form.locator('[name=confirmSkill]')).not.toBeChecked();
+  const saved = await coreRecord(page);
+  expect(saved.attempts).toEqual(backup.attempts);
+  expect(saved.retests).toEqual(backup.retests);
+});
+
 test('moving a legacy transfer keeps its backup restorable and clearing it removes both links', async ({ page }) => {
   test.setTimeout(60_000);
   await startPrivateWorkbench(page);

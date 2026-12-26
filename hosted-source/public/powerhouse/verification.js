@@ -70,15 +70,20 @@
       || [original, reattempt, transfer].some(attempt => reference(attempt.question) === reference(delayed.question))) {
       return {stage:'delayed', label:'Delayed check needed', next:delayedProblem || 'Return at least seven days after transfer for a different independent unseen question with no unresolved lost marks.'};
     }
-    // Reopen only for an explicitly linked later failure. Same-day order is not inferred.
-    const laterFailure = attempts.find(attempt => linkedTo(attempt, original.id, links)
-      && validDate(attempt.date) && attempt.date > delayed.date && attempt.date <= today
-      && attempt.subject === original.subject && attempt.unaided === true
-      && typeof attempt.total === 'number' && Number.isFinite(attempt.total) && attempt.total > 0
-      && typeof attempt.earned === 'number' && Number.isFinite(attempt.earned)
-      && (attempt.earned < attempt.total || attempt.error || Array.isArray(attempt.tags) && attempt.tags.length
-        || attempt.trustedEarned != null && attempt.trustedEarned < attempt.total));
-    if (laterFailure) return {stage:'reattempt', reopenedBy:laterFailure.id, label:'Chosen weakness reopened by a later failed check', next:'Repair the new failure and select a new independent reattempt, transfer and delayed check. Earlier evidence is preserved.'};
+    // A restored ledger need not be in completion order. Only dates after the delayed check count.
+    let latestFailure = null;
+    for (const attempt of attempts) {
+      if (attempt.subject !== original.subject || attempt.unaided !== true
+        || !Number.isFinite(attempt.total) || attempt.total <= 0 || !Number.isFinite(attempt.earned)) continue;
+      const failed = attempt.earned < attempt.total || attempt.error || Array.isArray(attempt.tags) && attempt.tags.length
+        || attempt.trustedEarned != null && attempt.trustedEarned < attempt.total;
+      if (!failed || !linkedTo(attempt, original.id, links) || !validDate(attempt.date)
+        || attempt.date <= delayed.date || attempt.date > today) continue;
+      // On a tie, display a consistent example without inferring a sequence within the day.
+      if (!latestFailure || attempt.date > latestFailure.date
+        || (attempt.date === latestFailure.date && attempt.id < latestFailure.id)) latestFailure = attempt;
+    }
+    if (latestFailure) return {stage:'reattempt', reopenedBy:latestFailure.id, label:'Chosen weakness reopened by a later failed check', next:'Repair the new failure and select a new independent reattempt, transfer and delayed check. Earlier evidence is preserved.'};
     if (!chain.confirmSkill) return {stage:'scope', label:'Check the evidence scope', next:'Confirm that each selected check actually assessed this chosen weakness.'};
     return {stage:'retained', label:'Chosen weakness retained — self-reported', next:'This is evidence for the chosen weakness, not proof of whole-topic mastery. Reopen if a later check fails.'};
   }
@@ -96,7 +101,8 @@
     const linked = attempts.filter(row => row.id !== source.id && row.subject === source.subject &&
       originalLinks(row, links).includes(source.id) &&
       Object.values(checks).some(check => check.type === row.type));
-    const failure = prior.reopenedBy && linked.find(row => row.id === prior.reopenedBy);
+    // A linked paper can reopen this repair even when it is outside the suggested check types.
+    const failure = prior.reopenedBy && attempts.find(row => row.id === prior.reopenedBy);
     const recent = linked.slice().sort((a,b) =>
       Number(b.id === recentId) - Number(a.id === recentId) ||
       String(b.date).localeCompare(String(a.date)) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
@@ -109,7 +115,7 @@
       if (chain[check.field] === record.id) return {...base, status:'Selected in this chain'};
       if (!fullPass(record)) return {...base, status:'Needs a fully marked, unaided pass with no guesses or unresolved errors'};
       if (stage !== check) return {...base, status:prior.label};
-      if (failure && record.date < failure.date) return {...base, status:'Use a check completed after the recorded failure'};
+      if (failure && record.date < failure.date) return {...base, status:`This pass came before the failed check on ${failure.date}. Choose a newer reattempt.`};
       const proposed = assess({...chain, [check.field]:record.id, confirmSkill:false}, attempts, today, links);
       if (proposed.stage === prior.stage) return {...base, status:proposed.next};
       return {...base, ready:true, status:'Ready to review for this stage'};

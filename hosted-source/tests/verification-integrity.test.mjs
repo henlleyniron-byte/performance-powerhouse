@@ -49,6 +49,44 @@ test('a later explicitly linked independent failure reopens the chosen weakness 
   }
 });
 
+test('the latest linked failure guides the repair and rules out earlier passes in any backup order', () => {
+  const today = '2026-10-16';
+  const first = { ...reattempt, id: 'first', sourceAttemptId: original.id, type: 'reattempt', date: '2026-10-11', earned: 1 };
+  const stale = { ...first, id: 'stale', date: '2026-10-12', earned: 2 };
+  const latest = { ...first, id: 'latest', date: '2026-10-13' };
+  const fresh = { ...stale, id: 'fresh', date: '2026-10-14' };
+  const disputed = { ...first, id: 'disputed', date: '2026-10-15', chainId: 'other' };
+  // An older paper result can reopen the weakness without being a suggested reattempt.
+  const paper = { ...latest, type: 'paper-section', sourceAttemptId: null };
+  for (const [checks, links] of [
+    [[first, stale, latest, fresh], {}],
+    [[fresh, latest, stale, first], {}],
+    [[stale, paper, fresh], { [paper.id]: original.id }]
+  ]) {
+    const attempts = [original, reattempt, transfer, delayed, ...checks, disputed];
+    const before = structuredClone(attempts);
+    assert.equal(E.assess(chain, attempts, today, links).reopenedBy, latest.id);
+    const trail = PowerhouseRepairInspector.inspect(chain, attempts, today, links);
+    assert.equal(trail.steps.at(-1).record.id, latest.id);
+    const plan = PowerhouseRepairSession.plan(original.id, attempts, { [original.id]: chain }, today, links);
+    assert.equal(plan.reopenedBy, latest.id);
+    const review = E.reviewChecks(chain, attempts, today, stale.id, links);
+    assert.equal(review[0].record.id, stale.id);
+    assert.match(review[0].status, /before the failed check on 2026-10-13/);
+    assert.deepEqual(review.filter(row => row.ready).map(row => row.record.id), [fresh.id]);
+    assert.deepEqual(attempts, before);
+  }
+});
+
+test('same-day failures show a consistent example without inferring order on the delayed check date', () => {
+  const a = { ...delayed, id: 'a', sourceAttemptId: original.id, date: '2026-10-11', error: 'M' };
+  const b = { ...a, id: 'b', error: '', trustedEarned: 1 };
+  const rows = [original, reattempt, transfer, delayed];
+  assert.equal(assess([...rows, b, a]).reopenedBy, 'a');
+  assert.equal(assess([...rows, a, b]).reopenedBy, 'a');
+  assert.equal(assess([...rows, { ...a, date: delayed.date }, { ...b, date: delayed.date }]).stage, 'retained');
+});
+
 test('a failed check with conflicting original links is visible for review without reopening either chain', () => {
   const other = { ...original, id: 'other', question: 'Fictional friction question' };
   const failure = {
