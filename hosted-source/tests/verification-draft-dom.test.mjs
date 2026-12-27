@@ -33,6 +33,39 @@ domTest('turning Share-safe on while a backup file is reading stops its private 
  const q=await mount(),before=q.legacyStored,file=q.document.querySelector('#v7-file');let finish;const reading=new Promise(resolve=>{finish=resolve;});Object.defineProperty(file,'files',{value:[{size:100,text:()=>reading}]});const pending=file.onchange({target:file});q.context.shareSafeMode=true;finish(JSON.stringify({schema:'powerhouse-verification-v7',records:{a:{originalId:'a',skill:'Must not import while shared'}}}));await pending;assert.equal(q.legacyStored,before);assert.equal(q.writes,0);
 });
 
+domTest('a confirmation belongs to the chosen weakness, source and three selected attempts', async () => {
+  const saved = {
+    originalId: 'a', skill: 'Units', diagnosis: 'Missed prefix', repair: 'Convert first',
+    markingSource: 'Fictional key', reattemptId: 'repeat', transferId: 'transfer',
+    delayedId: 'delayed', confirmSkill: true
+  };
+  const raw = JSON.stringify({ a: saved });
+  for (const [field, value] of Object.entries({
+    skill: 'Direction', markingSource: 'Revised key', reattemptId: 'another',
+    transferId: 'another', delayedId: 'another'
+  })) {
+    const q = await mount({ raw });
+    for (const id of ['repeat', 'transfer', 'delayed', 'another']) {
+      q.context.state.attempts.push({ ...q.context.state.attempts[0], id, question: 'Fictional ' + id, earned: 5 });
+    }
+    q.api.open('a');
+    edit(q, 'repair', 'Keep this note');
+    const confirmed = () => q.document.querySelector('[name=confirmSkill]').hasAttribute('checked');
+    assert.equal(confirmed(), true);
+    edit(q, field, value);
+    assert.equal(confirmed(), false, field);
+    q.api.open('b');
+    q.api.open('a');
+    assert.equal(confirmed(), false, field);
+    assert.equal(q.writes, 0);
+    q.document.querySelector('form').dispatchEvent(new q.window.Event('submit', { bubbles: true, cancelable: true }));
+    assert.equal(q.legacyStored, raw);
+    assert.deepEqual(JSON.parse(q.stored).a, {
+      ...saved, [field]: value, repair: 'Keep this note', keyHold: false, confirmSkill: false
+    });
+  }
+});
+
 domTest('new linked check opens its chain and stages evidence without saving or keeping an old scope confirmation',async()=>{
  const raw=JSON.stringify({a:{originalId:'a',skill:'Saved weakness',diagnosis:'Saved diagnosis',repair:'Saved repair',markingSource:'Scheme',confirmSkill:true}});
  const q=await mount({raw});
