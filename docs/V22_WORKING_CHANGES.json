@@ -203,7 +203,7 @@
     },
     {
       "path": "public/data-safety/powerhouse-record-review.js",
-      "sha256": "9e61e3774ef6e2d3210ecbb3c3488d28de5e2b835ccecbf2598b2b23852dbe91",
+      "sha256": "4ec36b233970f5195396041644ca7b0a56ce3ddc40d971bb2ff84ae1dde957f1",
       "mode": "100644"
     },
     {
@@ -368,7 +368,7 @@
     },
     {
       "path": "public/powerhouse/repair-board-model.js",
-      "sha256": "e0870c614a43d5a20b43d50d9fa650cfdebe9037f5eac7299255cd5e0e06d658",
+      "sha256": "756f26c00c80ee28f548a1225aa06b58d0e729550160a6daab5ba05477b5acd3",
       "mode": "100644"
     },
     {
@@ -388,7 +388,7 @@
     },
     {
       "path": "public/powerhouse/repair-session-model.js",
-      "sha256": "c3b9ecbb306b81fb605f38fb159b438586c6fde86a7e533645a9859783e52667",
+      "sha256": "95740d63af966affe20164f19838890de06e0f488b9e42093459ef4f2c74675b",
       "mode": "100644"
     },
     {
@@ -408,7 +408,7 @@
     },
     {
       "path": "public/powerhouse/verification.js",
-      "sha256": "390bdbff0cf6bac40253880ffa08636377adb27afc017afb74fa6e7519f4520d",
+      "sha256": "04832e3873c7abbef232e9aa898281b1e02dfb8b0ef64262470426becbeb7d22",
       "mode": "100644"
     },
     {
@@ -548,7 +548,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "cb8b4cc85818ce86297d348464e2d413e8e434631fd570cf3fbbba55f93d6f40",
+      "sha256": "c5429da796de2be106ecca7cbc81890c0b8730d8837b33139d950a4c3af9c56a",
       "mode": "100644"
     },
     {
@@ -818,7 +818,7 @@
     },
     {
       "path": "tests/verification-integrity.test.mjs",
-      "sha256": "92c621cdf1cc242cc240b343e5b77bd60172018311b20ee251dd01ba35caea0d",
+      "sha256": "af59ba7a7f5fa512b118f5af65fa33f7bf068b4381f97e73aced2c5abd88feb0",
       "mode": "100644"
     },
     {

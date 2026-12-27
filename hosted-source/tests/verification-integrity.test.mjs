@@ -213,6 +213,37 @@ test('a misassigned restored check leaves the repair visible across the ledger, 
   assert.deepEqual(backup, before);
 });
 
+test('the ledger, repair board and work brief agree on day seven for a restored transfer', () => {
+  const { first, other, fresh, later, attempts, retests } = restoredChecks();
+  const rows = attempts.filter(attempt => attempt.id !== later.id);
+  const checks = [retests[0], { ...retests[1], due: '2026-10-08', completedAt: null, completedByAttemptId: null }];
+  const links = PowerhouseEvidence.completedLinks(checks);
+  const pending = { ...chain, originalId: other.id, delayedId: '' };
+  const records = { [other.id]: pending };
+  const before = structuredClone({ rows, checks, records });
+  for (const [today, ready] of [
+    ['2026-10-08', false], ['2026-10-10', false], ['2026-10-11', true], ['2026-10-16', true]
+  ]) {
+    const review = PowerhouseRecordReview.forLedger(rows, checks, { readable: true, records }, today, E.assess);
+    const board = PowerhouseRepairBoard.build(rows, records, today, E.assess, links).find(row => row.id === other.id);
+    const plan = PowerhouseRepairSession.plan(other.id, rows, records, today, links);
+    assert.equal(board.due, '2026-10-11');
+    assert.equal(plan.due, board.due);
+    assert.equal(board.group, ready ? 'due' : 'waiting');
+    assert.equal(plan.waiting, !ready);
+    assert.equal(review(other).kind, ready ? 'ready' : 'waiting', today);
+    assert.deepEqual(review(fresh), review(other));
+    assert.equal(review(first).kind, 'repair');
+  }
+  // The automatic practice queue still uses its own four-day interval.
+  assert.equal(PowerhouseRecordReview.status(other, rows, checks, {}, '2026-10-08', E.assess).kind, 'ready');
+  const held = { [other.id]: { ...pending, keyHold: true } };
+  assert.equal(PowerhouseRecordReview.status(fresh, rows, checks, held, '2026-10-16', E.assess).kind, 'repair');
+  const complete = { [other.id]: { ...pending, delayedId: later.id } };
+  assert.equal(PowerhouseRecordReview.status(fresh, attempts, retests, complete, '2026-10-16', E.assess).kind, 'retained');
+  assert.deepEqual({ rows, checks, records }, before);
+});
+
 test('a ledger view assesses a source once and never reuses its decision for a later view', () => {
   const answer = { ...transfer, sourceAttemptId: original.id };
   const attempts = [original, answer];

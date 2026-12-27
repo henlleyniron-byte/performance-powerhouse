@@ -21,8 +21,12 @@
     function sourceStatus(source) {
       const chain = ledger.records?.[source];
       if (chain && assess) {
-        const { stage, label, next } = assess(chain, attempts, today, links);
-        const kinds = { retained: 'retained', transfer: 'transfer', delayed: 'waiting', reattempt: 'reattempt' };
+        const { stage, label, next, due, waiting } = assess(chain, attempts, today, links);
+        if (stage === 'delayed') {
+          if (waiting === false) return { kind: 'ready', label: 'Delayed retest ready', next, source };
+          return { kind: 'waiting', label: due ? `Delayed retest from ${due}` : label, next, source };
+        }
+        const kinds = { retained: 'retained', transfer: 'transfer', reattempt: 'reattempt' };
         return { kind: kinds[stage] || 'repair', label, next, source };
       }
       const checks = bySource.get(source);

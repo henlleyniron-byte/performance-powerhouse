@@ -391,6 +391,55 @@ test('a transfer linked only by its restored check follows the original in the l
   expect(saved.retests).toEqual(backup.retests);
 });
 
+test('Retest ready and its CSV include a saved verification chain from day seven', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.clock.setFixedTime(new Date('2026-07-11T08:00:00+05:30'));
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const sourceId = (await coreRecord(page)).attempts[0].id;
+  await saveAttempt(page, { type: 'reattempt', question: 'Fictional retry', date: '2026-07-02', earned: 5, sourceId });
+  await saveAttempt(page, { ...transfer, sourceId });
+  await saveAttempt(page, { question: 'Fictional separate item', date: '2026-07-06', earned: 5 });
+  const before = await coreRecord(page);
+  const [, repeat, fresh, unrelated] = before.attempts;
+
+  await page.locator('#app-tabs [data-panel="repairs"]').click();
+  await page.locator('#v7-original').selectOption(sourceId);
+  const form = page.locator('#v7-form');
+  await form.locator('[name=skill]').fill('Time conversion');
+  await form.locator('[name=diagnosis]').fill('Missed a prefix');
+  await form.locator('[name=repair]').fill('Convert milliseconds first');
+  await form.locator('[name=markingSource]').fill('Fictional key');
+  await form.locator('[name=reattemptId]').selectOption(repeat.id);
+  await form.locator('[name=transferId]').selectOption(fresh.id);
+  await form.locator('button[type=submit]').click();
+  await page.locator('#app-tabs [data-panel="attempts"]').click();
+  const filter = page.locator('#v14-ledger-stage');
+  const rows = page.locator('#attempt-table-body [data-attempt-id]');
+  await filter.selectOption('waiting');
+  await expect(rows.locator('.v14-stage')).toHaveText(Array(3).fill('Delayed retest from 2026-07-12'));
+  await expect(page.locator('#rc-summary [data-rc-group="waiting"] strong')).toHaveText('1');
+  await filter.selectOption('ready');
+  await expect(rows).toHaveCount(0);
+  await expect(page.locator('#v6-csv')).toBeDisabled();
+
+  await page.clock.setFixedTime(new Date('2026-07-12T08:00:00+05:30'));
+  await openLedger(page, '/index.html');
+  await expect(page.locator('#rc-summary [data-rc-group="due"] strong')).toHaveText('1');
+  await filter.selectOption('waiting');
+  await expect(rows).toHaveCount(0);
+  await filter.selectOption('ready');
+  await expect(rows.locator('.v14-stage')).toHaveText(Array(3).fill('Delayed retest ready'));
+  const download = page.waitForEvent('download');
+  await page.locator('#v6-csv').click();
+  const csv = await readFile(await (await download).path(), 'utf8');
+  for (const attempt of [original, repeat, fresh]) expect(csv).toContain(attempt.question);
+  expect(csv).not.toContain(unrelated.question);
+  const saved = await coreRecord(page);
+  expect(saved.attempts).toEqual(before.attempts);
+  expect(saved.retests).toEqual(before.retests);
+});
+
 test('restored checks appear for their original and cannot close another repair on the same topic', async ({ page }) => {
   test.setTimeout(60_000);
   await page.clock.setFixedTime(new Date('2026-07-12T08:00:00+05:30'));

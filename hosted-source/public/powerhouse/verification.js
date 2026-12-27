@@ -65,10 +65,16 @@
       return {stage:'transfer', label:'Fresh transfer needed', next:transferProblem || 'Use a different unseen question reference. A new attempt ID or an unseen checkbox does not prove transfer.'};
     }
     const delayedProblem = selectionProblem(delayed, original.id, 'delayed', links);
+    // Verification waits a full week from the selected transfer, independently of practice reminders.
+    const delayDays = 7;
     if (delayedProblem || !good(delayed) || [reattempt.id, transfer.id].includes(delayed.id) || delayed.novelQuestion !== true
-      || days(transfer.date, delayed.date) < 7
+      || days(transfer.date, delayed.date) < delayDays
       || [original, reattempt, transfer].some(attempt => reference(attempt.question) === reference(delayed.question))) {
-      return {stage:'delayed', label:'Delayed check needed', next:delayedProblem || 'Return at least seven days after transfer for a different independent unseen question with no unresolved lost marks.'};
+      const due = new Date(Date.parse(transfer.date + 'T00:00:00Z') + delayDays * 86400000).toISOString().slice(0, 10);
+      return {
+        stage: 'delayed', due, waiting: due > today, label: 'Delayed check needed',
+        next: delayedProblem || 'Return at least seven days after transfer for a different independent unseen question with no unresolved lost marks.'
+      };
     }
     // A restored ledger need not be in completion order. Only dates after the delayed check count.
     let latestFailure = null;
