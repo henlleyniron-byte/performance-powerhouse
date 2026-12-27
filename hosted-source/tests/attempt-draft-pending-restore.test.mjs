@@ -10,7 +10,9 @@ const KEY='alpp_attempt_draft_v14';
 const savedFields={'attempt-subject':'physics','attempt-date':'2026-10-28','attempt-type':'fresh-transfer','attempt-topic':'physics|0|0','attempt-question':'Earlier saved question','marks-earned':'2','marks-total':'5','trusted-earned':'1.5','attempt-minutes':'10','attempt-items':'1','attempt-confidence':'medium','attempt-guesses':'0','attempt-error':'K','attempt-note':'Earlier correction','attempt-unaided':true,'attempt-novel':false,'v6-edit-id':'edit-original','v6-source-id':'source-original'};
 const draft=(fields=savedFields,extra={})=>({schema:'powerhouse-attempt-draft-v1',savedAt:'2026-10-28T00:00:00Z',fields:{...fields},...extra});
 
-async function mount({raw=JSON.stringify(draft()),paused=false,withSourcePicker=false,attempts=[{id:'source-original',subject:'physics',topicKey:'physics|0|0'}]}={}){
+const original = {id:'source-original',subject:'physics',topicKey:'physics|0|0'};
+const editTarget = {...original,id:'edit-original',type:'fresh-transfer',sourceAttemptId:original.id};
+async function mount({raw=JSON.stringify(draft()),paused=false,withSourcePicker=false,attempts=[original,editTarget]}={}){
  const {parseHTML}=await import(pathToFileURL(packagePath).href);
  const index=readFileSync('public/index.html','utf8'),start=index.indexOf('<dialog id="attempt-dialog">'),end=index.indexOf('</dialog>',start)+9;
  assert.ok(start>=0&&end>start,'Actual attempt dialog must be available');
@@ -95,7 +97,7 @@ domTest('unverifiable linked drafts preserve exact downloadable bytes without op
  ];
  for(const sample of cases){
   const raw=' \n'+JSON.stringify(draft({...savedFields,'fs-source':source.id,...sample.fields}))+'\n';
-  const q=await mount({raw,attempts:sample.attempts??[source],withSourcePicker:true});
+  const q=await mount({raw,attempts:[...(sample.attempts??[source]),editTarget],withSourcePicker:true});
   const before=q.collect(), academic=JSON.stringify(q.context.state);
   q.restore.click();
   assert.equal(q.opened,0);
@@ -107,6 +109,49 @@ domTest('unverifiable linked drafts preserve exact downloadable bytes without op
   assert.equal(q.attemptedWrites,0);
   assert.equal(JSON.stringify(q.context.state),academic);
  }
+});
+
+domTest('a different transfer for the same original cannot stand in for a deleted edit target', async () => {
+ const raw = '  ' + JSON.stringify(draft()) + '\n';
+ const attempts = [original, { ...editTarget, id: 'different-transfer' }];
+ const q = await mount({raw, attempts, withSourcePicker: true});
+ const fields = q.collect(), before = JSON.stringify(q.context.state);
+ q.restore.click();
+ assert.equal(q.opened, 0);
+ assert.match(q.status.textContent, /no longer in Evidence/);
+ assert.deepEqual(q.collect(), fields);
+ q.exportButton.click();
+ assert.equal(await q.blob.text(), raw);
+ assert.equal(q.attemptedWrites, 0);
+ assert.equal(JSON.stringify(q.context.state), before);
+});
+
+domTest('saving a correction rechecks the target if it disappeared after opening the editor', async () => {
+ const q = await mount({withSourcePicker: true});
+ q.restore.click();
+ assert.equal(q.opened, 1);
+ assert.equal(q.document.getElementById('attempt-title').textContent, 'Correct a recorded attempt');
+ q.context.state.attempts = [original];
+ const fields = q.collect(), before = JSON.stringify(q.context.state);
+ const index = readFileSync('public/index.html', 'utf8');
+ const submit = index.slice(index.indexOf('function submitAttempt('), index.indexOf('function deleteAttempt('));
+ let message;
+ q.context.toast = text => { message = text; };
+ q.context.completeEligibleRetests = () => assert.fail('A missing edit must not replay proof');
+ q.context.saveState = () => assert.fail('A missing edit must not write the ledger');
+ vm.runInContext(readFileSync('public/powerhouse/model.js', 'utf8'), q.context);
+ vm.runInContext(submit, q.context);
+ q.form.addEventListener('submit', q.context.submitAttempt);
+ q.form.dispatchEvent(new q.window.Event('submit', {cancelable: true}));
+ assert.match(message, /no longer in Evidence/);
+ assert.equal(q.dialog.open, true);
+ assert.deepEqual(q.collect(), fields);
+ // Cancelling in the same task as the rejected save must keep the draft recoverable.
+ q.dialog.close();
+ q.flush(0);
+ assert.equal(q.window.PowerhouseAttemptDraft.recoveryStatus(), 'restore');
+ assert.equal(q.attemptedWrites, 0);
+ assert.equal(JSON.stringify(q.context.state), before);
 });
 
 domTest('source picker input snapshots one exact ID and changing check type clears both fields',async()=>{
@@ -141,9 +186,10 @@ domTest('saved-only recovery restores exact fields and source IDs without storag
 });
 
 domTest('Restore prefers the latest pending snapshot and a subsequent edit cannot save the older question or marks',async()=>{
- const q=await mount();q.restore.click();q.edit('attempt-question','Latest exact question <keep>\tnew line\nreason');q.edit('marks-earned','4');q.edit('trusted-earned','3.5');q.edit('attempt-note','Latest diagnosis');q.edit('attempt-unaided',false);q.edit('attempt-novel',true);q.edit('v6-edit-id','new-edit-id');q.edit('v6-source-id','new-source-id');
+ const attempts=[original, editTarget, {...editTarget, id:'new-edit-id'}];
+ const q=await mount({attempts});q.restore.click();q.edit('attempt-question','Latest exact question <keep>\tnew line\nreason');q.edit('marks-earned','4');q.edit('trusted-earned','3.5');q.edit('attempt-note','Latest diagnosis');q.edit('attempt-unaided',false);q.edit('attempt-novel',true);q.edit('v6-edit-id','new-edit-id');q.edit('v6-source-id','new-source-id');
  const latest=q.collect(),raw=q.values.get(KEY),before=JSON.stringify(q.context.state);q.dialog.close();q.restore.click();
- assert.deepEqual(q.collect(),latest);assert.equal(q.writes,0,'Restore must not force the pending save');assert.equal(q.values.get(KEY),raw);
+ assert.equal(q.opened,2);assert.deepEqual(q.collect(),latest);assert.equal(q.writes,0,'Restore must not force the pending save');assert.equal(q.values.get(KEY),raw);
  q.edit('attempt-note','One further correction');q.flush();const stored=JSON.parse(q.values.get(KEY));
  assert.equal(stored.fields['attempt-question'],latest['attempt-question']);assert.equal(stored.fields['marks-earned'],'4');assert.equal(stored.fields['v6-source-id'],'new-source-id');assert.equal(stored.fields['attempt-note'],'One further correction');assert.equal(JSON.stringify(q.context.state),before);
 });
@@ -197,8 +243,70 @@ domTest('live shared URL, shared body and global privacy flag refuse captured re
  }
 });
 
-domTest('normal private autosave and exact saved-original export still work independently of restoration',async()=>{
- const q=await mount(),raw=q.values.get(KEY);q.exportButton.click();assert.equal(await q.blob.text(),raw);q.context.openAttemptDialog();q.edit('attempt-question','Normally autosaved attempt');q.edit('marks-earned','3');q.flush();
- assert.equal(JSON.parse(q.values.get(KEY)).fields['attempt-question'],'Normally autosaved attempt');assert.ok(q.writes>0);assert.equal(JSON.parse(q.values.get(KEY+'__trinity_originals_v1')).some(copy=>copy.raw===raw),true);
- q.exportButton.click();assert.equal(await q.blob.text(),q.values.get(KEY));assert.equal(q.context.state.attempts.length,1);assert.equal(q.context.state.retests[0].completedAt,null);
+domTest('backgrounding saves the latest private fields before autosave without crediting an attempt', async () => {
+ const q = await mount({raw:null});
+ const before = JSON.stringify(q.context.state);
+ q.context.openAttemptDialog();
+ q.edit('attempt-question', 'Fictional unfinished question');
+ Object.defineProperty(q.document, 'visibilityState', {configurable:true, value:'hidden'});
+ assert.equal(q.values.has(KEY), false);
+ q.document.dispatchEvent(new q.window.Event('visibilitychange'));
+ assert.equal(JSON.parse(q.values.get(KEY)).fields['attempt-question'], 'Fictional unfinished question');
+ assert.equal(JSON.stringify(q.context.state), before);
+ const writes = q.writes;
+ q.flush();
+ assert.equal(q.writes, writes);
+});
+
+domTest('a suspended draft resumes autosave only after returning to private mode', async () => {
+ const q = await mount();
+ const raw = q.values.get(KEY);
+ q.restore.click();
+ q.edit('attempt-note', 'Fictional pending correction');
+ q.dialog.close();
+ q.context.shareSafeMode = true;
+ q.document.dispatchEvent(new q.window.Event('powerhouse-share-state'));
+ Object.defineProperty(q.document, 'visibilityState', {configurable:true, value:'hidden'});
+ q.document.dispatchEvent(new q.window.Event('visibilitychange'));
+ q.flush();
+ assert.equal(q.attemptedWrites, 0);
+ assert.equal(q.values.get(KEY), raw);
+ q.context.shareSafeMode = false;
+ q.document.dispatchEvent(new q.window.Event('powerhouse-share-state'));
+ assert.equal(JSON.parse(q.values.get(KEY)).fields['attempt-note'], 'Fictional pending correction');
+});
+
+domTest('confirmed replacement preserves the original and autosaves subsequent edits without asking again',async()=>{
+ const q = await mount(), raw = q.values.get(KEY);
+ const before = structuredClone(q.context.state);
+ q.exportButton.click();
+ assert.equal(await q.blob.text(), raw);
+ let prompts = 0;
+ q.window.confirm = () => { prompts++; return true; };
+ q.context.openAttemptDialog();
+ q.edit('attempt-question', 'Normally autosaved attempt');
+ q.edit('marks-earned', '3');
+ q.flush();
+ assert.equal(prompts, 1);
+ assert.equal(JSON.parse(q.values.get(KEY)).fields['attempt-question'], 'Normally autosaved attempt');
+ assert.ok(q.writes > 0);
+ assert.ok(JSON.parse(q.values.get(KEY+'__trinity_originals_v1')).some(copy => copy.raw === raw));
+ q.exportButton.click();
+ assert.equal(await q.blob.text(), q.values.get(KEY));
+ assert.deepEqual(q.context.state, before);
+});
+
+domTest('a competing save during confirmation preserves the other tab and the new fields for export', async () => {
+ const q = await mount();
+ const other = JSON.stringify(draft({...savedFields, 'attempt-note': 'Fictional edit from another tab'}));
+ q.context.openAttemptDialog();
+ q.window.confirm = () => { q.values.set(KEY, other); return true; };
+ q.edit('attempt-question', 'Fictional replacement');
+ q.flush();
+ assert.equal(q.values.get(KEY), other);
+ assert.equal(q.attemptedWrites, 0);
+ assert.equal(q.window.PowerhouseAttemptDraft.recoveryStatus(), 'review');
+ q.dialog.close();
+ q.exportButton.click();
+ assert.equal(JSON.parse(await q.blob.text()).fields['attempt-question'], 'Fictional replacement');
 });

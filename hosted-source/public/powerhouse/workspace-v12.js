@@ -52,7 +52,11 @@
  };
  window.addEventListener('powerhouse-attempt-recovery-changed',updateRecordAction);
  const weekday=new Intl.DateTimeFormat('en-GB',{weekday:'short',timeZone:'UTC'});
- function showWeek(normalized,home){
+ function dueLabel(count, paused) {
+   if (paused) return 'Retests paused';
+   return count + ' linked ' + (count === 1 ? 'check' : 'checks') + ' due';
+ }
+ function showWeek(normalized,home,paused){
    const days=new Map();
    for(let i=0;i<7;i++)days.set(M.shift(home.start,i),0);
    for(const attempt of normalized.attempts)if(days.has(attempt.date))days.set(attempt.date,days.get(attempt.date)+1);
@@ -60,7 +64,7 @@
      const day=weekday.format(new Date(date+'T00:00:00Z'));
      return '<li data-active="'+(count>0)+'"><time datetime="'+date+'">'+day+'</time><b>'+count+'</b></li>';
    }).join('');
-   get('v12-home-state').innerHTML='<p class="practice-total"><b>'+home.count+'</b> marked '+(home.count===1?'attempt':'attempts')+'</p><ol class="practice-week" aria-label="Marked attempts per day, oldest first">'+list+'</ol><button type="button" class="practice-next" id="practice-due">'+home.due+' linked '+(home.due===1?'check':'checks')+' due · Open repairs</button>';
+   get('v12-home-state').innerHTML='<p class="practice-total"><b>'+home.count+'</b> marked '+(home.count===1?'attempt':'attempts')+'</p><ol class="practice-week" aria-label="Marked attempts per day, oldest first">'+list+'</ol><button type="button" class="practice-next" id="practice-due">'+dueLabel(home.due,paused)+' · Open repairs</button>';
    get('practice-due').onclick=()=>{if(!shareSafeMode)navigate('repairs');};
  }
  command.prepend(lead);if(execution)command.append(execution);if(cycle)command.append(cycle);if(sync)command.append(sync);command.append(legacy);
@@ -76,22 +80,34 @@
   updateRecordAction();
   if(shareSafeMode){exportSummary=null;get('v12-home-state').textContent='Personal evidence is hidden.';get('v12-review-data').innerHTML='<p>Turn off Share-safe to review your private records.</p>';get('v12-summary-export').disabled=true;return;}
   try{
-   const normalized=M.normalize(state,todayISO()),days=Number(get('v12-review-range').value),subject=get('v12-review-subject').value,s=M.summarize(normalized,todayISO(),days,subject),home=M.summarize(normalized,todayISO(),7);
+   const schedule = window.retestSchedule?.() ?? {
+     paused: true, rows: [], notice: 'Reconnect and reopen Powerhouse to refresh the retest rules.'
+   };
+   const reviewState = { ...state, retests: schedule.rows };
+   const today = todayISO();
+   const normalized = M.normalize(reviewState, today);
+   const days = Number(get('v12-review-range').value), subject = get('v12-review-subject').value;
+   const s = M.summarize(normalized, today, days, subject), home = M.summarize(normalized, today, 7);
    if(window.PowerhouseCoreStore?.readOnly){
      get('v12-home-state').textContent='Weekly counts are unavailable while your saved data needs review.';
      get('v12-review-data').textContent='Open Data & backup to review the stored copies.';
      get('v12-summary-export').disabled=true;exportSummary=null;return;
    }
-   showWeek(normalized,home);
+   showWeek(normalized, home, schedule.paused);
    const rows=M.subjects.filter(x=>subject==='all'||x===subject).map(sub=>{const r=s.bySubject[sub];return '<article class="v12-subject"><div><b>'+titleCase(sub)+'</b><span>'+r.count+' attempts</span></div><strong>'+fmt(r.earned)+' / '+fmt(r.total)+'</strong><p>'+(!r.count?'No marked evidence in this window.':r.audited?fmt(r.trusted)+' / '+fmt(r.auditedTotal)+' audited marks · '+r.audited+' audited attempts':'Audited marks not recorded.')+'</p><button type="button" class="secondary-btn" data-v12-subject="'+sub+'">Inspect '+titleCase(sub)+' evidence</button></article>';}).join('');
-   const top=s.errors[0];get('v12-review-data').innerHTML='<div class="v12-review-caption">'+s.start+' → '+s.end+' · Asia/Colombo · '+s.daysWithEvidence+' dates with marked evidence</div><div class="v12-review-cards">'+rows+'</div><div class="v12-review-conclusion"><div><b>Largest recorded mark loss</b><p>'+(top?esc(ERROR_NAMES[top[0]]||top[0])+' · '+fmt(top[1])+' lost marks. Review the exact questions before choosing a repair.':'No lost-mark family recorded in this window. Absence of an error record is not proof of mastery.')+'</p></div><div><b>'+s.due+' linked checks due</b><p>Open the repair queue, then inspect the actual source and linked check.</p><button class="secondary-btn" type="button" id="v12-open-repairs">Open repair & verification desk</button></div></div>';
+   const top=s.errors[0];get('v12-review-data').innerHTML='<div class="v12-review-caption">'+s.start+' → '+s.end+' · Asia/Colombo · '+s.daysWithEvidence+' dates with marked evidence</div><div class="v12-review-cards">'+rows+'</div><div class="v12-review-conclusion"><div><b>Largest recorded mark loss</b><p>'+(top?esc(ERROR_NAMES[top[0]]||top[0])+' · '+fmt(top[1])+' lost marks. Review the exact questions before choosing a repair.':'No lost-mark family recorded in this window. Absence of an error record is not proof of mastery.')+'</p></div><div><b>'+dueLabel(s.due,schedule.paused)+'</b><p>'+(schedule.notice || 'Open the repair queue, then inspect the actual source and linked check.')+'</p><button class="secondary-btn" type="button" id="v12-open-repairs">Open repair & verification desk</button></div></div>';
    get('v12-open-repairs').onclick=()=>navigate('repairs');get('v12-review-data').querySelectorAll('[data-v12-subject]').forEach(b=>b.onclick=()=>PowerhouseUpgrade.showEvidence({subject:b.dataset.v12Subject,range:String(days),search:'',type:'all',error:'all'}));
-   exportSummary=M.compact({...state,lastExportedAt:new Date().toISOString()},todayISO());get('v12-summary-export').disabled=false;
+   // The portable format requires a number. Never publish an unknown due count as zero.
+   exportSummary = schedule.paused ? null : M.compact({...reviewState, lastExportedAt:new Date().toISOString()}, today);
+   get('v12-summary-export').disabled = !exportSummary;
   }catch(error){get('v12-home-state').textContent='Core evidence needs review.';get('v12-review-data').textContent=error.message+' Use Data & backup to preserve the original records.';get('v12-summary-export').disabled=true;exportSummary=null;}
  }
  for(const id of ['v12-review-range','v12-review-subject'])get(id).onchange=render;
  get('v12-summary-export').onclick=()=>{if(!exportSummary||shareSafeMode)return;const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(exportSummary,null,2)],{type:'application/json'}));a.href=url;a.download='powerhouse-command-summary-'+todayISO()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  for(const hook of ['onRender','onSave']){const earlier=PowerhouseUpgrade[hook];PowerhouseUpgrade[hook]=function(){earlier?.apply(this,arguments);render();};}
+ window.addEventListener('powerhouse-verification-changed', () => {
+   if (!shareSafeMode && lead.isConnected) render();
+ });
  document.addEventListener('powerhouse-share-state',render);
  document.querySelectorAll('#app-tabs [data-panel]').forEach(button=>{button.setAttribute('aria-controls','panel-'+button.dataset.panel);if(button.dataset.panel===activePanel)button.setAttribute('aria-current','page');});
  document.addEventListener('keydown',event=>{const typing=event.target.matches('input,textarea,select')||event.target.isContentEditable;if(!typing&&event.key==='/'&&!document.querySelector('dialog[open]')){event.preventDefault();navigate('attempts');get('v6-ledger-search').focus();}});

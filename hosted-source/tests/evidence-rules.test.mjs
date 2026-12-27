@@ -176,6 +176,75 @@ test('a restored delayed check needs a proven transfer and four days even if its
   invalid([{ ...retained, due: early, completedAt: early }, transferred], { ...backupDelayed, date: early });
 });
 
+test('an early schedule cannot offer or credit a check before its evidence window', () => {
+  const early = { ...retests[0], due: backupSource.date };
+  const later = { ...retests[1], id: 'later', due: '2026-10-14' };
+  const history = { ...transferred, id: 'old', completedByAttemptId: null, completedAt: '2026-10-04' };
+  const data = { ratings: {}, attempts: [backupSource, backupTransfer],
+    retests: [later, retests[1], history, transferred] };
+  const before = structuredClone(data);
+  validate(data);
+  const queue = rows => rules.actionableRetests(rows, data.attempts).map(r => [r.id, r.due]);
+  assert.deepEqual(queue([early]), [['1', '2026-10-04']]);
+  assert.deepEqual(queue(data.retests), [
+    ['old', '2026-10-04'], ['2', '2026-10-12'], ['later', '2026-10-14']
+  ]);
+  const match = (answer, rows) => rules.eligibleRetest(answer, rows, data.attempts);
+  assert.equal(match({ ...backupTransfer, date: '2026-10-03' }, [early]), null);
+  assert.equal(match({ ...backupTransfer, date: '2026-10-04' }, [early]), early);
+  assert.equal(match({ ...backupDelayed, date: '2026-10-11' }, [transferred, retests[1]]), null);
+  assert.equal(match(backupDelayed, data.retests), retests[1]);
+  assert.deepEqual(data, before);
+});
+
+test('editing notes and saving early answers cannot bring a restored check forward', () => {
+  const later = [{ ...retests[0], due: '2026-10-09' }, { ...retests[1], due: '2026-10-15' }];
+  const before = structuredClone(later);
+  const original = { ...backupSource, note: 'Fictional correction' };
+  const attempts = [original];
+  const keepIds = () => assert.fail('Keep both existing check IDs');
+  validate({ ratings: {}, attempts, retests: later });
+  assert.deepEqual(rules.rebuildRetests(attempts, later, keepIds, original), later);
+
+  function save(answer, rows) {
+    attempts.push(answer);
+    const result = rules.rebuildRetests(attempts, rows, keepIds, answer);
+    validate({ ratings: {}, attempts, retests: result });
+    return result;
+  }
+  assert.deepEqual(save(backupTransfer, later), before);
+  const fresh = { ...backupTransfer, id: 'on-time', date: later[0].due, question: 'Fictional transfer' };
+  const linked = save(fresh, later);
+  assert.equal(linked[0].completedByAttemptId, fresh.id);
+  assert.deepEqual(linked[1], later[1]);
+  assert.deepEqual(save({ ...backupDelayed, date: '2026-10-14' }, linked), linked);
+  const done = save({ ...backupDelayed, id: 'final', date: later[1].due, question: 'Fictional retest' }, linked);
+  assert.deepEqual(done.map(r => [r.id, r.due, r.completedByAttemptId]),
+    [['1', '2026-10-09', 'on-time'], ['2', '2026-10-15', 'final']]);
+  assert.deepEqual(later, before);
+});
+
+test('undoing a late transfer recovers the saved delay without waiving the four-day minimum', () => {
+  const rows = [retests[0], { ...retests[1], due: '2026-10-14' }];
+  const fresh = { ...backupTransfer, date: '2026-10-11' };
+  const attempts = [backupSource, fresh];
+  const keepIds = () => assert.fail('Keep both existing check IDs');
+  const linked = rules.rebuildRetests(attempts, rows, keepIds, fresh);
+  validate({ ratings: {}, attempts, retests: linked });
+  assert.equal(rules.actionableRetests(linked, attempts)[0].due, '2026-10-15');
+  assert.equal(rules.eligibleRetest({ ...backupDelayed, date: rows[1].due }, linked, attempts), null);
+  assert.deepEqual(rules.rebuildRetests([backupSource], linked, keepIds, { id: fresh.id }), rows);
+});
+
+test('correcting an original date moves generated checks but respects a later saved date', () => {
+  const previous = { ...backupSource, date: '2026-10-03' };
+  const old = [{ ...retests[0], due: '2026-10-06' }, { ...retests[1], due: '2026-10-10' }];
+  const correct = rows => rules.rebuildRetests([backupSource], rows, () => assert.fail(), backupSource, previous);
+  assert.deepEqual(correct(old), retests);
+  const custom = { ...old[1], due: '2026-10-15' };
+  assert.deepEqual(correct([old[0], custom]), [retests[0], custom]);
+});
+
 test('a backup preserves matching legacy links and rejects conflicting originals without changing the input', () => {
   for (const sourceAttemptId of [backupSource.id, null, '']) {
     const answer = { ...backupTransfer, sourceAttemptId, chainId: backupSource.id };
@@ -189,4 +258,20 @@ test('a backup preserves matching legacy links and rejects conflicting originals
     assert.throws(() => validate(conflict), /retest answer.*different original/i);
     assert.equal(JSON.stringify(conflict), originalBytes);
   }
+});
+
+test('replaying a check with conflicting original IDs keeps it uncredited and restorable', () => {
+  const other = { ...backupSource, id: 'other', question: 'Another original' };
+  const answer = { ...backupTransfer, chainId: other.id };
+  const attempts = [backupSource, other, answer];
+  const rows = [...retests, ...retests.map(row => ({
+    ...row, id: 'other-' + row.id, sourceAttemptId: other.id
+  }))];
+  const data = { ratings: {}, attempts, retests: rows };
+  const before = structuredClone(data);
+  validate(data);
+  const replayed = rules.rebuildRetests(attempts, rows, () => assert.fail('Keep both schedules'), backupSource);
+  assert.deepEqual(replayed, rows);
+  assert.deepEqual(data, before);
+  validate({ ...data, retests: replayed });
 });

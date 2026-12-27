@@ -25,22 +25,65 @@
   }
  }
  const collect=()=>({schema:'powerhouse-attempt-draft-v1',savedAt:new Date().toISOString(),fields:Object.fromEntries([...form.querySelectorAll('input[id],textarea[id],select[id]')].filter(input=>!['submit','button'].includes(input.type)).map(input=>[input.id,input.type==='checkbox'?input.checked:input.value]))});
- function flush(){clearTimeout(timer);timer=null;if(!pending||!privateActive())return;try{draft.save(pending);pending=null;}catch(error){el('v14-draft-status').textContent=error.message;}render();}
+ function saveDraft(snapshot) {
+  clearTimeout(timer);
+  timer = null;
+  if (!snapshot || !privateActive()) return;
+  try { draft.save(snapshot); pending = null; }
+  catch (error) { el('v14-draft-status').textContent = error.message; }
+  render();
+ }
+ function flush() { saveDraft(pending); }
+ // Every editor opens with a form reset. Loading a ledger row, even the same
+ // attempt ID, does not mean the user restored the unfinished correction.
+ let editorDraft = null;
+ const warning = el('v14-draft-warning');
+ form.addEventListener('reset', () => {
+  editorDraft = null;
+  if (warning) warning.hidden = !latestDraft();
+ });
  function rememberFields() {
-  if (!privateActive()) return;
+  const dialog = el('attempt-dialog');
+  if (!privateActive() || !dialog?.open) return;
+  const earlier = latestDraft();
+  if (!editorDraft && earlier) {
+   // An earlier draft may still be waiting for its autosave timer.
+   const replace = !draft.readOnly && window.confirm('Replace your unfinished attempt draft with this form? Cancel discards this change and returns to the earlier draft.');
+   if (!privateActive() || !dialog.open || earlier !== latestDraft()) return;
+   if (!replace) {
+    dialog.close();
+    openRecovery();
+    return;
+   }
+  }
+  if (warning && !warning.hidden) warning.hidden = true;
   pending = collect();
+  editorDraft = pending;
   clearTimeout(timer);
   timer = setTimeout(flush, 250);
   render();
  }
  form.addEventListener('input', rememberFields);
  form.addEventListener('change', rememberFields);
+ // A mobile browser can suspend a hidden tab without firing pagehide.
+ document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && privateActive()) flush();
+ });
  window.addEventListener('pagehide', flush);
  window.addEventListener('beforeunload', flush);
- form.addEventListener('submit',()=>{setTimeout(()=>{if(!privateActive())return;if(!el('attempt-dialog').open&&!PowerhouseCoreStore.readOnly){flush();if(draft.value){try{draft.save({...draft.value,status:'submitted'});}catch{}render();}}},0);});
+ form.addEventListener('powerhouse-attempt-saved', () => {
+  if (!privateActive() || !editorDraft || editorDraft !== latestDraft() || PowerhouseCoreStore.readOnly) return;
+  saveDraft({ ...editorDraft, status: 'submitted' });
+  editorDraft = null;
+ });
  function restoreSnapshot(draftValue) {
   validate(draftValue);
   const fields = { ...draftValue.fields };
+  // The answer being corrected can disappear while its original question remains.
+  const editId = fields['v6-edit-id'];
+  if (editId && !state.attempts.some(attempt => attempt.id === editId)) {
+   throw Error('The attempt this draft edits is no longer in Evidence. Export the draft for review. No attempt was added.');
+  }
   const picker = el('fs-source');
   if (picker && (Object.hasOwn(fields, 'fs-source') || Object.hasOwn(fields, 'v6-source-id'))) {
    const displayed = fields['fs-source'];
@@ -99,6 +142,7 @@
   try { fields = restoreSnapshot(latest); }
   catch (error) { status.textContent = error.message; return; }
   openAttemptDialog();
+  if (fields['v6-edit-id']) el('attempt-title').textContent = 'Correct a recorded attempt';
   if (fields['attempt-subject']) {
    el('attempt-subject').value = fields['attempt-subject'];
    fillTopicSelect(fields['attempt-subject'], fields['attempt-topic'] || '');
@@ -109,19 +153,23 @@
   }
   if (typeof refreshDiagnosisHint === 'function') refreshDiagnosisHint();
   if (el('fs-source')) form.dispatchEvent(new Event('powerhouse-draft-restored'));
+  editorDraft = latest;
+  if (warning) warning.hidden = true;
   status.textContent = 'Latest available draft fields restored without saving. Verify missing selections, date, question and marks before submitting.';
  };
  el('v14-draft-export').onclick=()=>{if(!privateActive())return;const a=document.createElement('a'),raw=pending?JSON.stringify(pending):draft.raw,url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.href=url;a.download='powerhouse-unsubmitted-attempt.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  // A work brief may prepare fields, but it must never reset another unsubmitted attempt.
- window.PowerhouseAttemptDraft=Object.freeze({recoveryStatus,openRecovery(){
-  if(!recoveryStatus())return;
+ function openRecovery(){
+  if(!recoveryStatus())return false;
   navigate('attempts');
   render();
   const restore=el('v14-draft-restore'),exportButton=el('v14-draft-export');
   if(!restore.disabled)restore.focus();
   else if(!exportButton.disabled)exportButton.focus();
   else el('data-btn')?.focus();
- },openLinked(id,type){
+  return true;
+ }
+ window.PowerhouseAttemptDraft=Object.freeze({recoveryStatus,openRecovery,openLinked(id,type){
   if(!privateActive())return {ok:false,message:'Return to the private view to log completed work.'};
   if(PowerhouseCoreStore.readOnly)return {ok:false,message:'Core saving is paused. Preserve the current copies before logging new work.'};
   if(!['reattempt','fresh-transfer','delayed-retest'].includes(type))return {ok:false,message:'Open the verification desk to inspect this stage.'};
@@ -130,9 +178,8 @@
   const topic=typeof allTopics==='function'?allTopics(source.subject).find(row=>row.key===source.topicKey):null;
   if(!topic)return {ok:false,message:'This source has no matching syllabus topic. Review the original and use the existing log to choose its actual topic. No fields were changed.'};
   if(el('attempt-dialog').open)return {ok:false,message:'An attempt editor is already open. Its current fields were kept.'};
-  if(pending||draft.readOnly||draft.raw&&draft.value?.status!=='submitted'){
-   navigate('attempts');render();notice.hidden=false;el('v14-draft-restore').focus();
-   return {ok:false,message:'An unsubmitted attempt or unreadable draft already exists. Restore or export it before preparing a different check. Its fields were kept.'};
+  if(openRecovery()){
+   return {ok:false,message:'Your draft was kept. Restore it or export a copy from Evidence before starting another check.'};
   }
   openAttemptDialog(source.topicKey||'',type);el('attempt-subject').value=source.subject;fillTopicSelect(source.subject,source.topicKey||'');
   if(el('v6-source-id'))el('v6-source-id').value=id;
@@ -143,7 +190,11 @@
  }});
  document.addEventListener('click',event=>{const button=event.target.closest('[data-v14-chain]');if(!button)return;navigate('repairs');const picker=el('v7-original');if(picker&&[...picker.options].some(option=>option.value===button.dataset.v14Chain)){picker.value=button.dataset.v14Chain;picker.dispatchEvent(new Event('change'));el('v7-verification').scrollIntoView({block:'start'});}else toast('The source attempt is unavailable. Inspect its original backup.');});
  const requested=new URL(location.href).searchParams.get('attempt');if(requested){PowerhouseUpgrade.showEvidence({record:requested,search:'',range:'all',subject:'all',type:'all',error:'all'});}
- document.addEventListener('powerhouse-share-state',render);
+ document.addEventListener('powerhouse-share-state', () => {
+  // The debounce may have expired while storage was suspended in Share-safe.
+  if (pending && privateActive() && !draft.readOnly) flush();
+  else render();
+ });
  window.addEventListener('storage',event=>{if(event.key===null||event.key===KEY||event.key===draft.checkpointKey||event.key?.startsWith(KEY+'__trinity_claim_v1:'))render();});
  render();
 });

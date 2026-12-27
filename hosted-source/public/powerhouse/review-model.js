@@ -12,7 +12,17 @@
       if(a.trustedEarned!=null&&a.trustedEarned!==''&&(typeof a.trustedEarned!=='number'||!Number.isFinite(a.trustedEarned)||a.trustedEarned<0||a.trustedEarned>a.earned))throw Error('Invalid audited marks.');
       ids.add(a.id);return {id:a.id,subject:a.subject,date:a.date,earned:a.earned,total:a.total,trustedEarned:a.trustedEarned===''?null:a.trustedEarned??null,error:typeof a.error==='string'?a.error.slice(0,5):'',type:typeof a.type==='string'?a.type:'topic-question'};
     });
-    const retests=value.retests.map(r=>{if(!r||!validDate(r.due)||![1,2].includes(r.stage))throw Error('Invalid scheduled check.');if(r.completedAt&&(typeof r.completedAt!=='string'||!validDate(r.completedAt.slice(0,10))||r.completedAt.slice(0,10)>today))throw Error('Invalid completion date on a scheduled check.');return {sourceAttemptId:typeof r.sourceAttemptId==='string'?r.sourceAttemptId:'',stage:r.stage,due:r.due,completed:Boolean(r.completedAt)};});
+    const dueFor = value.retests.length && root.PowerhouseEvidence.pendingRetestDate(value.retests, attempts);
+    const retests = value.retests.map(r => {
+      if (!r || !validDate(r.due) || ![1, 2].includes(r.stage)) throw Error('Invalid scheduled check.');
+      if (r.completedAt && (typeof r.completedAt !== 'string' || !validDate(r.completedAt.slice(0, 10)) || r.completedAt.slice(0, 10) > today)) {
+        throw Error('Invalid completion date on a scheduled check.');
+      }
+      // Check the link before removing private answer IDs from the summary.
+      const due = dueFor(r);
+      return {sourceAttemptId: typeof r.sourceAttemptId === 'string' ? r.sourceAttemptId : '',
+        stage: r.stage, due: due ?? r.due, actionable: due !== null, completed: root.PowerhouseEvidence.hasProof(r)};
+    });
     const exportedAt=typeof value.lastExportedAt==='string'&&Number.isFinite(Date.parse(value.lastExportedAt))?value.lastExportedAt:null;
     return {attempts,retests,exportedAt};
   }
@@ -21,7 +31,8 @@
     const start=shift(today,1-days),rows=data.attempts.filter(a=>a.date>=start&&a.date<=today&&(subject==='all'||a.subject===subject));
     const aggregate=list=>({count:list.length,earned:list.reduce((n,a)=>n+a.earned,0),total:list.reduce((n,a)=>n+a.total,0),audited:list.filter(a=>a.trustedEarned!==null).length,trusted:list.filter(a=>a.trustedEarned!==null).reduce((n,a)=>n+a.trustedEarned,0),auditedTotal:list.filter(a=>a.trustedEarned!==null).reduce((n,a)=>n+a.total,0)});
     const byId=new Map(data.attempts.map(a=>[a.id,a]));
-    const due=data.retests.filter(r=>!r.completed&&r.due<=today&&byId.has(r.sourceAttemptId)&&(subject==='all'||byId.get(r.sourceAttemptId).subject===subject)&&(r.stage===1||data.retests.some(other=>other.sourceAttemptId===r.sourceAttemptId&&other.stage===1&&other.completed)));
+    const due = data.retests.filter(r => r.actionable && r.due <= today && byId.has(r.sourceAttemptId)
+      && (subject === 'all' || byId.get(r.sourceAttemptId).subject === subject));
     const errors={};for(const a of rows)if(a.error)errors[a.error]=(errors[a.error]||0)+a.total-a.earned;
     return {start,end:today,days,subject,...aggregate(rows),daysWithEvidence:new Set(rows.map(a=>a.date)).size,due:due.length,bySubject:Object.fromEntries(subjects.map(s=>[s,aggregate(rows.filter(a=>a.subject===s))])),errors:Object.entries(errors).filter(([,lost])=>lost>0).sort((a,b)=>b[1]-a[1]),lastAttempt:data.attempts.map(a=>a.date).sort().at(-1)||null};
   }

@@ -30,9 +30,13 @@ export async function POST(request: Request) {
   const body = await readBoundedJson(request, MAX_BYTES);
   if (body.status === 413) return response({error: "This backup is too large for cloud saving. Export it and archive older records."}, 413);
   if (body.status !== 200) return response({error: "Invalid backup JSON."}, 400);
-  const input = body.value as { snapshot?: Record<string, unknown>; revision?: number } | null;
+  const input = body.value as { accountKey?: unknown; snapshot?: Record<string, unknown>; revision?: number } | null;
   const snapshot = input?.snapshot;
   if (!snapshot || Array.isArray(snapshot) || !Array.isArray(snapshot.attempts) || !Array.isArray(snapshot.retests) || !Array.isArray(snapshot.dailyEntries) || !snapshot.profile || typeof snapshot.profile !== "object" || !Number.isSafeInteger(input.revision) || Number(input.revision) < 0) return response({error: "Invalid evidence backup."}, 400);
+  // Revisions are per account. Only the authenticated identity selects the row.
+  if (input.accountKey !== userId) {
+    return response({ error: "Check your sign-in and reload before saving. Your browser copy is unchanged." }, 412);
+  }
   try {
     const updatedAt = new Date().toISOString();
     // Compare-and-swap in one statement: a stale tab cannot overwrite a newer device.
