@@ -13,8 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 RELEASE = ROOT / "releases/site-v70"
 REQUIRED = {
     "paper-tally.test.mjs", "tally-analysis.test.mjs", "december-privacy.test.mjs",
-    "paper-offline-cache.test.mjs", "attempt-draft-pending-restore.test.mjs",
-    "verification-integrity.test.mjs", "repair-board.test.cjs",
+    "paper-offline-cache.test.mjs", "verification-integrity.test.mjs", "repair-board.test.cjs",
+    # Resolving LinkeDOM alone cannot detect a missing recovery or privacy suite.
+    "attempt-draft-pending-restore.test.mjs", "core-recovery-confirm-dom.test.mjs",
+    "repair-board-dom.test.mjs", "verification-draft-dom.test.mjs",
 }
 
 
