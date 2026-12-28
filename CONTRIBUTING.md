@@ -30,6 +30,8 @@ python3 scripts/preview-v22.py
 
 Visit the URL printed in the terminal. The preview serves V22’s public assets at their original paths. It serves the community page from `hosted-source/public/community-share.html`. The [source guide](docs/V22_SOURCE.md) distinguishes the original import from later changes, including Biology Academy. Run the legacy root app separately with `python3 -m http.server --bind 127.0.0.1 8080`.
 
+To check the preview server, run `python3 scripts/test-preview-v22.py` from the repo root. It starts a temporary server on 127.0.0.1, checks that pages and modules can share a connection, and closes the server on exit. It only needs Python's standard library.
+
 The two downloadable HTML files in `demo/` are generated from the Community Share and Biology Academy pages. After editing either page, its styles or its scripts, run `npm run demo --prefix qa` with QA dependencies installed and commit the regenerated files.
 
 ### Test V22

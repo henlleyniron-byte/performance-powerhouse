@@ -12,13 +12,20 @@ PUBLIC = ROOT / "hosted-source" / "public"
 COMMUNITY_PAGE = "community-share.html"
 
 
+class PreviewHandler(SimpleHTTPRequestHandler):
+    # Reuse loopback connections for successive assets without keeping idle clients forever.
+    protocol_version = "HTTP/1.1"
+    timeout = 15
+    disable_nagle_algorithm = True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=4173, help="local port (default 4173)")
     port = parser.parse_args().port
     if not 0 <= port <= 65535:
         parser.error("port must be between 0 and 65535")
-    handler = partial(SimpleHTTPRequestHandler, directory=PUBLIC)
+    handler = partial(PreviewHandler, directory=PUBLIC)
     try:
         with ThreadingHTTPServer(("127.0.0.1", port), handler) as server:
             print(f"Open http://127.0.0.1:{server.server_port}/{COMMUNITY_PAGE}", flush=True)
