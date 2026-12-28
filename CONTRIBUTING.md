@@ -40,6 +40,12 @@ On `/practical-lab/`, the interactive clinic and public catalogue are local. The
 
 Run `npm run browser --prefix qa -- resource-availability.spec.mjs --workers=1` after the QA setup below. The tests compare the public destinations locally and leave third-party links unopened.
 
+### Check Practical Lab sharing
+
+In a disposable browser profile, open `/practical-lab/?activity=phy-042` on the local preview. Write a fictional response and save the draft. Turn on **Share-safe view** and reload. The same public question should open without progress, draft fields or backup controls. Choose **Return to private view** to see the saved draft again.
+
+After QA setup, run `npm run browser --prefix qa -- practical-lab-sharing.spec.mjs offline-workbench.spec.mjs --workers=1`. These checks use synthetic data. They cover a second tab, delayed file reads, stale form events and navigation after the preview server stops. Keep real backups and browser traces with personal data out of reports.
+
 ### Test V22
 
 Use Node.js 22.13 or newer and Python 3. Install test dependencies in the QA directory:

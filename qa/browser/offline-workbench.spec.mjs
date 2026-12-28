@@ -55,6 +55,11 @@ test('a first visit prepares the Biology Academy, Community Share and Resource D
     await page.getByLabel('With source links only').check();
     await expect(page.locator('#catalogue .resource:visible')).toHaveCount(available);
     await expect(page.locator('#catalogue a[href*="example.invalid"]')).toHaveCount(0);
+    await page.goto(origin + '/practical-lab/?activity=phy-042&share=1');
+    await expect(page.locator('#results [data-open]')).toHaveCount(126);
+    await expect(page.locator('#activity-title')).toBeVisible();
+    await expect(page.locator('#activity form')).toHaveCount(0);
+    await expect(page.locator('#home')).toHaveAttribute('href', /share=1/);
   } finally {
     lines.close();
     if (server.exitCode === null && server.signalCode === null) server.kill();

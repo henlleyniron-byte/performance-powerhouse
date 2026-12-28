@@ -418,7 +418,7 @@
     },
     {
       "path": "public/practical-lab/app.js",
-      "sha256": "8cad89b2b0b633131383c15a1ec6d2f0acb4990ffdc70787a905a668d2be2224",
+      "sha256": "d0705c64a4120f94fd6802504bbb5a1be6d8d263dfb4aa8420ad469bdf6d6631",
       "mode": "100644"
     },
     {
@@ -553,7 +553,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "c8089b6852c101d6fa5d437243da24e1c30e20972cf938a7c0901529039432ae",
+      "sha256": "5ad38558fa9022f6e61be50bd0ba2facf2fe481b41a5a2ed63c6294ec79fd56e",
       "mode": "100644"
     },
     {
