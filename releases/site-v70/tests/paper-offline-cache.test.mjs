@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 
@@ -26,6 +26,42 @@ function dispatch(handler, event, hook) {
   handler({ ...event, [hook](pending) { response = pending; } });
   return response;
 }
+
+test('the assembled public shell includes every install asset and excludes private downloads', async () => {
+  // Read the actual worker's install event, not a second hand-maintained URL list.
+  // This test requires the assembled V70 export, rather than the sparse overlay.
+  let shellRequests;
+  const handlers = startWorker({ open: async name => ({
+    addAll: async assets => {
+      if (name.startsWith('powerhouse-local-')) shellRequests = Array.from(assets);
+    }
+  }) });
+  await dispatch(handlers.install, {}, 'waitUntil');
+  assert.ok(shellRequests?.length, 'the versioned public shell must declare assets');
+  for (const asset of shellRequests) {
+    const request = typeof asset === 'string' ? new Request(new URL(asset, origin)) : asset;
+    const url = new URL(request.url);
+    assert.equal(url.origin, origin, 'only the local public origin can be installed');
+    assert.equal(url.search + url.hash, '');
+    assert.ok(!/^\/(?:api|auth|oauth|signin|signout|biology-practice)(?:[/.]|$)/.test(url.pathname), 'private route in public cache');
+    const relative = '.' + url.pathname;
+    const file = new URL(relative + (url.pathname.endsWith('/') ? 'index.html' : ''), publicRoot);
+    assert.ok(statSync(file).isFile(), 'missing shell asset: ' + url.pathname);
+  }
+  const excluded = [
+    '/practical-lab/clinic/downloads/Practical_Mastery_V5_Complete.pdf',
+    '/practical-lab/clinic/downloads/Practical_Mastery_V5_Model_Answers.pdf',
+    '/practical-lab/clinic/downloads/Practical_Mastery_V5_Offline_Pack.zip',
+    '/practical-lab/clinic/downloads/v4-source/00A_V4.0_Coverage_Completion_70_Cases.pdf',
+    '/practical-lab/clinic/downloads/Practical_Mastery_V5_Student_Workbook.pdf',
+  ];
+  for (const pathname of excluded) {
+    assert.throws(() => statSync(new URL('.' + pathname, publicRoot)), { code: 'ENOENT' });
+    const response = await dispatch(handlers.fetch, { request: new Request(origin + pathname) }, 'respondWith');
+    assert.equal(response.status, 410);
+    assert.equal(response.headers.get('Cache-Control'), 'no-store');
+  }
+});
 
 test('paper cache revision pins every bundled public file for both checkout line endings', async () => {
   const document = name => readFileSync(new URL('paper-analysis/' + name, publicRoot), 'utf8').replace(/\r\n/g, '\n');

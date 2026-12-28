@@ -21,6 +21,8 @@ python3 scripts/export-site-v70.py --out ../powerhouse-v70
 python3 -m http.server 4174 --bind 127.0.0.1 --directory ../powerhouse-v70
 ```
 
+For the same dependency-free release check used by CI, run `python3 scripts/check-site-v70.py` at the repository root. It exports twice into disposable directories, compares the resulting bytes, and runs the tally, public-shell integrity and privacy checks against the complete export, including pinned base assets. It does not build or deploy the hosted application.
+
 On Windows substitute `py -3` for `python3` if you use the Python launcher. Open [the local workbench](http://127.0.0.1:4174/). The exporter refuses to overwrite an existing directory. Leave off `--out` to verify the files without writing them.
 
 ## How to review the changes
