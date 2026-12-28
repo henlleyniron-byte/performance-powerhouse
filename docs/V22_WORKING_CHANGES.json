@@ -448,12 +448,17 @@
     },
     {
       "path": "public/practical-lab/index.html",
-      "sha256": "2c40914b1d3882bf4c9de17fb1bc1f50b6594583d8553fefc1e4b9b4fbf9a147",
+      "sha256": "1b6197a58cfa412803760775a82e81f3c13f9c13e29886a940a2b131c0a999ec",
+      "mode": "100644"
+    },
+    {
+      "path": "public/resource-desk/app.js",
+      "sha256": "372332b92205efc95332489dbbc10e986547d4112bb4886260ccf3b068adee10",
       "mode": "100644"
     },
     {
       "path": "public/resource-desk/index.html",
-      "sha256": "db501d9795bef686fa6d3e7da7afc1b7e4ec5838290649661555e03a4420bda3",
+      "sha256": "f4e73405da5f5b4cecec76696bfc5fb0f8aed0d56d7b80bf2c23e2abd4b0461b",
       "mode": "100644"
     },
     {
@@ -548,7 +553,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "c5429da796de2be106ecca7cbc81890c0b8730d8837b33139d950a4c3af9c56a",
+      "sha256": "c8089b6852c101d6fa5d437243da24e1c30e20972cf938a7c0901529039432ae",
       "mode": "100644"
     },
     {

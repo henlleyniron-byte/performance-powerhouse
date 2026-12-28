@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 test.use({ serviceWorkers: 'allow' });
 
-test('a first visit prepares the Biology Academy and Community Share for offline use', async ({ page }) => {
+test('a first visit prepares the Biology Academy, Community Share and Resource Desk for offline use', async ({ page }) => {
   // Stop a dedicated origin to test an actual connection failure in every engine.
   const script = fileURLToPath(new URL('../../scripts/preview-v22.py', import.meta.url));
   const server = spawn('python3', [script, '--port', '0'], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -35,6 +35,8 @@ test('a first visit prepares the Biology Academy and Community Share for offline
       '/biology-academy/index.html', '/biology-academy/academy.js', '/biology-academy/content.js',
       '/biology-academy/academy.css', '/biology-academy/journal-entry.js', '/community-share.html', '/evidence-rules.js',
       '/data-safety/powerhouse-backup-import.js',
+      '/resource-desk/index.html', '/resource-desk/app.js', '/resource-desk/styles.css',
+      '/practical-lab/index.html', '/practical-lab/practical-lab-catalog-v3.json',
     ]));
     server.kill();
     await stopped;
@@ -47,6 +49,12 @@ test('a first visit prepares the Biology Academy and Community Share for offline
     await page.getByLabel('Choose a follow-up').selectOption('transfer');
     await page.getByRole('button', { name: 'Check this attempt' }).click();
     await expect(page.locator('#transfer-status')).toHaveText('Recorded');
+    await page.goto(origin + '/resource-desk/');
+    const available = await page.locator('#catalogue .resource a.open[href]').count();
+    expect(available).toBeGreaterThan(0);
+    await page.getByLabel('With source links only').check();
+    await expect(page.locator('#catalogue .resource:visible')).toHaveCount(available);
+    await expect(page.locator('#catalogue a[href*="example.invalid"]')).toHaveCount(0);
   } finally {
     lines.close();
     if (server.exitCode === null && server.signalCode === null) server.kill();

@@ -32,6 +32,14 @@ Visit the URL printed in the terminal. The preview serves V22’s public assets 
 
 The two downloadable HTML files in `demo/` are generated from the Community Share and Biology Academy pages. After editing either page, its styles or its scripts, run `npm run demo --prefix qa` with QA dependencies installed and commit the regenerated files.
 
+### Check links in the public copy
+
+Open `/resource-desk/` on the local preview. Catalogue entries keep their descriptions and credits when a source is omitted. Select **With source links only** to hide those entries. Try a subject filter, then reset the filters. Focus should return to Search. The link count describes the catalogue, without checking a third-party site's availability.
+
+On `/practical-lab/`, the interactive clinic and public catalogue are local. The earlier PDFs are listed for reference. Keep redacted addresses out of clickable links and never add private URLs to a report or test fixture.
+
+Run `npm run browser --prefix qa -- resource-availability.spec.mjs --workers=1` after the QA setup below. The tests compare the public destinations locally and leave third-party links unopened.
+
 ### Test V22
 
 Use Node.js 22.13 or newer and Python 3. Install test dependencies in the QA directory:
