@@ -37,12 +37,12 @@ jobs:
         run: |
           python3 scripts/verify-v22-source.py --archive
           python3 scripts/verify-v22-source.py
-      - name: Verify and test the V70 static release
-        run: python3 scripts/check-site-v70.py
       - name: Run legacy service worker checks
         run: npm test
       - name: Install the test dependencies
         run: npm ci --prefix qa --no-audit --no-fund
+      - name: Verify the V70 export and run its source and DOM tests
+        run: python3 scripts/check-site-v70.py --with-dom
       - name: Run V22 source and DOM tests
         run: npm run unit --prefix qa
       - name: Rebuild both offline pages

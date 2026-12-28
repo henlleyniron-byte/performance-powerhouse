@@ -21,7 +21,16 @@ python3 scripts/export-site-v70.py --out ../powerhouse-v70
 python3 -m http.server 4174 --bind 127.0.0.1 --directory ../powerhouse-v70
 ```
 
-For the same dependency-free release check used by CI, run `python3 scripts/check-site-v70.py` at the repository root. It exports twice into disposable directories, compares the resulting bytes, and runs the tally, public-shell integrity and privacy checks against the complete export, including pinned base assets. It does not build or deploy the hosted application.
+Run `python3 scripts/check-site-v70.py` for a dependency-free check. It exports twice, compares the bytes and runs the release tests against the complete export, including pinned base assets. Without a DOM implementation the draft recovery, repair board and confirmation tests report skips.
+
+To include those tests as CI does, run these commands at the repository root.
+
+```sh
+npm ci --prefix qa
+python3 scripts/check-site-v70.py --with-dom
+```
+
+The full check requires the locked LinkeDOM package. It exercises saved drafts, conflicting edits, transfer links and retest dates using fictional records. The rendering tests also read the V70 page sources and the development workbench’s Study Tracker schema and route in a temporary directory outside the exported public files. The check never starts a server or deploys the app.
 
 On Windows substitute `py -3` for `python3` if you use the Python launcher. Open [the local workbench](http://127.0.0.1:4174/). The exporter refuses to overwrite an existing directory. Leave off `--out` to verify the files without writing them.
 

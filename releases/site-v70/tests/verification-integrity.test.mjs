@@ -212,3 +212,25 @@ test('filtered review respects a saved transfer on day six, seven, and later wit
 });
 
 import '../public/powerhouse/review-model.js';
+
+test('a saved day-six pass cannot age into a valid delayed check on day seven', () => {
+  const onTime = {...delayed, type:'delayed-retest', sourceAttemptId:original.id};
+  const early = {...onTime, id:'early', date:'2026-10-09', question:'Fictional question 4'};
+  const rows = [onTime, early, transfer, reattempt, original];
+  const pending = {...chain, delayedId:''};
+  const before = structuredClone({rows, pending});
+  const selected = {...chain, delayedId:early.id};
+
+  for (const date of [early.date, onTime.date, today]) {
+    const result = E.assess(selected, rows, date);
+    assert.equal(result.stage, 'delayed');
+    assert.equal(result.due, onTime.date);
+    assert.equal(result.waiting, date === early.date);
+  }
+
+  const choices = E.reviewChecks(pending, rows, onTime.date);
+  assert.equal(choices.find(row => row.record.id === early.id).ready, false);
+  assert.equal(choices.find(row => row.record.id === onTime.id).ready, true);
+  assert.equal(E.assess(chain, rows, onTime.date).stage, 'retained');
+  assert.deepEqual({rows, pending}, before);
+});
