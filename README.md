@@ -1,10 +1,29 @@
 # Performance Powerhouse
 
-[Review the learning workflow and reproduce the checks](docs/POWERHOUSE-REVIEW.md). This source includes the Stage 50 candidate. The hosted site has a separate release process.
+A local-first workbench for Sri Lankan G.C.E. A/L Physics, Chemistry and Biology. Mark an attempt, identify the first point lost and check the repair on a fresh question. A scheduled retest stays open until the learner provides evidence.
 
-A local-first study workbench for Sri Lankan G.C.E. A/L Physics, Chemistry and Biology. Record where a marked attempt went wrong, write a correction, then check the same skill on a fresh question and again after a delay.
+**[Open the live site](https://al-performance-powerhouse.phenlleyniron.chatgpt.site/)** · [Review the V70 release](releases/site-v70/README.md) · [Reproduce the learning workflow](docs/POWERHOUSE-REVIEW.md) · [Contribute](CONTRIBUTING.md)
 
-**[Offline Physics demo](demo/repair-loop.html)** · **[Offline Biology Academy](demo/biology-academy.html)** · [Open the hosted workbench](https://al-performance-powerhouse.phenlleyniron.chatgpt.site/) · [Contribute](CONTRIBUTING.md)
+## Try a marking check in under a minute
+
+With Node.js 22.13 or newer, run the following from a clone. This example needs no account, package installation, private library or network connection.
+
+```sh
+node --test releases/site-v70/tests/paper-tally.test.mjs releases/site-v70/tests/tally-analysis.test.mjs
+```
+
+The cases check that a blank stays unknown, zero is a valid result, guessed answers retain their confidence information, and a written answer's first missed point can differ from its largest mark loss.
+
+## Choose an edition
+
+| If you want to… | Start here |
+| --- | --- |
+| Try the exam workflow in a browser | [Hosted V70](https://al-performance-powerhouse.phenlleyniron.chatgpt.site/) or the [V70 static export](releases/site-v70/README.md) |
+| Inspect a real backup and retest bug with fictional records | [Issue reproduction and fix in #33](https://github.com/henlleyniron-byte/performance-powerhouse/pull/33) · [Merged checks](https://github.com/henlleyniron-byte/performance-powerhouse/actions/runs/52182773958) |
+| Improve the separately maintained GitHub workbench | [Source](hosted-source/) · [Verification and test commands](CONTRIBUTING.md#test-v22) |
+| Run a single-file example | [Offline Physics demo](demo/repair-loop.html) · [Offline Biology Academy](demo/biology-academy.html) |
+
+The hosted edition and the GitHub workbench have distinct release histories. The V70 browser edition keeps its own files where they differ, so both sets of behaviour can be tested without replacing the account-change and recovery safeguards on the development line.
 
 Choose either offline file, select **Download raw file** on GitHub, and open the saved HTML in a browser. Physics walks you through a repaired mistake and two retests. Biology includes ten English-medium tracks with predictions, closed-book questions, written responses and marking points. For paper practice, the Biology Academy can print a blank question sheet separately from its marking guide. Each file works on its own.
 
@@ -22,9 +41,9 @@ On Windows PowerShell, use `py -3 scripts/preview-v22.py` if the Python launcher
 
 Open **[Community Share on your computer](http://127.0.0.1:4173/community-share.html)**. Try the fictional Physics example. Repeating the same question leaves both checks open. A fresh, unaided solution on day 3 earns transfer credit. Another fresh solution on day 7 closes the delayed retest. Reset the example to try a different order.
 
-**Open full dashboard** takes you to the Stage 50 browser workbench. You can log your own attempt, link a retest, and export a backup. **Open in share mode** opens a screen that hides private study records and recovery controls. The local preview serves static pages, including the proposed Community Share page. Cloud sync and sign-in require the hosted service.
+**Open full dashboard** takes you to the GitHub development workbench. You can log your own attempt, link a retest, and export a backup. **Open in share mode** opens a screen that hides private study records and recovery controls. The local preview serves static pages, including the proposed Community Share page. Cloud sync and sign-in require the hosted service.
 
-## Which code should I use?
+## Source history and project layout
 
 | Goal | Location |
 | --- | --- |
