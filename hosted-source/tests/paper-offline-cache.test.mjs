@@ -27,7 +27,7 @@ function dispatch(handler, event, hook) {
   return response;
 }
 
-test('a workbench upgrade revalidates the retest desk, planner and private review together', async () => {
+test('a shell upgrade revalidates the workbench, Academy and retest rules together', async () => {
   const requests = new Map();
   const handlers = startWorker({ open: async name => ({
     addAll: async assets => {
@@ -43,12 +43,25 @@ test('a workbench upgrade revalidates the retest desk, planner and private revie
   // An ordinary request can reuse a fresh HTTP response from the previous version.
   const workbench = [
     '/index.html', '/al-performance-command-centre.html', '/evidence-rules.js',
-    '/data-safety/powerhouse-core-ui.js', '/data-safety/powerhouse-record-review.js', '/powerhouse/app.js',
+    '/data-safety/powerhouse-core-ui.js', '/data-safety/powerhouse-record-review.js',
+    '/data-safety/powerhouse-evidence-v14.js', '/powerhouse/app.js', '/powerhouse/model.js',
     '/powerhouse/execution-v10.js', '/powerhouse/launchpad-model.js', '/powerhouse/launchpad-ui.js',
     '/powerhouse/planning.js', '/powerhouse/planning-ui.js', '/powerhouse/review-model.js',
-    '/powerhouse/verification-ui.js', '/powerhouse/workspace-v12.js'
+    '/powerhouse/verification.js', '/powerhouse/verification-ui.js', '/powerhouse/workspace-v12.js',
+    '/powerhouse/repair-session-model.js', '/powerhouse/repair-inspector-model.js',
+    '/powerhouse/repair-board-model.js', '/powerhouse/repair-board-ui.js',
+    '/powerhouse/command-plan-model.js', '/powerhouse/command-plan-ui.js',
+    '/powerhouse/command-workspace-v13.js'
   ];
+  const academy = [
+    '/biology-academy/index.html', '/biology-academy/academy.css', '/biology-academy/academy.js',
+    '/biology-academy/sim-engine.js', '/biology-academy/labs.js',
+    '/biology-academy/journal-entry.js', '/biology-academy/content.js'
+  ];
+  const retestScripts = ['/evidence-rules.js', '/powerhouse/verification.js', '/powerhouse/repair-inspector-model.js'];
   assert.deepEqual(workbench.filter(path => !['no-cache', 'reload'].includes(requests.get(path))), []);
+  assert.deepEqual([...academy, ...retestScripts].filter(path => requests.get(path) !== 'reload'), []);
+  assert.equal(requests.get('/community-share.html'), 'default');
 });
 
 test('paper cache revision pins every bundled public file for both checkout line endings', async () => {

@@ -133,12 +133,12 @@
     },
     {
       "path": "public/biology-academy/academy.css",
-      "sha256": "e76710008454e76651c27a2d5518af491b0c876703b0f455ba4ed0c32216bbbc",
+      "sha256": "0d40ee26ef9f5511546ff0c57a7a1e03cb75cfd0bb0f1f8b6e68c330ded6817e",
       "mode": "100644"
     },
     {
       "path": "public/biology-academy/academy.js",
-      "sha256": "c242c0d93363f26b9faf1a95c83b9cfe782f93a56ef9bb5782c55b755ef7ec7d",
+      "sha256": "bc3f75d1b51761063482300adc7c94ccc780aeba8d392831b66f362d298382c2",
       "mode": "100644"
     },
     {
@@ -548,7 +548,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "c5429da796de2be106ecca7cbc81890c0b8730d8837b33139d950a4c3af9c56a",
+      "sha256": "229e9b1b82c6378fed0f6defda7e8ae6f2dc4f209857a9f63f1a9572d81d9e1e",
       "mode": "100644"
     },
     {
@@ -648,7 +648,7 @@
     },
     {
       "path": "tests/paper-offline-cache.test.mjs",
-      "sha256": "e2ede8ec0088aeac079db2b02fd2d210047433ce2dcc70aa05e160bfe23e9b13",
+      "sha256": "f934ffd3e75f4217fe9ff7d1963d85545f2de44eea0ea1a8aec85407b705b116",
       "mode": "100644"
     },
     {
