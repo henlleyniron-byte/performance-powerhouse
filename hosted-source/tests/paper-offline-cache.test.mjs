@@ -51,7 +51,8 @@ test('a shell upgrade revalidates the workbench, Academy and retest rules togeth
     '/powerhouse/repair-session-model.js', '/powerhouse/repair-inspector-model.js',
     '/powerhouse/repair-board-model.js', '/powerhouse/repair-board-ui.js',
     '/powerhouse/command-plan-model.js', '/powerhouse/command-plan-ui.js',
-    '/powerhouse/command-workspace-v13.js'
+    '/powerhouse/command-workspace-v13.js', '/powerhouse/recall.css',
+    '/powerhouse/recall-ui.mjs', '/powerhouse/recall-model.mjs'
   ];
   const academy = [
     '/biology-academy/index.html', '/biology-academy/academy.css', '/biology-academy/academy.js',
@@ -61,7 +62,11 @@ test('a shell upgrade revalidates the workbench, Academy and retest rules togeth
   const retestScripts = ['/evidence-rules.js', '/powerhouse/verification.js', '/powerhouse/repair-inspector-model.js'];
   assert.deepEqual(workbench.filter(path => !['no-cache', 'reload'].includes(requests.get(path))), []);
   assert.deepEqual([...academy, ...retestScripts].filter(path => requests.get(path) !== 'reload'), []);
-  assert.equal(requests.get('/favicon.svg'), 'default');
+  assert.equal(requests.get('/favicon.svg'), 'no-cache');
+  // Include every installed asset so new modules and datasets cannot silently
+  // fall back to a fresh HTTP response from the previous release.
+  const unvalidated = [...requests].filter(([, mode]) => !['no-cache', 'reload'].includes(mode));
+  assert.deepEqual(unvalidated.map(([path]) => path), []);
 });
 
 test('paper cache revision pins every bundled public file for both checkout line endings', async () => {

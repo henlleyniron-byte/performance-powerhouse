@@ -69,7 +69,9 @@ npm run browser --prefix qa -- offline-retest.spec.mjs offline-workbench.spec.mj
 
 The browser command runs two scenarios in desktop Chromium, emulated Android Chromium and WebKit. The first-visit test stops the local server before opening Biology Academy and recording a fictional follow-up in Community Share. The upgrade test starts with an older worker and fresh HTTP cache entries. It closes the old tab, waits for the new worker to take control, then checks both the installed files and the responses served offline.
 
-When a page starts loading a new script, include both paths in the upgrade fixture and the cache policy test. A page and its rules can come from different versions even if each loads successfully. Keep the real loopback server in the upgrade test. Playwright request routing disables the HTTP cache and can hide this failure.
+Add new offline dependencies to `ASSETS` in `hosted-source/public/sw.js` and change the shell cache name when shipping new bytes. The upgrade test reads that list and compares every file with the checkout, including directory indexes and binary assets. Keep required paths in the cache policy test as well, so an accidental removal from the list fails a test.
+
+Changing the cache name alone can leave a page and its scripts on different versions. Revalidate the whole shell on install and preserve the reload rules for Academy and retest scripts. Keep the loopback server in the upgrade test. Playwright request routing disables the HTTP cache and can hide this failure.
 
 ### Build the hosted app
 

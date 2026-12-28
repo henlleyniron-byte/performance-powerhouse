@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -6,28 +7,24 @@ import { createServer } from 'node:http';
 test.use({ serviceWorkers: 'allow' });
 
 test('a warm-cache offline upgrade replaces the workbench, Academy and retest rules together', async ({ page, context }) => {
-  const files = [
-    '/index.html', '/community-share.html', '/al-performance-command-centre.html', '/evidence-rules.js',
-    '/data-safety/powerhouse-core-ui.js', '/data-safety/powerhouse-record-review.js',
-    '/data-safety/powerhouse-evidence-v14.js', '/powerhouse/app.js', '/powerhouse/model.js',
-    '/powerhouse/execution-v10.js', '/powerhouse/launchpad-model.js', '/powerhouse/launchpad-ui.js',
-    '/powerhouse/planning.js', '/powerhouse/planning-ui.js', '/powerhouse/review-model.js',
-    '/powerhouse/verification.js', '/powerhouse/verification-ui.js', '/powerhouse/workspace-v12.js',
-    '/powerhouse/repair-session-model.js', '/powerhouse/repair-inspector-model.js',
-    '/powerhouse/repair-board-model.js', '/powerhouse/repair-board-ui.js',
-    '/powerhouse/command-plan-model.js', '/powerhouse/command-plan-ui.js',
-    '/powerhouse/command-workspace-v13.js',
-    '/biology-academy/index.html', '/biology-academy/academy.css', '/biology-academy/academy.js',
-    '/biology-academy/sim-engine.js', '/biology-academy/labs.js',
-    '/biology-academy/journal-entry.js', '/biology-academy/content.js'
-  ];
+  test.setTimeout(60_000); // Two full installs, activation and an offline read of every shell file.
   const publicDir = new URL('../../hosted-source/public/', import.meta.url);
-  const read = path => readFileSync(new URL('.' + path, publicDir), 'utf8');
+  const read = path => readFileSync(new URL('.' + path, publicDir));
+  const worker = read('/sw.js').toString('utf8');
+  // Exercise the whole install list, including directory aliases and binary assets.
+  const paths = JSON.parse(/^const ASSETS\s*=\s*(\[[\s\S]*?\]);/m.exec(worker)[1]);
+  expect(paths).toContain('./index.html');
+  const files = paths.map(path => {
+    const url = new URL(path, 'https://test.invalid/');
+    if (url.origin !== 'https://test.invalid' || url.search || url.hash) throw Error('Unexpected public asset: ' + path);
+    return url.pathname;
+  });
+  const assets = new Map(files.map(path => [path, read(path.endsWith('/') ? path + 'index.html' : path)]));
+  const digest = body => createHash('sha256').update(body).digest('hex');
   const paperFiles = new Set(readdirSync(new URL('paper-analysis/', publicDir), { withFileTypes: true })
     .filter(entry => entry.isFile()).map(entry => '/paper-analysis/' + entry.name));
-  const current = files.map(read);
+  const current = files.map(path => digest(assets.get(path)));
   const old = '// fictional previous public asset';
-  const worker = read('/sw.js');
   const currentCache = /^const CACHE='([^']+)';/m.exec(worker)[1];
   const previousCache = currentCache.replace(/^powerhouse-local-[0-9a-f]{16}/, 'powerhouse-local-fixture-previous');
   expect(previousCache).not.toBe(currentCache);
@@ -36,9 +33,9 @@ test('a warm-cache offline upgrade replaces the workbench, Academy and retest ru
   // Give the browser a real HTTP cache. Playwright request routing disables it.
   const server = createServer((req, res) => {
     const path = req.url;
-    if (files.includes(path)) {
+    if (assets.has(path)) {
       res.setHeader('Cache-Control', 'public, max-age=3600');
-      return res.end(previous ? old : current[files.indexOf(path)]);
+      return res.end(previous ? old : assets.get(path));
     }
     if (path === '/sw.js') {
       res.setHeader('Content-Type', 'application/javascript');
@@ -56,17 +53,22 @@ test('a warm-cache offline upgrade replaces the workbench, Academy and retest ru
   try {
     const origin = 'http://127.0.0.1:' + server.address().port;
     await page.goto(origin);
-    const readAssets = client => client.evaluate(paths =>
-      Promise.all(paths.map(async path => (await fetch(path)).text())), files);
+    // Send only digests back to the test runner. Text decoding would lose binary differences.
+    const fingerprints = (client, name) => client.evaluate(async ({ paths, name }) => {
+      const cache = name ? await caches.open(name) : null;
+      return Promise.all(paths.map(async path => {
+        const response = cache ? await cache.match(path) : await fetch(path);
+        if (!response?.ok) return null;
+        const hash = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
+        return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+      }));
+    }, { paths: files, name });
     // Warm the HTTP cache, install the previous worker, and verify its old cache.
-    expect(await readAssets(page)).toEqual(files.map(() => old));
+    const previousFiles = files.map(() => digest(old));
+    expect(await fingerprints(page)).toEqual(previousFiles);
     await page.evaluate(() => navigator.serviceWorker.register('/sw.js'));
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-    const cachedBefore = await page.evaluate(async ({ paths, cacheName }) => {
-      const cache = await caches.open(cacheName);
-      return Promise.all(paths.map(async path => (await cache.match(path))?.text()));
-    }, { paths: files, cacheName: previousCache });
-    expect(cachedBefore).toEqual(files.map(() => old));
+    expect(await fingerprints(page, previousCache)).toEqual(previousFiles);
     // Use the browser's update lifecycle, including waiting while old clients remain.
     previous = false;
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
@@ -86,11 +88,8 @@ test('a warm-cache offline upgrade replaces the workbench, Academy and retest ru
     server.close();
     server.closeAllConnections();
     await upgraded.reload();
-    const installed = await upgraded.evaluate(async ({ paths, cacheName }) => {
-      const cache = await caches.open(cacheName);
-      return Promise.all(paths.map(async path => (await cache.match(path))?.text()));
-    }, { paths: files, cacheName: currentCache });
-    const offline = await readAssets(upgraded);
+    const installed = await fingerprints(upgraded, currentCache);
+    const offline = await fingerprints(upgraded);
     expect(files.filter((_, i) => installed[i] !== current[i] || offline[i] !== current[i]),
       'stale or missing shell assets after upgrade').toEqual([]);
   } finally {
