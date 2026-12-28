@@ -1,0 +1,618 @@
+{
+  "al-performance-command-centre.html": {
+    "source": "v71",
+    "gitBlob": "458579ec798a66eba5aa8a76d50f6bb6a7587039"
+  },
+  "apple-touch-icon.png": {
+    "source": "base",
+    "gitBlob": "39a69e3a546fe6aefc8724480d835a60b1eae9f9"
+  },
+  "biology-academy/academy.css": {
+    "source": "base",
+    "gitBlob": "46bf83269fe51d045dfd62e032af139d260054a0"
+  },
+  "biology-academy/academy.js": {
+    "source": "base",
+    "gitBlob": "f7994ac48d030f4c30d41d6d2b9656fd63d109a4"
+  },
+  "biology-academy/content.js": {
+    "source": "base",
+    "gitBlob": "b51b928bb6c969a9137c8bca63eaef33231b6421"
+  },
+  "biology-academy/index.html": {
+    "source": "base",
+    "gitBlob": "bbb7be976c0bd4a0401042db954b914741c7a385"
+  },
+  "biology-academy/journal-entry.js": {
+    "source": "base",
+    "gitBlob": "0778976c70e6564bb4a57aa872d25f3fa98b3b50"
+  },
+  "biology-academy/labs.js": {
+    "source": "base",
+    "gitBlob": "06f280363707f0fdf76d5ab72c60bd57b730bcce"
+  },
+  "biology-academy/sim-engine.js": {
+    "source": "base",
+    "gitBlob": "05b0798bddbf999868cc150a72421a472cf3f8be"
+  },
+  "biology-intelligence/index.html": {
+    "source": "base",
+    "gitBlob": "12685ae01280d5b3560bd03eb79989569e9582f3"
+  },
+  "biology-intelligence/source-audit.json": {
+    "source": "base",
+    "gitBlob": "215a0b423d6c3bec1b2e7cb5a594c71fa3870092"
+  },
+  "chemistry-intelligence/index.html": {
+    "source": "base",
+    "gitBlob": "bedf494b493ee7aad1e30aff25c0bb4cf05c9f31"
+  },
+  "chemistry-intelligence/source-audit.json": {
+    "source": "base",
+    "gitBlob": "1b2b594dc1db736aeb015e91b7e36bdc56a1a8de"
+  },
+  "community-share.html": {
+    "source": "base",
+    "gitBlob": "4dcef4718761051f773bd6380967cb6c90de57f4"
+  },
+  "data-safety/compatible-read.js": {
+    "source": "base",
+    "gitBlob": "48304ad984d895f882f06723248204633c49f3b4"
+  },
+  "data-safety/powerhouse-backup-import.js": {
+    "source": "v70",
+    "gitBlob": "e91899be2c2ec3dc55daa49074c6d75b0206e570"
+  },
+  "data-safety/powerhouse-core-ui.js": {
+    "source": "v71",
+    "gitBlob": "0763689c0b4bb9252aa93f4686c4fa161d5be88a"
+  },
+  "data-safety/powerhouse-evidence-v14.js": {
+    "source": "v70",
+    "gitBlob": "b98fec7def980e178fae720652697316961c4b2c"
+  },
+  "data-safety/powerhouse-record-review.js": {
+    "source": "v70",
+    "gitBlob": "15ad3237ebdc395db9d3885c154fd6c9a47e1a88"
+  },
+  "data-safety/powerhouse-v14.css": {
+    "source": "base",
+    "gitBlob": "44ccb2dd65c469d293962e0f3ded51d39d5d38ae"
+  },
+  "data-safety/safe-store.js": {
+    "source": "base",
+    "gitBlob": "6a440fa72e123f0943c98866b2d1bdcff8521c67"
+  },
+  "evidence-rules.js": {
+    "source": "v71",
+    "gitBlob": "d8ed3bfbcc91eb44388ba4037fad68f10f7be26b"
+  },
+  "favicon.ico": {
+    "source": "base",
+    "gitBlob": "b9f4d8edaa1799a040a6d5c78c7a81871e94773a"
+  },
+  "favicon.svg": {
+    "source": "base",
+    "gitBlob": "697cef58167eeb97348aea6b42cee93a8e28af2f"
+  },
+  "file.svg": {
+    "source": "base",
+    "gitBlob": "004145cddf3f9db91b57b9cb596683c8eb420862"
+  },
+  "globe.svg": {
+    "source": "base",
+    "gitBlob": "567f17b0d7c7fb662c16d4357dd74830caf2dccb"
+  },
+  "icon-192.png": {
+    "source": "base",
+    "gitBlob": "e954fbd1ddee1267e962fc8f87b4ec9e1c42f339"
+  },
+  "icon-512.png": {
+    "source": "base",
+    "gitBlob": "020d5fed1dc789c77fec303536b80fa15c3abe0e"
+  },
+  "index.html": {
+    "source": "v71",
+    "gitBlob": "90cb5e174e7b3e5307848ee2c47b4b6300c83941"
+  },
+  "manifest.webmanifest": {
+    "source": "v71",
+    "gitBlob": "2fa6866704e6ae7e0c9f688859129be8191d905a"
+  },
+  "og.png": {
+    "source": "base",
+    "gitBlob": "64423440c69a1b52bd0908c74d2ae8ee8f486089"
+  },
+  "paper-analysis/app.js": {
+    "source": "base",
+    "gitBlob": "06c68285b66c367d1bf603651885d6d23ee67c50"
+  },
+  "paper-analysis/historical.json": {
+    "source": "base",
+    "gitBlob": "38a61c0b1851d5b842e7d704e1ec32ee3f1989d2"
+  },
+  "paper-analysis/index.html": {
+    "source": "base",
+    "gitBlob": "e77bb81fd151c752e89f68ec59c9df0e03e6b796"
+  },
+  "paper-analysis/index.html.txt": {
+    "source": "base",
+    "gitBlob": "e77bb81fd151c752e89f68ec59c9df0e03e6b796"
+  },
+  "paper-analysis/model.js": {
+    "source": "base",
+    "gitBlob": "2910961df62446eef10a8a6feb4be6a39234f4ec"
+  },
+  "paper-analysis/seed.json": {
+    "source": "base",
+    "gitBlob": "2f6d3da5be0d6a986948e9d3f6e3173449abde0f"
+  },
+  "paper-analysis/styles.css": {
+    "source": "base",
+    "gitBlob": "3d13a258480d77590f08b30c245ef57690185c66"
+  },
+  "physics-intelligence/app.js": {
+    "source": "base",
+    "gitBlob": "17cbd20766f12c792449c5da397207fdf777a223"
+  },
+  "physics-intelligence/assets/physics-intelligence-data.json": {
+    "source": "base",
+    "gitBlob": "1a6b67b20b819188fad58f28daaa6eacdbc4a87a"
+  },
+  "physics-intelligence/favicon.svg": {
+    "source": "base",
+    "gitBlob": "697cef58167eeb97348aea6b42cee93a8e28af2f"
+  },
+  "physics-intelligence/index.html": {
+    "source": "v71",
+    "gitBlob": "6fd65f253609bf1b250bc491d961c7dc47a9e84c"
+  },
+  "physics-intelligence/styles.css": {
+    "source": "base",
+    "gitBlob": "e5087bfc45ddae102259a6bfc70e648a19ec28cf"
+  },
+  "powerhouse/app.js": {
+    "source": "v71",
+    "gitBlob": "4a5f622b21dec59b406009c9465bb43d38b43ddc"
+  },
+  "powerhouse/command-plan-model.js": {
+    "source": "base",
+    "gitBlob": "3bf3166e934dcc7b15c115faac3a18634ccc2f2b"
+  },
+  "powerhouse/command-plan-shared.css": {
+    "source": "base",
+    "gitBlob": "6890500bd2a7d3c94fa84bc273c544ace9ca3ea3"
+  },
+  "powerhouse/command-plan-ui.js": {
+    "source": "base",
+    "gitBlob": "2f46f28db9fd7c6da002e79309ab3a7bd26acc7b"
+  },
+  "powerhouse/command-workspace-v13.css": {
+    "source": "base",
+    "gitBlob": "ec88bb121ed2aa874fde0c48a52fb8fa81d5b741"
+  },
+  "powerhouse/command-workspace-v13.js": {
+    "source": "base",
+    "gitBlob": "dc4a31f564e789b85a87488e9754acd48f055a6d"
+  },
+  "powerhouse/execution-v10.js": {
+    "source": "v71",
+    "gitBlob": "653d1d948b5ce058de2c44fba880c420d7895af7"
+  },
+  "powerhouse/flagship.css": {
+    "source": "base",
+    "gitBlob": "90c1e96712b4ea1ad79e45d32ef92572feaaf1c0"
+  },
+  "powerhouse/launchpad-model.js": {
+    "source": "v71",
+    "gitBlob": "eaa1c08b49ca3f246f3dfd071ff2e001ba5bc930"
+  },
+  "powerhouse/launchpad-ui.js": {
+    "source": "v71",
+    "gitBlob": "95ae042c41b364b97f6baa9721b76e144d0b39be"
+  },
+  "powerhouse/model.js": {
+    "source": "v70",
+    "gitBlob": "c3a2336581967b837f49ce7f9a69ef05cf97b2b6"
+  },
+  "powerhouse/paper-tally.js": {
+    "source": "v70",
+    "gitBlob": "86f4d23d8d107ee39e86ead94d06baaba6ea4c41"
+  },
+  "powerhouse/planning-ui.js": {
+    "source": "v71",
+    "gitBlob": "a5dae19d3b43cda758e1b9e856edfae2bb752f90"
+  },
+  "powerhouse/planning.css": {
+    "source": "base",
+    "gitBlob": "1c04ec276b5469cf4e41db468f9a2d7bee0130c0"
+  },
+  "powerhouse/planning.js": {
+    "source": "v71",
+    "gitBlob": "160fe52e794ab04a4191cb77b949b5e1bba84f34"
+  },
+  "powerhouse/practice-desk.css": {
+    "source": "v70",
+    "gitBlob": "4f5f022e1c8b6dc7777766150a53cc51b14ad098"
+  },
+  "powerhouse/recall-model.mjs": {
+    "source": "base",
+    "gitBlob": "092ae1614df461f0a5bdb2291bec0a125af93395"
+  },
+  "powerhouse/recall-ui.mjs": {
+    "source": "base",
+    "gitBlob": "fa94eeabb9bcacb6ba12c7222f54a37f44b57921"
+  },
+  "powerhouse/recall.css": {
+    "source": "base",
+    "gitBlob": "b3c6343977011865494a69efeaffcf42adcfef00"
+  },
+  "powerhouse/repair-board-model.js": {
+    "source": "v70",
+    "gitBlob": "98c0f4df5419295b7ec9038ef0da2e64b2204370"
+  },
+  "powerhouse/repair-board-ui.js": {
+    "source": "v71",
+    "gitBlob": "94836c6a9ed68726cdf8f605959ba1f3f52f9c64"
+  },
+  "powerhouse/repair-board.css": {
+    "source": "v70",
+    "gitBlob": "4801f8665bc0520433c0b83fb73ac9c4fd549da7"
+  },
+  "powerhouse/repair-inspector-model.js": {
+    "source": "base",
+    "gitBlob": "035bd95f1e0d0f1ddbc858b722bd6539bec1713a"
+  },
+  "powerhouse/repair-session-model.js": {
+    "source": "v70",
+    "gitBlob": "4ae8768cef1d46ead26db14d6086ccb57d7eb248"
+  },
+  "powerhouse/review-model.js": {
+    "source": "v71",
+    "gitBlob": "b3b8f598872e171d2f47425ce6093b88c07c7b15"
+  },
+  "powerhouse/styles.css": {
+    "source": "base",
+    "gitBlob": "e6e6de0df7547a133d8d49d8d53ad853f6ea809f"
+  },
+  "powerhouse/verification-ui.js": {
+    "source": "v71",
+    "gitBlob": "78c56e51d53d4fc70e3e095d3effabeb4de8e4b7"
+  },
+  "powerhouse/verification.js": {
+    "source": "v70",
+    "gitBlob": "7867816f0aed7b8ab7b8f7bb5b87c80cc21800a5"
+  },
+  "powerhouse/workspace-v12.css": {
+    "source": "base",
+    "gitBlob": "e87e43e0243f3dd44ffade6d679d1e90a0869b83"
+  },
+  "powerhouse/workspace-v12.js": {
+    "source": "v71",
+    "gitBlob": "2781ec96b1ecb3d9345ed26be7e0bb9d5ed878b2"
+  },
+  "practical-lab/app.js": {
+    "source": "base",
+    "gitBlob": "d0b802071bf22fc2b48868b310a4048a7390fa10"
+  },
+  "practical-lab/clinic/V3_2_RELEASE_MANIFEST.json": {
+    "source": "base",
+    "gitBlob": "31c7159710c62bfb84441a542b751ea63af72b06"
+  },
+  "practical-lab/clinic/app.js": {
+    "source": "base",
+    "gitBlob": "afa7b8ea2cfac940f36132f9c0a25a01ecf55df6"
+  },
+  "practical-lab/clinic/downloads/V5_Release_Summary.json": {
+    "source": "base",
+    "gitBlob": "80d43bcbb726ee30a3192cf840b9c55c568b095e"
+  },
+  "practical-lab/clinic/downloads/V5_SHA256SUMS.txt": {
+    "source": "base",
+    "gitBlob": "3749f1aaf5bc05ba8561f3ce0a37544edfe14ce8"
+  },
+  "practical-lab/clinic/downloads/V5_Source_and_QA_Report.md": {
+    "source": "base",
+    "gitBlob": "24cf1301a74417cfce14c3b2a58cbd98f15d9a70"
+  },
+  "practical-lab/clinic/downloads/V5_V4_reconciliation_audits.json": {
+    "source": "base",
+    "gitBlob": "f85b23170bb4f46ae526a53ab49639d23492de8a"
+  },
+  "practical-lab/clinic/downloads/V5_activity_coverage.csv": {
+    "source": "base",
+    "gitBlob": "ab1fa229d46cd404fcbaeef3448ac32b5a8642b0"
+  },
+  "practical-lab/clinic/downloads/V5_legacy_case_audits.json": {
+    "source": "base",
+    "gitBlob": "c581eae6de22685ae225b2e911f690b298d7f7bb"
+  },
+  "practical-lab/clinic/downloads/V5_numeric_checks.csv": {
+    "source": "base",
+    "gitBlob": "53be86b0ad83b7e462a956bb3954d021495dce4d"
+  },
+  "practical-lab/clinic/downloads/practical-lab-combined-v5.json": {
+    "source": "base",
+    "gitBlob": "90bf2bbe8c9e89e75a32c2347a1e38525e3d08d7"
+  },
+  "practical-lab/clinic/downloads/v4-source/V4_0_QA_ledger-1.csv": {
+    "source": "base",
+    "gitBlob": "0c7101a4caac5f6d2bdda9abb270ee52a5620c78"
+  },
+  "practical-lab/clinic/downloads/v4-source/WORK_AGENT_INCREMENTAL_UPDATE_V4_0.md": {
+    "source": "base",
+    "gitBlob": "b14d379dbac8cc01f20a3b2d2e244346ea8b3a4d"
+  },
+  "practical-lab/clinic/index.html": {
+    "source": "v71",
+    "gitBlob": "058dac689e6b1c6b86532cbaa3e506f0d7190308"
+  },
+  "practical-lab/clinic/model.js": {
+    "source": "base",
+    "gitBlob": "359d499f1a996e8fcde542b588ba60e1c2ea7a06"
+  },
+  "practical-lab/clinic/practical-lab-coverage-completion-v4_0.json": {
+    "source": "base",
+    "gitBlob": "ce81850419a09622fcb0e4689879b51f553731d9"
+  },
+  "practical-lab/clinic/practical-lab-evidence-integrity-v3_3.json": {
+    "source": "base",
+    "gitBlob": "31bf53dd01fb68a14956e7afaf5fa20e038f343d"
+  },
+  "practical-lab/clinic/practical-lab-graph-clinic-v3_2-index.csv": {
+    "source": "base",
+    "gitBlob": "d81c6978cbd23e1ecbf48d0409d329ec844be8ed"
+  },
+  "practical-lab/clinic/practical-lab-graph-clinic-v3_2.json": {
+    "source": "base",
+    "gitBlob": "09e8d468496f2cc9e93e7cffb9c1a38cb4f765ce"
+  },
+  "practical-lab/clinic/practical-lab-graph-clinic-v3_2.schema.json": {
+    "source": "base",
+    "gitBlob": "40427b40a00c1c9de02ad459d0610832bd3def24"
+  },
+  "practical-lab/clinic/practical-lab-question-bank-v3_1.json": {
+    "source": "base",
+    "gitBlob": "6a9600ad4d0e16b936e1f11356ecff8ed7036bfa"
+  },
+  "practical-lab/clinic/practical-lab-v5.json": {
+    "source": "base",
+    "gitBlob": "b83be9ddd94b7dfc897355697147bdd698398c0e"
+  },
+  "practical-lab/clinic/styles.css": {
+    "source": "base",
+    "gitBlob": "2055bab90ef4d53a731d843cf3d11e59680ef98d"
+  },
+  "practical-lab/clinic/v5-content.js": {
+    "source": "base",
+    "gitBlob": "27e72f3f6cb85e73dcddf8c2d0c18bd24d2866b9"
+  },
+  "practical-lab/host.js": {
+    "source": "base",
+    "gitBlob": "bebc58a7af8025506bcb818873de50b45dd12be0"
+  },
+  "practical-lab/index.html": {
+    "source": "v70",
+    "gitBlob": "a371ce8d810e7c04384d7a61e045e9fe68afac11"
+  },
+  "practical-lab/model.js": {
+    "source": "base",
+    "gitBlob": "0b86632acd8c25549354f1d439b1e864e0018e59"
+  },
+  "practical-lab/practical-lab-catalog-v3.json": {
+    "source": "base",
+    "gitBlob": "26bf8c24faa60dbcd19ed416113ee557f8f4a8ab"
+  },
+  "practical-lab/practical-lab-catalog-v3.schema.json": {
+    "source": "base",
+    "gitBlob": "737b811f11b174c7e3c2627284f763be2f1b215f"
+  },
+  "practical-lab/practical-lab-index-v3.csv": {
+    "source": "base",
+    "gitBlob": "15aaac8ba8c3c005c4559a775655e5dc4149349b"
+  },
+  "practical-lab/styles.css": {
+    "source": "base",
+    "gitBlob": "81708882f3318822e80758e951c56f08710f33f2"
+  },
+  "resource-desk/app.js": {
+    "source": "base",
+    "gitBlob": "2a6a0850df9c07a23009f007a04f1e3a83ed546f"
+  },
+  "resource-desk/biology-review-queue.csv": {
+    "source": "base",
+    "gitBlob": "18862dd668e2923262773b473a7220a02e222a37"
+  },
+  "resource-desk/biology-review-queue.json": {
+    "source": "base",
+    "gitBlob": "8d7d968127836e64c67d1fb4869bf55350616207"
+  },
+  "resource-desk/catalogue.json": {
+    "source": "v70",
+    "gitBlob": "ef87984e2e1cb8b6227c878c0588664d848097e6"
+  },
+  "resource-desk/index.html": {
+    "source": "v70",
+    "gitBlob": "508618f2806d2c15b92304cdfe6417a8b9609fd6"
+  },
+  "resource-desk/styles.css": {
+    "source": "base",
+    "gitBlob": "26b158654ccc127236c945401b2d5570aeceff91"
+  },
+  "science-intelligence/app.js": {
+    "source": "base",
+    "gitBlob": "c7dc435e57a66f0aa79e3ae1bccf25fd3437faff"
+  },
+  "science-intelligence/index.html": {
+    "source": "base",
+    "gitBlob": "0e99bee0e15b8bdf97a540b3665ec95f394bafb9"
+  },
+  "science-intelligence/model.js": {
+    "source": "base",
+    "gitBlob": "39a669ebfe81aafae5c37272ff043d165aaa0beb"
+  },
+  "science-intelligence/styles.css": {
+    "source": "base",
+    "gitBlob": "87aa5303d0ab69258d4aa33454c5c7b66954bc24"
+  },
+  "study-library/app.js": {
+    "source": "base",
+    "gitBlob": "9b0ce15bec2ceb148aff89ced5a7abc1f8303a26"
+  },
+  "study-library/index.html": {
+    "source": "base",
+    "gitBlob": "9d1f9f612bdf0a5275f7c51cd26a963e13405352"
+  },
+  "study-library/model.js": {
+    "source": "base",
+    "gitBlob": "a63d6f4115615226f4fcd1dae0e6b49ff25eccbc"
+  },
+  "study-library/practice-model.js": {
+    "source": "base",
+    "gitBlob": "a4fa4b1abac1ea6ce5435eb31c72ed1b69a1f3e5"
+  },
+  "study-library/recovery.html": {
+    "source": "base",
+    "gitBlob": "91e2d8e7e795517b7224b739812e683065577576"
+  },
+  "study-library/recovery.js": {
+    "source": "base",
+    "gitBlob": "f76df749dec334e210e456d5991f89769b3dd1c8"
+  },
+  "study-library/science-model.js": {
+    "source": "base",
+    "gitBlob": "39a669ebfe81aafae5c37272ff043d165aaa0beb"
+  },
+  "study-library/styles.css": {
+    "source": "base",
+    "gitBlob": "2e4038b7bbac9c0a6791d6151c13f5015ca6cc55"
+  },
+  "study-tracker/app.js": {
+    "source": "base",
+    "gitBlob": "5b246978c3d8901fd1444c538d5841275ad0a964"
+  },
+  "study-tracker/index.html": {
+    "source": "base",
+    "gitBlob": "8e001dfea8657037000c4513ef9f9d2cec74b617"
+  },
+  "study-tracker/styles.css": {
+    "source": "base",
+    "gitBlob": "f603ca2ec45d133a21756a444232a4063070cce0"
+  },
+  "subject-intelligence/advanced-model.js": {
+    "source": "base",
+    "gitBlob": "b76a46180dcc224a2512f7f5ae711a06f118689f"
+  },
+  "subject-intelligence/advanced-ui.js": {
+    "source": "base",
+    "gitBlob": "ac72c85c71394b01ade7b092b66b8ede4c049c96"
+  },
+  "subject-intelligence/advanced.css": {
+    "source": "base",
+    "gitBlob": "80080c171b6101656540b31db2e07f09dffa2a1f"
+  },
+  "subject-intelligence/app.js": {
+    "source": "base",
+    "gitBlob": "3273638714ae13b9b6441ed7b25cb6a6e6433178"
+  },
+  "subject-intelligence/model.js": {
+    "source": "base",
+    "gitBlob": "ab823200f4e0ded57bf9dd78c91274fe21a58629"
+  },
+  "subject-intelligence/styles.css": {
+    "source": "base",
+    "gitBlob": "5b008d2bd8998173542a6cb3cb19650dba1e3c47"
+  },
+  "subscription-lab/app.js": {
+    "source": "base",
+    "gitBlob": "ac09421b4fd1350f536472850eff93d20adae98a"
+  },
+  "subscription-lab/index.html": {
+    "source": "base",
+    "gitBlob": "b9ef27374296ed4e9bdde3601429a5c07cc397ea"
+  },
+  "subscription-lab/model.js": {
+    "source": "base",
+    "gitBlob": "053fff207682a3bcb7bc2cac6a89a7e6d0f7b782"
+  },
+  "subscription-lab/styles.css": {
+    "source": "base",
+    "gitBlob": "3c6283c72658f016275c4b9d432c3d2ec06f2285"
+  },
+  "subscription-playbook/AI_Subscriptions_Practical_Guide_2026-10-14.md": {
+    "source": "base",
+    "gitBlob": "375dc51f5ae5e4e7c2a0dc1501b4effb563a5ac7"
+  },
+  "subscription-playbook/app.js": {
+    "source": "base",
+    "gitBlob": "d837d3546f340bf78a8d2358a51ef89231f63536"
+  },
+  "subscription-playbook/index.html": {
+    "source": "base",
+    "gitBlob": "d1df6dbfcb99c176ae119f02292616702bd915c9"
+  },
+  "subscription-playbook/model.js": {
+    "source": "base",
+    "gitBlob": "5444504ff08b5203a2959b755181e6a8aef8eca9"
+  },
+  "subscription-playbook/styles.css": {
+    "source": "base",
+    "gitBlob": "b71401e8c545ccca4ecc1d8200fb5d80dc8b84dc"
+  },
+  "sw.js": {
+    "source": "v71",
+    "gitBlob": "f8248394ce6fc43aab411b853b6a6915fb3b9f94"
+  },
+  "ui-theme/theme.css": {
+    "source": "v70",
+    "gitBlob": "1f993738ab63ef611056c8019903475c8d581abb"
+  },
+  "ui-theme/theme.js": {
+    "source": "v70",
+    "gitBlob": "2f873713077923071c0c2fd4824df57003045157"
+  },
+  "window.svg": {
+    "source": "base",
+    "gitBlob": "b2b2a44f6ebc70c450043c05a002e7a93ba5d651"
+  },
+  "workflow-studio/app.js": {
+    "source": "base",
+    "gitBlob": "99ab453d708ca3d93216948098b8e901c3994e1e"
+  },
+  "workflow-studio/home.js": {
+    "source": "base",
+    "gitBlob": "030d122523b648ece22cb6b864c7cff939afb367"
+  },
+  "workflow-studio/index.html": {
+    "source": "v71",
+    "gitBlob": "bc89d15430ad509048f97a25362bed7e3c39615a"
+  },
+  "workflow-studio/missions.json": {
+    "source": "v71",
+    "gitBlob": "d3efa619f85495a1bf2ac144e136d81594d210a9"
+  },
+  "workflow-studio/model.js": {
+    "source": "base",
+    "gitBlob": "ebe2ebe8fa76b86897ac0d0fd59105c98df9067c"
+  },
+  "workflow-studio/run-model.js": {
+    "source": "base",
+    "gitBlob": "3e723406f52c367135c87791001d9f3cfe3e7cc4"
+  },
+  "workflow-studio/run-ui.js": {
+    "source": "base",
+    "gitBlob": "086ee96ffc9685c958b9bd1a3f8d64f516cadb5a"
+  },
+  "workflow-studio/styles.css": {
+    "source": "base",
+    "gitBlob": "9cfd8f2ea4c1e762b7e0e9c7ea3d5656d122274c"
+  },
+  "workspace-shell/shell.css": {
+    "source": "base",
+    "gitBlob": "5c434ae0612f5a4f7ac773f2cc43d22d356829fd"
+  },
+  "workspace-shell/shell.js": {
+    "source": "v71",
+    "gitBlob": "ddcf957aad382c947ada47e06fa3b38bcbc1a367"
+  }
+}

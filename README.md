@@ -2,7 +2,15 @@
 
 A local-first workbench for Sri Lankan G.C.E. A/L Physics, Chemistry and Biology. Mark an attempt, identify the first point lost and check the repair on a fresh question. A scheduled retest stays open until the learner provides evidence.
 
-**[Open the live site](https://al-performance-powerhouse.phenlleyniron.chatgpt.site/)** · [Review the V70 release](releases/site-v70/README.md) · [Reproduce the learning workflow](docs/POWERHOUSE-REVIEW.md) · [Contribute](CONTRIBUTING.md)
+**[Open the live site](https://al-performance-powerhouse.phenlleyniron.chatgpt.site/)** · [Review the V71 release](releases/site-v71/README.md) · [Reproduce the learning workflow](docs/POWERHOUSE-REVIEW.md) · [Contribute](CONTRIBUTING.md)
+
+## Try the V71 retest rules
+
+A disputed marking key should pause only the linked question. A different question on the same topic can still be due. Try the four [synthetic cases](releases/site-v71/tests/marking-holds.test.mjs) with Node.js 22.13 or later.
+
+```sh
+node --test releases/site-v71/tests/marking-holds.test.mjs
+```
 
 ## Try a marking check in under a minute
 
@@ -18,12 +26,12 @@ The cases check that a blank stays unknown, zero is a valid result, guessed answ
 
 | If you want to… | Start here |
 | --- | --- |
-| Try the exam workflow in a browser | [Hosted V70](https://al-performance-powerhouse.phenlleyniron.chatgpt.site/) or the [V70 static export](releases/site-v70/README.md) |
+| Try the exam workflow in a browser | [Hosted V71](https://al-performance-powerhouse.phenlleyniron.chatgpt.site/) or the [V71 static export](releases/site-v71/README.md) |
 | Inspect a real backup and retest bug with fictional records | [Issue reproduction and fix in #33](https://github.com/henlleyniron-byte/performance-powerhouse/pull/33) · [Merged checks](https://github.com/henlleyniron-byte/performance-powerhouse/actions/runs/52182773958) |
 | Improve the separately maintained GitHub workbench | [Source](hosted-source/) · [Verification and test commands](CONTRIBUTING.md#test-v22) |
 | Run a single-file example | [Offline Physics demo](demo/repair-loop.html) · [Offline Biology Academy](demo/biology-academy.html) |
 
-The hosted edition and the GitHub workbench have distinct release histories. The V70 browser edition keeps its own files where they differ, so both sets of behaviour can be tested without replacing the account-change and recovery safeguards on the development line.
+The hosted edition and the GitHub workbench have distinct release histories. The [V71 release](releases/site-v71/) uses the verified V70 assets where they still match and keeps changed files separately. Earlier editions and the development workbench remain available.
 
 Choose either offline file, select **Download raw file** on GitHub, and open the saved HTML in a browser. Physics walks you through a repaired mistake and two retests. Biology includes ten English-medium tracks with predictions, closed-book questions, written responses and marking points. For paper practice, the Biology Academy can print a blank question sheet separately from its marking guide. Each file works on its own.
 
