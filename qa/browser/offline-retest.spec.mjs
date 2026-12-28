@@ -7,7 +7,7 @@ test.use({ serviceWorkers: 'allow' });
 
 test('a warm-cache offline upgrade replaces the workbench, Academy and retest rules together', async ({ page, context }) => {
   const files = [
-    '/index.html', '/al-performance-command-centre.html', '/evidence-rules.js',
+    '/index.html', '/community-share.html', '/al-performance-command-centre.html', '/evidence-rules.js',
     '/data-safety/powerhouse-core-ui.js', '/data-safety/powerhouse-record-review.js',
     '/data-safety/powerhouse-evidence-v14.js', '/powerhouse/app.js', '/powerhouse/model.js',
     '/powerhouse/execution-v10.js', '/powerhouse/launchpad-model.js', '/powerhouse/launchpad-ui.js',

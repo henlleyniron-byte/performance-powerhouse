@@ -58,6 +58,19 @@ On a minimal Linux machine, use `npx playwright install --with-deps chromium web
 
 To measure retest selection and backup validation on a synthetic history of 5,000 attempts and 10,000 retests, run `npm run bench:evidence --prefix qa`. It checks the selected result and reports the median and range of seven runs on your machine. To compare two revisions, save the earlier `hosted-source/public/evidence-rules.js` as a local file and pass its absolute path after `--`.
 
+### Check a V22 offline change
+
+After installing the QA dependencies and browsers, run these commands from the repository root.
+
+```sh
+node --test hosted-source/tests/paper-offline-cache.test.mjs
+npm run browser --prefix qa -- offline-retest.spec.mjs offline-workbench.spec.mjs --workers=1
+```
+
+The browser command runs two scenarios in desktop Chromium, emulated Android Chromium and WebKit. The first-visit test stops the local server before opening Biology Academy and recording a fictional follow-up in Community Share. The upgrade test starts with an older worker and fresh HTTP cache entries. It closes the old tab, waits for the new worker to take control, then checks both the installed files and the responses served offline.
+
+When a page starts loading a new script, include both paths in the upgrade fixture and the cache policy test. A page and its rules can come from different versions even if each loads successfully. Keep the real loopback server in the upgrade test. Playwright request routing disables the HTTP cache and can hide this failure.
+
 ### Build the hosted app
 
 From the repository root on Linux, run:

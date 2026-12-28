@@ -548,7 +548,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "229e9b1b82c6378fed0f6defda7e8ae6f2dc4f209857a9f63f1a9572d81d9e1e",
+      "sha256": "f1ae136f86bc28dcab888599557ec71a74c44524c22180f93a7845636eae9da9",
       "mode": "100644"
     },
     {
@@ -648,7 +648,7 @@
     },
     {
       "path": "tests/paper-offline-cache.test.mjs",
-      "sha256": "f934ffd3e75f4217fe9ff7d1963d85545f2de44eea0ea1a8aec85407b705b116",
+      "sha256": "49fd790fe45c6cc93cf2b5a054501373dbec54e75009eedc902e0c0f3172a79f",
       "mode": "100644"
     },
     {

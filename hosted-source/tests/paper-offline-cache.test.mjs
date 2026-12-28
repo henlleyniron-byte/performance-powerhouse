@@ -42,7 +42,7 @@ test('a shell upgrade revalidates the workbench, Academy and retest rules togeth
 
   // An ordinary request can reuse a fresh HTTP response from the previous version.
   const workbench = [
-    '/index.html', '/al-performance-command-centre.html', '/evidence-rules.js',
+    '/index.html', '/community-share.html', '/al-performance-command-centre.html', '/evidence-rules.js',
     '/data-safety/powerhouse-core-ui.js', '/data-safety/powerhouse-record-review.js',
     '/data-safety/powerhouse-evidence-v14.js', '/powerhouse/app.js', '/powerhouse/model.js',
     '/powerhouse/execution-v10.js', '/powerhouse/launchpad-model.js', '/powerhouse/launchpad-ui.js',
@@ -61,7 +61,7 @@ test('a shell upgrade revalidates the workbench, Academy and retest rules togeth
   const retestScripts = ['/evidence-rules.js', '/powerhouse/verification.js', '/powerhouse/repair-inspector-model.js'];
   assert.deepEqual(workbench.filter(path => !['no-cache', 'reload'].includes(requests.get(path))), []);
   assert.deepEqual([...academy, ...retestScripts].filter(path => requests.get(path) !== 'reload'), []);
-  assert.equal(requests.get('/community-share.html'), 'default');
+  assert.equal(requests.get('/favicon.svg'), 'default');
 });
 
 test('paper cache revision pins every bundled public file for both checkout line endings', async () => {
