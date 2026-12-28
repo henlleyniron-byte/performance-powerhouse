@@ -12,6 +12,23 @@ ROOT = Path(__file__).resolve().parents[1]
 REVISION = "e79369efaf6b4762d9602145d31fff1c5e778149"
 RELEASE = ROOT / "releases/site-v71"
 
+# The current release overrides four suites and adds the marking-hold cases.
+# A missing override must not silently select the V70 version of that suite.
+V71_SUITES = {
+    "core-recovery-confirm-dom.test.mjs", "marking-holds.test.mjs",
+    "paper-offline-cache.test.mjs", "rendered-html.test.mjs",
+    "verification-draft-dom.test.mjs",
+}
+INHERITED_SUITES = {
+    "attempt-draft-pending-restore.test.mjs", "correction54.test.mjs",
+    "december-privacy.test.mjs", "evidence-integrity52.test.mjs",
+    "evidence-rules.test.mjs", "legacy-counts55.test.mjs", "paper-tally.test.mjs",
+    "planning-v8.test.mjs", "recurring-losses55.test.mjs", "repair-board-dom.test.mjs",
+    "repair-board.test.cjs", "retest-feedback.test.mjs", "retest-history53.test.mjs",
+    "review-summary.test.cjs", "study-flow.test.mjs", "tally-analysis.test.mjs",
+    "timed-check.test.mjs", "verification-integrity.test.mjs",
+}
+
 
 def git_id(data):
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
@@ -74,6 +91,28 @@ def assemble():
     return verified
 
 
+def suite_files(release):
+    folder = release / "tests"
+    if release.is_symlink() or folder.is_symlink():
+        raise ValueError(f"Unexpected review directory: {folder}")
+    files = {}
+    for source in sorted(folder.iterdir()):
+        if (source.is_symlink() or not source.is_file()
+                or not source.name.endswith((".test.mjs", ".test.cjs"))):
+            raise ValueError(f"Unexpected review suite: {source.name}")
+        files[source.name] = source
+    return files
+
+
+def review_suites(releases):
+    current = suite_files(releases / "site-v71")
+    selected = {**suite_files(releases / "site-v70"), **current}
+    missing = (V71_SUITES - current.keys()) | (INHERITED_SUITES - selected.keys())
+    if missing:
+        raise ValueError(f"Missing V71 review suites: {', '.join(sorted(missing))}")
+    return selected
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, help="New directory for verified static assets")
@@ -81,6 +120,7 @@ def main():
     args = parser.parse_args()
     if args.with_checks and args.out is None:
         parser.error("--with-checks needs --out")
+    suites = review_suites(ROOT / "releases") if args.with_checks else {}
     files = assemble()
     if args.out is not None:
         # Never reuse an existing folder, even when it appears empty.
@@ -108,14 +148,17 @@ def main():
                 target.parent.mkdir(exist_ok=True, parents=True)
                 with target.open("xb") as stream:
                     stream.write(content)
-            for folder in ("tests", "app"):
-                for source in (RELEASE / folder).iterdir():
-                    if source.is_symlink() or not source.is_file() or source.suffix not in (".mjs", ".tsx"):
-                        raise ValueError("Unexpected review file")
-                    target = args.out / folder / source.name
-                    target.parent.mkdir(exist_ok=True)
-                    with target.open("xb") as stream:
-                        stream.write(source.read_bytes())
+            for source in (RELEASE / "app").iterdir():
+                if source.is_symlink() or not source.is_file() or source.suffix != ".tsx":
+                    raise ValueError(f"Unexpected page source: {source.name}")
+                target = args.out / "app" / source.name
+                with target.open("xb") as stream:
+                    stream.write(source.read_bytes())
+            (args.out / "tests").mkdir()
+            for name, source in suites.items():
+                with (args.out / "tests" / name).open("xb") as stream:
+                    stream.write(source.read_bytes())
+            print(f"Included {len(suites)} test files for review.")
     print(f"Verified {len(files)} public assets for Powerhouse V71.")
 
 

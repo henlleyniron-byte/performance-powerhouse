@@ -22,13 +22,20 @@ The [asset list](assets.json) pins files from this folder, [the V70 release](../
 
 ## Review the regression cases
 
-Use a fresh destination. For the DOM cases set DOM_QA_PACKAGE to the absolute path to the LinkeDOM ESM entry point on your machine. Missing dependencies cause explicit skips.
+The review export uses V71 tests in preference to V70 files with the same name. It also includes the earlier tests for saved drafts, repairs, privacy and retests. The plain export above still contains only the site.
+
+From the repository root, install the locked QA dependencies and use a fresh destination. Run Node's test discovery without a filename filter so it includes both CommonJS and ES modules.
 
 ```sh
+npm ci --prefix qa
+python3 scripts/test_export_site_v71.py
 python3 scripts/export-site-v71.py --with-checks --out ../powerhouse-v71-checks
+export DOM_QA_PACKAGE="$PWD/qa/node_modules/linkedom/worker.js"
 cd ../powerhouse-v71-checks
-node --test tests/*.test.mjs
+node --test
 ```
+
+In PowerShell, replace the `export` line with `$env:DOM_QA_PACKAGE = (Resolve-Path qa/node_modules/linkedom/worker.js).Path`. Without this variable, Node skips the DOM cases. Expect 23 test files and 207 tests with **zero failures and zero skips** on this revision.
 
 The checks cover page metadata, delayed retests, stale snapshots, service worker integrity and earlier verification records. To review account-bound writes, see the matching [Worker route](../../hosted-source/app/api/powerhouse/route.ts) and [request tests](../../hosted-source/tests/request-security.test.mjs) in the maintained workbench.
 
