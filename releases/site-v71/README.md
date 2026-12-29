@@ -74,3 +74,9 @@ fictional data and the same loopback origin for both versions.
 
 If recovery cannot open offline, reconnect on the same origin. Keep browser
 data and the original private JSON until a second import succeeds.
+
+### Check a private practice draft
+
+Enter a mark of zero and an answer in Sinhala or Tamil. Export the draft. In a second private tab, import **the same source library** and restore the draft. Check the prompt, answer, mark and retest intervals before clearing the first tab.
+
+Drafts keep their existing limit of 100,000 UTF-16 code units of JSON. The picker allows up to 300,000 bytes before decoding so multilingual text can fit. Files above 100,000 bytes need this version to reopen. If even compact JSON exceeds the text limit, the full download is for manual recovery. Keep the tab open and save a private worksheet as well. The unsaved-work warning stays active.

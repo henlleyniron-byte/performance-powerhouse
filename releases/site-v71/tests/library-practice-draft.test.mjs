@@ -9,7 +9,7 @@ const domTest = (name, fn) => test(name, {skip: !worker}, fn);
 const read = name => readFileSync(new URL('../public/study-library/' + name, import.meta.url), 'utf8');
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
-async function openPractice({discard = false} = {}) {
+async function openPractice({discard = false, prompt = 'Fictional prompt'} = {}) {
   const {parseHTML} = await import(pathToFileURL(worker).href);
   const {document, Event} = parseHTML(read('index.html'));
   // LinkeDOM exposes a read-only select.value. This fixture only needs the first prompt.
@@ -23,7 +23,7 @@ async function openPractice({discard = false} = {}) {
   const events = {}, downloads = [], replies = [];
   const origin = 'https://example.invalid';
   const opener = {location:{href:origin + '/chemistry-intelligence/'}, postMessage:m => replies.push(m)};
-  let confirmations = 0, loads = 0;
+  let confirmations = 0, loads = 0, reads = 0;
   const context = vm.createContext({
     document, opener, location:{href:origin + '/study-library/?view=practice'},
     addEventListener(name, callback) { events[name] = callback; },
@@ -40,7 +40,7 @@ async function openPractice({discard = false} = {}) {
   const library = {
     captured_at:'2025-01-01', resources:[], heatmaps:[],
     science_package:{dataset_version:'test', original_practice:[
-      {id:'a', subject:'physics', unit:'U1', question_form:'Test', prompt:'Fictional prompt', status:'test'}
+      {id:'a', subject:'physics', unit:'U1', question_form:'Test', prompt, status:'test'}
     ]}
   };
   context.StudyLibrary = {
@@ -49,7 +49,7 @@ async function openPractice({discard = false} = {}) {
   };
   vm.runInContext(read('app.js'), context);
   const upload = async (node, value) => {
-    node.files = [{size:value.length, text:async () => value}];
+    node.files = [{size:Buffer.byteLength(value), text:async () => { reads++; return value; }}];
     node.dispatchEvent(new Event('change'));
     await settle();
   };
@@ -88,6 +88,7 @@ async function openPractice({discard = false} = {}) {
       return replies.at(-1).accepted;
     },
     get confirmations() { return confirmations; },
+    get reads() { return reads; },
     get loads() { return loads; }
   };
 }
@@ -174,4 +175,85 @@ domTest('confirming a discard clears the guard without writing a study record', 
   assert.equal(ui.downloads.length, 0);
   assert.equal(ui.requestPrompt(), true);
   assert.equal(ui.$('practice-marking_source').value, '');
+});
+
+domTest('a multilingual draft above 100 kB reopens with the same source, marks and retest plan', async () => {
+  const prompt = 'ක'.repeat(9000);
+  const ui = await openPractice({prompt});
+  const fields = {
+    answer:'அ'.repeat(20000), marking_source:'ක'.repeat(2000),
+    error:'அ'.repeat(2000), repair:'ක'.repeat(3000),
+    earned:'0', total:'5', interval:'4', attempted:true, marked:true
+  };
+  for (const [key, value] of Object.entries(fields)) ui.edit(key, value);
+  ui.click('Export private practice draft');
+  const file = ui.downloads[0], raw = await file.text();
+  assert.ok(file.size > 100_000 && raw.length < 100_000);
+  assert.equal(ui.warns(), false);
+  assert.match(ui.$('status').textContent, /older versions/i);
+  const reopened = await openPractice({prompt});
+  await reopened.restore(raw);
+  assert.match(reopened.$('status').textContent, /draft restored/i);
+  for (const key of ['answer','marking_source','error','repair','earned','total']) {
+    assert.equal(reopened.$('practice-' + key).value, fields[key]);
+  }
+  assert.equal(reopened.$('practice-marked').checked, true);
+  reopened.click('Export private practice draft');
+  const copy = JSON.parse(await reopened.downloads[0].text());
+  assert.deepEqual(copy.intervals, [4,10]);
+  assert.deepEqual(copy, JSON.parse(raw));
+  const wrongSource = await openPractice();
+  await wrongSource.restore(raw);
+  assert.match(wrongSource.$('status').textContent, /source changed/i);
+  assert.equal(wrongSource.$('practice-answer').value, '');
+});
+
+domTest('compact drafts at the limit stay restorable and an oversized edit keeps the discard guard', async () => {
+  const ui = await openPractice();
+  ui.edit('earned', '0');
+  ui.click('Export private practice draft');
+  // An older file can include metadata unknown to this version.
+  const draft = {...JSON.parse(await ui.downloads[0].text()), memo:''};
+  draft.memo = 'x'.repeat(100_000 - Buffer.byteLength(JSON.stringify(draft)));
+  ui.click('Clear practice draft');
+  await ui.restore(JSON.stringify(draft));
+  assert.match(ui.$('status').textContent, /draft restored/i);
+  ui.click('Export private practice draft');
+  assert.equal(ui.downloads[1].size, 100_000);
+  assert.equal(await ui.downloads[1].text(), JSON.stringify(draft));
+  assert.equal(ui.warns(), false);
+  ui.edit('answer', 'add');
+  ui.click('Export private practice draft');
+  assert.match(ui.$('status').textContent, /cannot reopen/i);
+  assert.equal(ui.$('status').dataset.error, 'true');
+  assert.equal(ui.warns(), true);
+  assert.deepEqual(JSON.parse(await ui.downloads[2].text()), {...draft, answer:'add'});
+  ui.click('Clear practice draft');
+  assert.equal(ui.confirmations, 1);
+  assert.equal(ui.$('practice-answer').value, 'add');
+});
+
+domTest('a byte ceiling protects the reader and the original text limit still protects the parser', async () => {
+  const ui = await openPractice();
+  const before = ui.reads;
+  await ui.restore('அ'.repeat(100_001));
+  assert.equal(ui.reads, before);
+  assert.match(ui.$('status').textContent, /too large/i);
+  await ui.restore(' '.repeat(100_001));
+  assert.equal(ui.reads, before + 1);
+  assert.match(ui.$('status').textContent, /too large/i);
+  assert.equal(ui.warns(), false);
+});
+
+domTest('a retained draft button cannot export while private material is hidden', async () => {
+  const ui = await openPractice();
+  ui.edit('earned', '0');
+  const button = [...ui.$('content').querySelectorAll('button')]
+    .find(node => node.textContent === 'Export private practice draft');
+  ui.$('share').click();
+  button.click();
+  assert.equal(ui.downloads.length, 0);
+  assert.equal(ui.warns(), true);
+  ui.$('share').click();
+  assert.equal(ui.$('practice-earned').value, '0');
 });

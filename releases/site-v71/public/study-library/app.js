@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   const LIBRARY_BYTES=16_000_000;
+  // StudyPractice.parse limits decoded text. Each UTF-16 unit costs at most 3 UTF-8 bytes.
+  const DRAFT_UNITS=100_000, DRAFT_BYTES=3*DRAFT_UNITS;
   const M=globalThis.StudyLibrary,P=globalThis.StudyPractice,$=id=>document.getElementById(id);
   let library=null,view=['practice','resources','heatmaps','recall','review'].includes(new URL(globalThis.location?.href||'https://example.invalid/').searchParams.get('view'))?new URL(globalThis.location?.href||'https://example.invalid/').searchParams.get('view'):'resources',sharing=new URL(globalThis.location?.href||'https://example.invalid/').searchParams.getAll('share').includes('1'),busy=false,savedRevision=null,resourceFilter={query:'',subject:'all',kind:'all'},resourcePage=0;
   let mapId='',compareId='',selectedUnit='',selectedYear='',referenceQuery='',referencePage=0,recallQuery='',recallIndex=0;
@@ -50,6 +52,26 @@
     const url=URL.createObjectURL(file);
     const a=el('a');a.href=url;a.download=name;a.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
+    return file.size;
+  }
+  function exportPracticeDraft(){
+    if(sharing||!library||!draft)return;
+    try{
+      P.validate(library,draft);
+      const compact=JSON.stringify(draft);
+      const pretty=JSON.stringify(draft,null,2);
+      // Prefer the old picker's 100 kB limit when removing indentation is enough.
+      const text=new Blob([pretty]).size<=DRAFT_UNITS ? pretty : compact;
+      const bytes=download('private-practice-draft-'+draft.date+'.json',text);
+      if(text.length>DRAFT_UNITS){
+        status('This download contains the full draft, but Study Library cannot reopen it. Keep this tab open and save a private worksheet before editing.',true);
+        return;
+      }
+      exportedDraft=compact;
+      status(bytes>DRAFT_UNITS
+        ? 'Draft download requested. Older versions cannot open this file. Test it with this version and the same source library before clearing.'
+        : 'Draft download requested. Verify the file with the same source library before clearing.');
+    }catch(e){status(e.message,true);}
   }
   function controls(){const recoveryInfo=document.getElementById('protected-save-info'),recoveryLink=document.getElementById('recovery-link');if(recoveryInfo)recoveryInfo.hidden=sharing;if(recoveryLink){if(sharing)recoveryLink.removeAttribute('href');else recoveryLink.setAttribute('href','./recovery.html');}for(const id of ['import','load','forget'])$(id).disabled=busy||sharing;for(const id of ['remember','export','close'])$(id).disabled=busy||sharing||!library;$('share').disabled=busy;$('share').setAttribute('aria-pressed',String(sharing));$('share').textContent=sharing?'Show private material':'Hide private material';$('views').hidden=sharing||!library;$('content').inert=busy;}
   async function operation(fn){if(busy||sharing)return;busy=true;controls();try{await fn();}catch(e){status(e?.message||'This operation failed. Your current import remains available.',true);}finally{busy=false;controls();}}
@@ -132,7 +154,7 @@
   function practice(){
     const root=$('content');root.append(el('h2','One source. One attempt. One repair.'));
     const notice=el('div',undefined,'notice');notice.append(el('p','Start small: 2 minutes to choose the exact question, 6 to attempt, 3 to mark, 2 to identify the smallest repair, and 2 to plan your next closed-book check. Adjust the budget to the actual question. Reading, AI output and planned checks earn no marks.'),el('p','This scratchpad stays in this tab. Export the practice draft before closing or refreshing. “Remember library” saves sources only. Review the worksheet before entering anything in your canonical Notion Paper/Error Engine.'));root.append(notice);
-    const filters=el('div',undefined,'filters'),picker=el('div'),importLabel=el('label','Restore an exported practice draft'),draftInput=el('input');draftInput.type='file';draftInput.accept='.json,application/json';draftInput.addEventListener('change',()=>operation(async()=>{if(hasPracticeWork())throw new Error('Export and clear the current practice draft before restoring another.');const file=draftInput.files?.[0];if(!file)return;if(file.size>100000)throw new Error('Practice draft is too large.');const restored=P.parse(library,await file.text());setDraft(restored,true);render();status('Private practice draft restored. It remains self-reported and has not been sent to another app.');}));importLabel.append(draftInput);
+    const filters=el('div',undefined,'filters'),picker=el('div'),importLabel=el('label','Restore an exported practice draft'),draftInput=el('input');draftInput.type='file';draftInput.accept='.json,application/json';draftInput.addEventListener('change',()=>operation(async()=>{if(hasPracticeWork())throw new Error('Export and clear the current practice draft before restoring another.');const file=draftInput.files?.[0];if(!file)return;if(file.size>DRAFT_BYTES)throw new Error('Practice draft is too large.');const restored=P.parse(library,await file.text());setDraft(restored,true);render();status('Private practice draft restored. It remains self-reported and has not been sent to another app.');}));importLabel.append(draftInput);
     const drawPicker=()=>{if(sharing)return;picker.replaceChildren();const targets=P.originalTargets(library).filter(t=>(practiceSubject==='all'||t.subject===practiceSubject)&&M.matches(t.title+' '+t.prompt,practiceQuery));const options=targets.map(t=>[t.id,t.subject+' · '+t.title+' · '+t.prompt.slice(0,90)]);let chosen=targets[0]?.id;const wrap=selectField('Source-authored practice prompts',options,chosen||'',v=>{chosen=v;});picker.append(el('p',targets.length+' original practice prompts match. These are not national paper questions. To practise a national question, use a reference card in Heatmaps.','notes'),wrap);const choose=button('Use selected practice prompt',()=>{const target=targets.find(x=>x.id===chosen);if(target)choosePractice(target);});choose.disabled=!targets.length;picker.append(choose);};
     filters.append(selectField('Practice subject',subjectOptions.slice(0,4),practiceSubject,v=>{practiceSubject=v;drawPicker();}),inputField('Find original practice',practiceQuery,v=>{practiceQuery=v;drawPicker();}));root.append(filters,picker,importLabel);drawPicker();
     if(!draft)return;
@@ -148,7 +170,7 @@
     const intervals=el('div',undefined,'filters');for(let index=0;index<2;index++){const wrap=el('label',index?'Second proposed retest · days':'First proposed retest · days'),i=el('input');i.type='number';i.min='1';i.max='90';i.step='1';i.value=draft.intervals[index];i.addEventListener('input',()=>{if(sharing)return;draft.intervals[index]=Number(i.value);invalidate();});wrap.append(i);intervals.append(wrap);}box.append(intervals);
     const actions=el('div',undefined,'actions');
     if(draft.target.kind==='original')actions.append(button('Reveal source cue after attempting',()=>{try{if(sharing)return;const cue=P.cue(library,draft);draft.revealed=true;cueHost.replaceChildren(el('p',cue.answer,'answer'),el('p',cue.insight,'notes'),el('p',cue.status,'notes'));invalidate();}catch(e){status(e.message,true);}}));
-    actions.append(button('Prepare source-anchored repair prompt',()=>{try{if(sharing)return;const prompt=P.repairPrompt(library,draft),label=el('label','Private prompt · attach exact sources separately','practice-field'),text=el('textarea');text.rows=15;text.readOnly=true;text.value=prompt;label.append(text);output.replaceChildren(label,button('Download private repair prompt',()=>download('private-repair-prompt.txt',prompt,'text/plain;charset=utf-8')));status('Prompt prepared from your declared evidence. It was not sent to an AI service.');}catch(e){status(e.message,true);}}),button('Export private practice draft',()=>{try{if(sharing)return;P.validate(library,draft);download('private-practice-draft-'+draft.date+'.json',draft);exportedDraft=JSON.stringify(draft);status('Practice draft exported. Keep it separately from the source library.');}catch(e){status(e.message,true);}}),button('Download practice worksheet',()=>{try{if(sharing)return;download('private-practice-worksheet-'+draft.date+'.md',P.worksheet(library,draft),'text/markdown;charset=utf-8');}catch(e){status(e.message,true);}}),button('Clear practice draft',()=>{if(sharing)return;if(needsDraftExport()&&(!globalThis.confirm||!globalThis.confirm('Clear the unsaved practice draft? Export first to keep your work.')))return;setDraft(null);render();status('Practice scratchpad cleared. Existing study logs and saved sources are untouched.');}));
+    actions.append(button('Prepare source-anchored repair prompt',()=>{try{if(sharing)return;const prompt=P.repairPrompt(library,draft),label=el('label','Private prompt · attach exact sources separately','practice-field'),text=el('textarea');text.rows=15;text.readOnly=true;text.value=prompt;label.append(text);output.replaceChildren(label,button('Download private repair prompt',()=>download('private-repair-prompt.txt',prompt,'text/plain;charset=utf-8')));status('Prompt prepared from your declared evidence. It was not sent to an AI service.');}catch(e){status(e.message,true);}}),button('Export private practice draft',exportPracticeDraft),button('Download practice worksheet',()=>{try{if(sharing)return;download('private-practice-worksheet-'+draft.date+'.md',P.worksheet(library,draft),'text/markdown;charset=utf-8');}catch(e){status(e.message,true);}}),button('Clear practice draft',()=>{if(sharing)return;if(needsDraftExport()&&(!globalThis.confirm||!globalThis.confirm('Clear the unsaved practice draft? Export first to keep your work.')))return;setDraft(null);render();status('Practice scratchpad cleared. Existing study logs and saved sources are untouched.');}));
     box.append(actions,cueHost,output);root.append(box);
   }
   function review(){
