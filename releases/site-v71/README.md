@@ -54,3 +54,23 @@ export DOM_QA_PACKAGE="$(cd qa && node -p "require.resolve('linkedom')")"
 cd ../v71-library-checks
 node --test tests/library-export-size.test.mjs tests/library-practice-draft.test.mjs tests/paper-offline-cache.test.mjs
 ```
+
+### Check a previously visited recovery page
+
+A returning learner can have an older copy of the recovery script in the
+HTTP cache. Test an actual upgrade using a disposable browser profile,
+fictional data and the same loopback origin for both versions.
+
+1. In the old version, save a library close to the 16,000,000-byte limit.
+   Visit recovery online. Leave the browser cache intact.
+2. Install the new worker. Export any open practice draft before closing
+   old tabs. A library backup and a practice draft are separate downloads.
+3. After activation, try recovery with the server stopped. Repeat online
+   in a separate disposable profile. A compact input at exactly the limit
+   must still fit the picker after either export.
+4. Restore each downloaded library and its matching draft. A mark of zero
+   should read 0, a blank total should stay empty and no mark should be
+   recorded. A file one byte above the limit must still be refused.
+
+If recovery cannot open offline, reconnect on the same origin. Keep browser
+data and the original private JSON until a second import succeeds.

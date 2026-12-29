@@ -10,14 +10,14 @@ const origin = 'https://test.invalid';
 const paperFiles = ['index.html.txt', 'styles.css', 'model.js', 'app.js', 'seed.json', 'historical.json'];
 const sha = (data, format) => createHash('sha256').update(data).digest(format);
 
-function startWorker(caches) {
+function startWorker(caches, fetch) {
   const handlers = {};
   const self = {
     location: { origin },
     addEventListener(type, callback) { handlers[type] = callback; },
     clients: { claim: async () => {} }
   };
-  vm.runInNewContext(worker, { self, caches, URL, Request, Response });
+  vm.runInNewContext(worker, { self, caches, URL, Request, Response, fetch, AbortController, setTimeout, clearTimeout });
   return handlers;
 }
 
@@ -118,3 +118,46 @@ test('paper cache install failure propagates and private requests bypass the pub
   assert.ok(matches.every(match => match.name.startsWith('paper-observatory-public-')));
 });
 
+test('an upgrade serves installed recovery files even if an earlier HTTP response is fresh', async () => {
+  const seen = [];
+  const handlers = startWorker({
+    match: async (key, {cacheName}) => {
+      seen.push(key);
+      assert.ok(cacheName.startsWith('powerhouse-local-'));
+      return new Response('installed ' + key);
+    }
+  }, async () => new Response('previous script'));
+  const request = (path, method = 'GET') => dispatch(handlers.fetch,
+    {request: new Request(new URL(path, origin), {method})}, 'respondWith');
+  for (const file of ['recovery.html', 'recovery.js']) {
+    const path = '/study-library/' + file;
+    for (const query of ['', '?share=0&share=1']) {
+      const reply = await request(path + query);
+      assert.equal(await reply.text(), 'installed ' + path);
+    }
+  }
+  assert.deepEqual(seen, [
+    '/study-library/recovery.html', '/study-library/recovery.html',
+    '/study-library/recovery.js', '/study-library/recovery.js'
+  ]);
+  assert.equal(request('/study-library/recovery.html', 'POST'), undefined);
+  assert.equal(request('/api/study-library/recovery.js'), undefined);
+  assert.equal(request('https://other.invalid/study-library/recovery.js'), undefined);
+});
+
+test('evicted recovery assets bypass the old HTTP cache or return an offline notice', async () => {
+  const reads = [];
+  const handlers = startWorker({match: async () => undefined}, async request => {
+    reads.push([request.url, request.cache]);
+    if (reads.length > 1) throw Error('offline');
+    return new Response('new script');
+  });
+  const url = origin + '/study-library/recovery.js';
+  const get = () => dispatch(handlers.fetch,
+    {request: new Request(url + '?visit=1')}, 'respondWith');
+  assert.equal(await (await get()).text(), 'new script');
+  const unavailable = await get();
+  assert.equal(unavailable.status, 503);
+  assert.equal(unavailable.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(reads, [[url, 'no-store'], [url, 'no-store']]);
+});
