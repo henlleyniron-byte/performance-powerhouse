@@ -42,7 +42,9 @@ Use a disposable profile with a fictional source file. Keep your original JSON u
 2. After the offline installation finishes, stop the local server. On the same origin, open `/study-library/recovery.html` in a separate unshared tab and export the saved JSON. Adding `?share=1` should disable recovery.
 3. Restore the normal export and the recovery export separately. Both should preserve the fields. If the new worker is waiting for an older tab, first export unfinished work, reconnect, close those tabs and let the update activate.
 
-The file picker accepts up to 16,000,000 UTF-8 bytes. Both downloads remove indentation when it alone would make a library too large. An older record can still exceed the limit in compact form. Recovery keeps all fields in that case.
+The file picker accepts up to 16,000,000 UTF-8 bytes. Both downloads remove indentation when it alone would make a library too large. A number written as `1e6` may grow to `1000000` on export. If a compact file still exceeds the limit, browsers with [JSON.rawJSON](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/rawJSON) can shorten numeric spellings without changing their values.
+
+If you see **Study Library cannot reopen it**, keep the original file and the saved browser copy. Both buttons still request a full download. The warning means that download is over the import limit. Do not clear browser storage or replace the original with that download.
 
 After installing the repository’s QA dependencies, run these checks from the repository root. The first tests exercise both download buttons with synthetic multilingual data. The worker checks verify which public files the browser requests during installation.
 

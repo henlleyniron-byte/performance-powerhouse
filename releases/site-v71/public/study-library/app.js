@@ -26,13 +26,27 @@
   const button=(label,fn)=>{const n=el('button',label);n.type='button';n.addEventListener('click',fn);return n;};
   const link=(label,url)=>{const a=el('a',label);const safe=M.safeUrl(url);if(safe){a.href=safe;a.target='_blank';a.rel='noopener noreferrer';}return a;};
   const status=(s,error=false)=>{ $('status').textContent=s;$('status').dataset.error=String(error);};
+  // Shared behavior with the standalone recovery page, which must work without imports.
+  function libraryFile(source){
+    const encode=text=>new Blob([text],{type:'application/json'});
+    const pretty=encode(JSON.stringify(source,null,2));
+    if(pretty.size<=LIBRARY_BYTES)return pretty;
+    const compact=encode(JSON.stringify(source));
+    if(compact.size<=LIBRARY_BYTES || typeof JSON.rawJSON!=='function')return compact;
+    // Parsing 1e6 and writing 1000000 can put a valid input over the byte limit.
+    // Only shorten finite numbers when the new spelling gives the identical value.
+    return encode(JSON.stringify(source,(_,value)=>{
+      if(!Number.isFinite(value))return value;
+      const shorter=value.toExponential().replace('e+','e');
+      return shorter.length<String(value).length && Object.is(Number(shorter),value)
+        ? JSON.rawJSON(shorter) : value;
+    }));
+  }
   function download(name,data,type='application/json'){
     if(sharing||!library)return;
-    let file=new Blob([typeof data==='string'?data:JSON.stringify(data,null,2)],{type});
-    // File.size measures UTF-8 bytes. Indentation alone can make a valid source too big to restore.
-    if(data===library && file.size>LIBRARY_BYTES){
-      file=new Blob([JSON.stringify(library)],{type});
-    }
+    const file=data===library ? libraryFile(library) :
+      new Blob([typeof data==='string'?data:JSON.stringify(data,null,2)],{type});
+    if(data===library && file.size>LIBRARY_BYTES)status('This JSON is over 16 MB. Study Library cannot reopen it. Keep your original file and any saved browser copy.',true);
     const url=URL.createObjectURL(file);
     const a=el('a');a.href=url;a.download=name;a.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);

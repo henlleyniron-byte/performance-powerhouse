@@ -1,5 +1,22 @@
 (() => {
   'use strict';
+  const LIBRARY_BYTES=16_000_000;
+  // Shared behavior with the standalone recovery page, which must work without imports.
+  function libraryFile(source){
+    const encode=text=>new Blob([text],{type:'application/json'});
+    const pretty=encode(JSON.stringify(source,null,2));
+    if(pretty.size<=LIBRARY_BYTES)return pretty;
+    const compact=encode(JSON.stringify(source));
+    if(compact.size<=LIBRARY_BYTES || typeof JSON.rawJSON!=='function')return compact;
+    // Parsing 1e6 and writing 1000000 can put a valid input over the byte limit.
+    // Only shorten finite numbers when the new spelling gives the identical value.
+    return encode(JSON.stringify(source,(_,value)=>{
+      if(!Number.isFinite(value))return value;
+      const shorter=value.toExponential().replace('e+','e');
+      return shorter.length<String(value).length && Object.is(Number(shorter),value)
+        ? JSON.rawJSON(shorter) : value;
+    }));
+  }
   const button=document.getElementById('recover');
   const message=document.getElementById('message');
   // A rollback can retain just this page and script. Never open storage during page load.
@@ -62,18 +79,16 @@
       const library=await savedLibrary();
       if(visit!==epoch||!allowed())return;
       if(!library){message.textContent='No saved Study Library was found in this browser profile.';return;}
-      // This page can run by itself after rollback. Mirror the library input's 16 MB limit.
-      // Keep every field, including in older records that exceed the limit even when compact.
-      const options={type:'application/json'};
-      let file=new Blob([JSON.stringify(library,null,2)],options);
-      if(file.size>16_000_000)file=new Blob([JSON.stringify(library)],options);
+      const file=libraryFile(library);
       const url=URL.createObjectURL(file);
       const link=document.createElement('a');
       link.download='private-study-library-recovery.json';link.href=url;
       if(visit!==epoch||!allowed()){URL.revokeObjectURL(url);return;}
       link.click();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
-      message.textContent='Private JSON download requested. Keep the file in a private folder.';
+      message.textContent=file.size>LIBRARY_BYTES
+        ? 'This JSON is over 16 MB. Study Library cannot reopen it. Keep your original file and any saved browser copy.'
+        : 'Private JSON download requested. Keep the file in a private folder.';
     }catch(error){if(visit===epoch&&allowed())message.textContent=error.message||'Recovery failed. Your saved copy remains on this browser.';}
     finally{if(visit===epoch){working=false;button.disabled=!allowed();}}
   });
