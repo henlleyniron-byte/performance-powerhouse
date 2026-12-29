@@ -142,7 +142,45 @@
   });
   $('export').addEventListener('click',()=>download('private-study-library-'+library.captured_at+'.json',library));
   $('close').addEventListener('click',()=>{if(busy||sharing||pendingRemoval)return;if(hasPracticeWork()){status('Export and clear your practice draft before closing the private source file.',true);return;}library=null;setDraft(null);$('import').value='';render();status('Private file closed in this tab. Your saved browser copy and study progress are unchanged.');});
-  $('share').addEventListener('click',()=>{if(busy)return;dismissRemoval();sharing=!sharing;$('import').value='';status(sharing?'Private material hidden. Import, browser saving and exports are disabled.':'Private view restored. Your current import stays in this tab.');render();});
+  // A copied link can bypass the theme's navigation events. The shell loads
+  // after this script and replaces its directory links on each search.
+  const privateHrefs=new WeakMap();
+  function syncNavigation(){
+    const page=new URL(globalThis.location?.href||'https://example.invalid/');
+    for(const a of document.body.querySelectorAll('header a[href], .fs-bar a[href], .fs-directory a[href]')){
+      if(!sharing){
+        if(privateHrefs.has(a))a.setAttribute('href',privateHrefs.get(a));
+        privateHrefs.delete(a);
+        continue;
+      }
+      const href=a.getAttribute('href');
+      if(!href||href.startsWith('#')||a.hasAttribute('download'))continue;
+      let url;
+      try{url=new URL(href,page);}catch{continue;}
+      if(url.origin!==page.origin||!['https:','http:'].includes(url.protocol)
+        ||url.pathname.startsWith('/api/')||url.pathname.includes('signin'))continue;
+      if(url.searchParams.get('share')==='1')continue;
+      privateHrefs.set(a,href);
+      url.searchParams.set('share','1');
+      a.href=url.href;
+    }
+  }
+  const navigationChanges=globalThis.MutationObserver && new MutationObserver(syncNavigation);
+  function syncShareMode(){
+    if(!document.body)return;
+    navigationChanges?.disconnect();
+    syncNavigation();
+    if(sharing)navigationChanges?.observe(document.body,{childList:true,subtree:true});
+  }
+  $('share').addEventListener('click',()=>{
+    if(busy)return;
+    dismissRemoval();
+    sharing=!sharing;
+    $('import').value='';
+    status(sharing?'Private material hidden. Import, browser saving and exports are disabled.':'Private view restored. Your current import stays in this tab.');
+    render();
+    syncShareMode();
+  });
   $('views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b||sharing||!library)return;view=b.dataset.view;render();});
   function render(){
     controls();$('overview').replaceChildren();$('content').replaceChildren();
@@ -250,5 +288,6 @@
     event.source.postMessage({type:'henlley-study-practice-reply-v1',request_id:event.data.request_id,accepted},event.origin);
   });
   render();
+  syncShareMode();
   if(globalThis.opener){try{const event={source:globalThis.opener,origin:new URL(globalThis.location.href).origin};if(trustedPracticeParent(event))globalThis.opener.postMessage({type:'henlley-study-ready-v1'},event.origin);}catch{}}
 })();

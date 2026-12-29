@@ -133,3 +133,15 @@ After an upgrade, old tabs may still be running earlier controls. Export
 work first and close all tabs on this origin, including shared recovery.
 Reopen online so that the waiting update can activate. Verify the new
 controls with a fictional file before handling any important copy.
+
+### Check links while sharing
+
+In Study Library, select **Hide private material**. Copy the **Repairs**
+link and open **Explore tools**. Search for **Private practice desk**.
+Both link addresses should include `share=1`. Repairs should retain
+`#repairs` and the desk should retain `view=practice`. Check a new tab
+with fictional data before sharing your screen.
+
+Choose **Show private material** to restore the original links.
+The test in `tests/library-shared-navigation.test.mjs` runs from the
+export with `DOM_QA_PACKAGE` set as above.
