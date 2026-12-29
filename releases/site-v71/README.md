@@ -80,3 +80,25 @@ data and the original private JSON until a second import succeeds.
 Enter a mark of zero and an answer in Sinhala or Tamil. Export the draft. In a second private tab, import **the same source library** and restore the draft. Check the prompt, answer, mark and retest intervals before clearing the first tab.
 
 Drafts keep their existing limit of 100,000 UTF-16 code units of JSON. The picker allows up to 300,000 bytes before decoding so multilingual text can fit. Files above 100,000 bytes need this version to reopen. If even compact JSON exceeds the text limit, the full download is for manual recovery. Keep the tab open and save a private worksheet as well. The unsaved-work warning stays active.
+
+### Keep the right library when a save fails
+
+**Export private file** saves the library currently open in the tab. It can
+differ from the copy stored on this browser. Keep the original JSON and
+export a practice draft separately before closing tabs or installing an update.
+
+1. With fictional sources, save A, then import B. If B cannot be saved,
+   leave it open. Export B privately. In another private tab, use recovery
+   to download the saved copy of A. Verify both in disposable profiles.
+2. Open **Remove saved browser copy**. The confirmation distinguishes the
+   earlier saved copy from a separate import without displaying private
+   titles. Enter keeps the saved copy. Escape also cancels. Only the separate
+   **Remove saved copy** action asks storage to remove it.
+3. If another tab saved C in the meantime, the original confirmation must
+   leave C alone. Reopen the saved copy in a private tab before deciding again.
+   Removal leaves current work and attempt logs in place.
+
+After an upgrade, old tabs may still be running earlier controls. Export
+work first and close all tabs on this origin, including shared recovery.
+Reopen online so that the waiting update can activate. Verify the new
+controls with a fictional file before handling any important copy.

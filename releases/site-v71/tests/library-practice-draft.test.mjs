@@ -9,7 +9,7 @@ const domTest = (name, fn) => test(name, {skip: !worker}, fn);
 const read = name => readFileSync(new URL('../public/study-library/' + name, import.meta.url), 'utf8');
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
-async function openPractice({discard = false, prompt = 'Fictional prompt'} = {}) {
+async function openPractice({modal = false, discard = false, prompt = 'Fictional prompt'} = {}) {
   const {parseHTML} = await import(pathToFileURL(worker).href);
   const {document, Event} = parseHTML(read('index.html'));
   // LinkeDOM exposes a read-only select.value. This fixture only needs the first prompt.
@@ -17,6 +17,10 @@ async function openPractice({discard = false, prompt = 'Fictional prompt'} = {})
   document.createElement = tag => {
     const node = create(tag);
     if (tag === 'select') Object.defineProperty(node, 'value', {writable:true, value:''});
+    if (tag === 'dialog' && modal) {
+      node.showModal = () => { node.open = true; };
+      node.close = () => { node.open = false; node.dispatchEvent(new Event('close')); };
+    }
     return node;
   };
   const $ = id => document.getElementById(id);
@@ -43,8 +47,10 @@ async function openPractice({discard = false, prompt = 'Fictional prompt'} = {})
       {id:'a', subject:'physics', unit:'U1', question_form:'Test', prompt, status:'test'}
     ]}
   };
+  const removals = [];
   context.StudyLibrary = {
     ...context.StudyLibrary, parse:() => library, validate:p => p,
+    forget:async revision => { removals.push(revision); },
     readSaved:async () => { loads++; return {package:library, revision:'r1'}; }
   };
   vm.runInContext(read('app.js'), context);
@@ -78,7 +84,7 @@ async function openPractice({discard = false, prompt = 'Fictional prompt'} = {})
   const target = context.StudyPractice.originalTargets(library)[0];
   const replacement = JSON.stringify(context.StudyPractice.blank(library, target));
   return {
-    $, click, choose, edit, warns, downloads,
+    $, click, choose, edit, warns, downloads, removals,
     restore:raw => upload($('content').querySelector('input[type=file]'), raw ?? replacement),
     importLibrary:() => upload($('import'), '{}'),
     requestPrompt() {
@@ -256,4 +262,55 @@ domTest('a retained draft button cannot export while private material is hidden'
   assert.equal(ui.warns(), true);
   ui.$('share').click();
   assert.equal(ui.$('practice-earned').value, '0');
+});
+
+domTest('removal requires a saved revision and a usable confirmation', async () => {
+  const ui = await openPractice();
+  assert.equal(ui.$('forget').disabled, true);
+  ui.$('load').click();
+  await settle();
+  assert.equal(ui.$('forget').disabled, false);
+  // No native showModal in this fixture. A missing dialog must never imply permission.
+  ui.$('forget').click();
+  await settle();
+  assert.deepEqual(ui.removals, []);
+  assert.match(ui.$('status').textContent, /confirmation/i);
+});
+
+domTest('a pending decision blocks a source handoff and loses authority on share', async () => {
+  const ui = await openPractice({modal:true});
+  ui.$('load').click();
+  await settle();
+  ui.$('forget').click();
+  const dialog = ui.$('remove-title')?.parentElement;
+  assert.ok(dialog?.open);
+  assert.equal(ui.requestPrompt(), false);
+  const remove = dialog.querySelector('button:last-child');
+  ui.$('share').click();
+  assert.equal(dialog.open, false);
+  ui.$('share').click();
+  remove.click();
+  await settle();
+  assert.deepEqual(ui.removals, []);
+  assert.equal(ui.requestPrompt(), true);
+});
+
+domTest('explicit removal uses the selected revision once and keeps a zero mark', async () => {
+  const ui = await openPractice({modal:true});
+  ui.$('load').click();
+  await settle();
+  ui.choose();
+  ui.edit('earned', '0');
+  ui.$('forget').click();
+  const dialog = ui.$('remove-title')?.parentElement;
+  assert.ok(dialog?.open);
+  assert.deepEqual(ui.removals, []);
+  const remove = dialog.querySelector('button:last-child');
+  remove.click();
+  remove.click();
+  await settle();
+  assert.deepEqual(ui.removals, ['r1']);
+  assert.equal(ui.$('forget').disabled, true);
+  assert.equal(ui.$('practice-earned').value, '0');
+  assert.equal(ui.warns(), true);
 });

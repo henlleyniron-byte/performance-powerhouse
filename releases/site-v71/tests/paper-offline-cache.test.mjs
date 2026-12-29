@@ -50,7 +50,7 @@ test('a workbench upgrade revalidates the retest desk, planner and private revie
     '/data-safety/powerhouse-core-ui.js', '/data-safety/powerhouse-record-review.js', '/powerhouse/app.js',
     '/powerhouse/execution-v10.js', '/powerhouse/launchpad-model.js', '/powerhouse/launchpad-ui.js',
     '/powerhouse/planning.js', '/powerhouse/planning-ui.js', '/powerhouse/review-model.js',
-    '/powerhouse/verification-ui.js', '/powerhouse/workspace-v12.js', '/study-library/app.js'
+    '/powerhouse/verification-ui.js', '/powerhouse/workspace-v12.js'
   ];
   assert.deepEqual(workbench.filter(path => !['no-cache', 'reload'].includes(requests.get(path))), []);
 });
@@ -160,4 +160,46 @@ test('evicted recovery assets bypass the old HTTP cache or return an offline not
   assert.equal(unavailable.status, 503);
   assert.equal(unavailable.headers.get('cache-control'), 'no-store');
   assert.deepEqual(reads, [[url, 'no-store'], [url, 'no-store']]);
+});
+
+test('the library installs its confirmation with both public controls and never reuses an old script', async () => {
+  const shell = await installedShell();
+  const seen = [];
+  const handlers = startWorker({
+    match: async (key, {cacheName}) => {
+      assert.ok(cacheName.startsWith('powerhouse-local-'));
+      seen.push(key);
+      return new Response('installed ' + key);
+    }
+  }, async () => new Response('old control'));
+  const request = (path, method = 'GET') => dispatch(handlers.fetch,
+    {request: new Request(new URL(path, origin), {method})}, 'respondWith');
+  for (const file of ['index.html', 'app.js', 'styles.css']) {
+    const key = '/study-library/' + file;
+    assert.equal(shell.get(key), 'no-store');
+    assert.equal(await (await request(key + '?share=1')).text(), 'installed ' + key);
+  }
+  assert.equal(await (await request('/study-library/?view=practice')).text(),
+    'installed /study-library/index.html');
+  assert.equal(request('/study-library/app.js', 'POST'), undefined);
+  assert.equal(request('https://other.invalid/study-library/app.js'), undefined);
+  assert.equal(request('/api/study-library/app.js'), undefined);
+  assert.equal(seen.length, 4);
+});
+
+test('a missing removal script gives a reconnect message or fetches fresh public bytes', async () => {
+  const reads = [];
+  const handlers = startWorker({match: async () => undefined}, async request => {
+    reads.push([request.url, request.cache, request.credentials, request.redirect]);
+    if (reads.length === 1) throw Error('offline');
+    return new Response('new control');
+  });
+  const url = origin + '/study-library/app.js';
+  const get = () => dispatch(handlers.fetch,
+    {request: new Request(url + '?view=practice')}, 'respondWith');
+  const missing = await get();
+  assert.equal(missing.status, 503);
+  assert.equal(missing.headers.get('cache-control'), 'no-store');
+  assert.equal(await (await get()).text(), 'new control');
+  assert.deepEqual(reads, Array(2).fill([url, 'no-store', 'omit', 'error']));
 });

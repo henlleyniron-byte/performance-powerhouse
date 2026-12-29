@@ -8,6 +8,7 @@
   let mapId='',compareId='',selectedUnit='',selectedYear='',referenceQuery='',referencePage=0,recallQuery='',recallIndex=0;
   let draft=null,practiceSubject='all',practiceQuery='';
   let blankDraft='', exportedDraft='';
+  let showingSaved=false, pendingRemoval=null;
 
   // Marks (including zero), timing or a source can be entered before an answer.
   // Compare with this prompt's original defaults, even across a date change.
@@ -73,16 +74,75 @@
         : 'Draft download requested. Verify the file with the same source library before clearing.');
     }catch(e){status(e.message,true);}
   }
-  function controls(){const recoveryInfo=document.getElementById('protected-save-info'),recoveryLink=document.getElementById('recovery-link');if(recoveryInfo)recoveryInfo.hidden=sharing;if(recoveryLink){if(sharing)recoveryLink.removeAttribute('href');else recoveryLink.setAttribute('href','./recovery.html');}for(const id of ['import','load','forget'])$(id).disabled=busy||sharing;for(const id of ['remember','export','close'])$(id).disabled=busy||sharing||!library;$('share').disabled=busy;$('share').setAttribute('aria-pressed',String(sharing));$('share').textContent=sharing?'Show private material':'Hide private material';$('views').hidden=sharing||!library;$('content').inert=busy;}
-  async function operation(fn){if(busy||sharing)return;busy=true;controls();try{await fn();}catch(e){status(e?.message||'This operation failed. Your current import remains available.',true);}finally{busy=false;controls();}}
-  function install(p){library=p;setDraft(null);mapId=p.heatmaps[0]?.id||'';compareId='';selectedUnit='';selectedYear='';referencePage=0;resourcePage=0;resourceFilter={query:'',subject:'all',kind:'all'};recallQuery='';recallIndex=0;render();}
+  function controls(){const recoveryInfo=document.getElementById('protected-save-info'),recoveryLink=document.getElementById('recovery-link');if(recoveryInfo)recoveryInfo.hidden=sharing;if(recoveryLink){if(sharing)recoveryLink.removeAttribute('href');else recoveryLink.setAttribute('href','./recovery.html');}$('forget').disabled=busy||sharing||!savedRevision;for(const id of ['import','load'])$(id).disabled=busy||sharing;for(const id of ['remember','export','close'])$(id).disabled=busy||sharing||!library;$('share').disabled=busy;$('share').setAttribute('aria-pressed',String(sharing));$('share').textContent=sharing?'Show private material':'Hide private material';$('views').hidden=sharing||!library;$('content').inert=busy;}
+  async function operation(fn){if(busy||sharing||pendingRemoval)return;busy=true;controls();try{await fn();}catch(e){status(e?.message||'This operation failed. Your current import remains available.',true);}finally{busy=false;controls();}}
+  function install(p,fromSaved=false){showingSaved=fromSaved;library=p;setDraft(null);mapId=p.heatmaps[0]?.id||'';compareId='';selectedUnit='';selectedYear='';referencePage=0;resourcePage=0;resourceFilter={query:'',subject:'all',kind:'all'};recallQuery='';recallIndex=0;render();}
   $('import').addEventListener('change',()=>{const file=$('import').files?.[0];if(!file)return;operation(async()=>{if(hasPracticeWork())throw new Error('Export and clear your open practice draft before replacing the source library.');if(file.size>LIBRARY_BYTES)throw new Error('Choose a JSON file of 16 MB or less.');const p=M.parse(await file.text());install(p);status('Imported '+p.resources.length+' sources, '+p.heatmaps.length+' heatmap versions. Nothing uploaded or recorded as learner performance.');});});
-  $('load').addEventListener('click',()=>operation(async()=>{if(hasPracticeWork())throw new Error('Export and clear your practice draft before loading another source library.');const saved=await M.readSaved();if(!saved){savedRevision=null;status('No saved library on this browser. Import your private file first.');return;}const p=M.validate(saved.package);savedRevision=saved.revision;install(p);status('Loaded your saved browser copy. Snapshot date: '+p.captured_at+'. No live Drive refresh.');}));
-  $('remember').addEventListener('click',()=>operation(async()=>{savedRevision=await M.save(library,savedRevision);status('Library saved on this browser. This is a private convenience copy; keep the original JSON as your backup.');}));
-  $('forget').addEventListener('click',()=>operation(async()=>{await M.forget(savedRevision);savedRevision=null;status('Saved browser library removed. The current tab stays open; all attempt logs are untouched.');}));
+  $('load').addEventListener('click',()=>operation(async()=>{if(hasPracticeWork())throw new Error('Export and clear your practice draft before loading another source library.');const saved=await M.readSaved();if(!saved){savedRevision=null;status('No saved library on this browser. Import your private file first.');return;}const p=M.validate(saved.package);savedRevision=saved.revision;install(p,true);status('Loaded your saved browser copy. Snapshot date: '+p.captured_at+'. No live Drive refresh.');}));
+  $('remember').addEventListener('click',()=>operation(async()=>{
+    try{
+      savedRevision=await M.save(library,savedRevision);
+      showingSaved=true;
+      status('Library saved on this browser. Keep the original JSON as your backup.');
+    }catch(error){
+      status((error?.message||'Save failed.')+' Your file is still open in this tab. Export it before closing or try saving again.',true);
+    }
+  }));
+
+  // Titles and dates can match across imports. Only the stored revision identifies the copy.
+  function dismissRemoval(){
+    const dialog=pendingRemoval;
+    pendingRemoval=null;
+    if(dialog?.open)dialog.close();
+  }
+  $('forget').addEventListener('click',()=>{
+    if(sharing||busy||pendingRemoval||!savedRevision)return;
+    const revision=savedRevision;
+    const dialog=el('dialog',undefined,'remove-copy');
+    const title=el('h2','Remove the saved copy?');
+    title.id='remove-title';
+    const scope=!library?'No file is open in this tab.':showingSaved
+      ? 'The open file stays in this tab until you close it.'
+      : 'This removes the earlier copy saved on this browser. The separate import in this tab will stay open.';
+    const detail=el('p',scope+' You cannot undo removal. Keep your original file and any separate draft. Attempt logs stay unchanged.');
+    detail.id='remove-detail';
+    dialog.setAttribute('aria-labelledby',title.id);
+    dialog.setAttribute('aria-describedby',detail.id);
+    const actions=el('div',undefined,'actions');
+    const keep=button('Keep saved copy',()=>{if(pendingRemoval===dialog)dismissRemoval();});
+    keep.autofocus=true;
+    const remove=button('Remove saved copy',async()=>{
+      if(!dialog.open||pendingRemoval!==dialog||sharing||busy||savedRevision!==revision)return;
+      dismissRemoval();
+      await operation(async()=>{
+        // The storage transaction also checks the revision if a different tab saved first.
+        await M.forget(revision);
+        savedRevision=null;
+        showingSaved=false;
+        status('Saved browser library removed. Files in this tab and attempt logs are unchanged.');
+      });
+      $(savedRevision?'forget':'load').focus();
+    });
+    actions.append(keep,remove);
+    dialog.append(title,detail,actions);
+    dialog.addEventListener('close',()=>{
+      if(pendingRemoval===dialog)pendingRemoval=null;
+      dialog.remove();
+    },{once:true});
+    document.body.append(dialog);
+    $('forget').focus();
+    try{
+      pendingRemoval=dialog;
+      dialog.showModal();
+    }catch{
+      pendingRemoval=null;
+      dialog.remove();
+      status('Could not open the removal confirmation. The saved copy was left alone.',true);
+    }
+  });
   $('export').addEventListener('click',()=>download('private-study-library-'+library.captured_at+'.json',library));
-  $('close').addEventListener('click',()=>{if(busy||sharing)return;if(hasPracticeWork()){status('Export and clear your practice draft before closing the private source file.',true);return;}library=null;setDraft(null);$('import').value='';render();status('Private file closed in this tab. Your saved browser copy and study progress are unchanged.');});
-  $('share').addEventListener('click',()=>{if(busy)return;sharing=!sharing;$('import').value='';status(sharing?'Private material hidden. Import, browser saving and exports are disabled.':'Private view restored. Your current import stays in this tab.');render();});
+  $('close').addEventListener('click',()=>{if(busy||sharing||pendingRemoval)return;if(hasPracticeWork()){status('Export and clear your practice draft before closing the private source file.',true);return;}library=null;setDraft(null);$('import').value='';render();status('Private file closed in this tab. Your saved browser copy and study progress are unchanged.');});
+  $('share').addEventListener('click',()=>{if(busy)return;dismissRemoval();sharing=!sharing;$('import').value='';status(sharing?'Private material hidden. Import, browser saving and exports are disabled.':'Private view restored. Your current import stays in this tab.');render();});
   $('views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b||sharing||!library)return;view=b.dataset.view;render();});
   function render(){
     controls();$('overview').replaceChildren();$('content').replaceChildren();
@@ -186,7 +246,7 @@
   globalThis.addEventListener?.('message',event=>{
     if(!trustedPracticeParent(event)||event.data?.type!=='henlley-study-open-practice-v1'||typeof event.data.request_id!=='string'||event.data.request_id.length>100)return;
     let accepted=false;
-    try{if(sharing||busy||hasPracticeWork())throw new Error('Existing private work kept. Export and clear the current draft before accepting another source.');const p=M.validate(event.data.library);P.resolve(p,event.data.target);install(p);setDraft(P.blank(p,event.data.target));view='practice';render();accepted=true;status('Exact source received from this site’s Intelligence page in memory. Nothing uploaded or written to a study log.');}catch(e){status(e.message,true);}
+    try{if(sharing||busy||pendingRemoval||hasPracticeWork())throw new Error('Existing private work kept. Export and clear the current draft before accepting another source.');const p=M.validate(event.data.library);P.resolve(p,event.data.target);install(p);setDraft(P.blank(p,event.data.target));view='practice';render();accepted=true;status('Exact source received from this site’s Intelligence page in memory. Nothing uploaded or written to a study log.');}catch(e){status(e.message,true);}
     event.source.postMessage({type:'henlley-study-practice-reply-v1',request_id:event.data.request_id,accepted},event.origin);
   });
   render();

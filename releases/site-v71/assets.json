@@ -457,11 +457,11 @@
   },
   "study-library/app.js": {
     "source": "v71",
-    "gitBlob": "c4b45a255c1e29a66bda44eefcfc575234c088ff"
+    "gitBlob": "a0ac678307783cdf17263de3930bbeaea7a97924"
   },
   "study-library/index.html": {
-    "source": "base",
-    "gitBlob": "9d1f9f612bdf0a5275f7c51cd26a963e13405352"
+    "source": "v71",
+    "gitBlob": "efdaddc8ba5f7b6a7e3e0aafca53de2bf5bb54f7"
   },
   "study-library/model.js": {
     "source": "base",
@@ -484,8 +484,8 @@
     "gitBlob": "39a669ebfe81aafae5c37272ff043d165aaa0beb"
   },
   "study-library/styles.css": {
-    "source": "base",
-    "gitBlob": "2e4038b7bbac9c0a6791d6151c13f5015ca6cc55"
+    "source": "v71",
+    "gitBlob": "4526df49005574553b3beb8eaf23717d68c94f66"
   },
   "study-tracker/app.js": {
     "source": "base",
@@ -561,7 +561,7 @@
   },
   "sw.js": {
     "source": "v71",
-    "gitBlob": "0f6a63de903a97d6ba63b4b1d0c6460577bc5086"
+    "gitBlob": "899145b43b7e520bf78f6a3361b735fd2a68f422"
   },
   "ui-theme/theme.css": {
     "source": "v70",
