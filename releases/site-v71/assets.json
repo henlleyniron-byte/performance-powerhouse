@@ -456,8 +456,8 @@
     "gitBlob": "87aa5303d0ab69258d4aa33454c5c7b66954bc24"
   },
   "study-library/app.js": {
-    "source": "base",
-    "gitBlob": "9b0ce15bec2ceb148aff89ced5a7abc1f8303a26"
+    "source": "v71",
+    "gitBlob": "4208526aeb87a902c10b35b26d8245a59f4863c8"
   },
   "study-library/index.html": {
     "source": "base",
@@ -561,7 +561,7 @@
   },
   "sw.js": {
     "source": "v71",
-    "gitBlob": "f8248394ce6fc43aab411b853b6a6915fb3b9f94"
+    "gitBlob": "9d43a81dc7b4ef53535df6685f523c313f99300e"
   },
   "ui-theme/theme.css": {
     "source": "v70",

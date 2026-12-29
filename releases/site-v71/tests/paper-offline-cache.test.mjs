@@ -46,7 +46,7 @@ test('a workbench upgrade revalidates the retest desk, planner and private revie
     '/data-safety/powerhouse-core-ui.js', '/data-safety/powerhouse-record-review.js', '/powerhouse/app.js',
     '/powerhouse/execution-v10.js', '/powerhouse/launchpad-model.js', '/powerhouse/launchpad-ui.js',
     '/powerhouse/planning.js', '/powerhouse/planning-ui.js', '/powerhouse/review-model.js',
-    '/powerhouse/verification-ui.js', '/powerhouse/workspace-v12.js'
+    '/powerhouse/verification-ui.js', '/powerhouse/workspace-v12.js', '/study-library/app.js'
   ];
   assert.deepEqual(workbench.filter(path => !['no-cache', 'reload'].includes(requests.get(path))), []);
 });
