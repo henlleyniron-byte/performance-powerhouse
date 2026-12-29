@@ -457,7 +457,7 @@
   },
   "study-library/app.js": {
     "source": "v71",
-    "gitBlob": "4208526aeb87a902c10b35b26d8245a59f4863c8"
+    "gitBlob": "536c7be9e84d7a4288b9b36109aa02b3cf424164"
   },
   "study-library/index.html": {
     "source": "base",
@@ -476,8 +476,8 @@
     "gitBlob": "91e2d8e7e795517b7224b739812e683065577576"
   },
   "study-library/recovery.js": {
-    "source": "base",
-    "gitBlob": "f76df749dec334e210e456d5991f89769b3dd1c8"
+    "source": "v71",
+    "gitBlob": "42d87cdf069d50751f578ec43b3bd94292edc000"
   },
   "study-library/science-model.js": {
     "source": "base",
@@ -561,7 +561,7 @@
   },
   "sw.js": {
     "source": "v71",
-    "gitBlob": "9d43a81dc7b4ef53535df6685f523c313f99300e"
+    "gitBlob": "633d62b0534625c4f8ef51f5337a7957410a22b7"
   },
   "ui-theme/theme.css": {
     "source": "v70",

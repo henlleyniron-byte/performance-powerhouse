@@ -33,3 +33,22 @@ node --test tests/*.test.mjs
 The checks cover page metadata, delayed retests, stale snapshots, service worker integrity and earlier verification records. To review account-bound writes, see the matching [Worker route](../../hosted-source/app/api/powerhouse/route.ts) and [request tests](../../hosted-source/tests/request-security.test.mjs) in the maintained workbench.
 
 The static export contains no live account, journal database or cloud recovery service. Keep real study libraries and recovery files private. Report a defect with made-up data and a short reproduction.
+
+## Check Study Library recovery
+
+Use a disposable profile with a fictional source file. Keep your original JSON until you have opened the download in a second private profile. A practice draft needs its own export.
+
+1. Open Study Library, import the file, and save a browser copy. Leave the recovery page unvisited.
+2. After the offline installation finishes, stop the local server. On the same origin, open `/study-library/recovery.html` in a separate unshared tab and export the saved JSON. Adding `?share=1` should disable recovery.
+3. Restore the normal export and the recovery export separately. Both should preserve the fields. If the new worker is waiting for an older tab, first export unfinished work, reconnect, close those tabs and let the update activate.
+
+The file picker accepts up to 16,000,000 UTF-8 bytes. Both downloads remove indentation when it alone would make a library too large. An older record can still exceed the limit in compact form. Recovery keeps all fields in that case.
+
+After installing the repository’s QA dependencies, run these checks from the repository root. The first tests exercise both download buttons with synthetic multilingual data. The worker checks verify which public files the browser requests during installation.
+
+```sh
+python3 scripts/export-site-v71.py --with-checks --out ../v71-library-checks
+export DOM_QA_PACKAGE="$(cd qa && node -p "require.resolve('linkedom')")"
+cd ../v71-library-checks
+node --test tests/library-export-size.test.mjs tests/library-practice-draft.test.mjs tests/paper-offline-cache.test.mjs
+```

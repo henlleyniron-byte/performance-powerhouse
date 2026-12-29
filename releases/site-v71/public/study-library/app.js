@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const LIBRARY_BYTES=16_000_000;
   const M=globalThis.StudyLibrary,P=globalThis.StudyPractice,$=id=>document.getElementById(id);
   let library=null,view=['practice','resources','heatmaps','recall','review'].includes(new URL(globalThis.location?.href||'https://example.invalid/').searchParams.get('view'))?new URL(globalThis.location?.href||'https://example.invalid/').searchParams.get('view'):'resources',sharing=new URL(globalThis.location?.href||'https://example.invalid/').searchParams.getAll('share').includes('1'),busy=false,savedRevision=null,resourceFilter={query:'',subject:'all',kind:'all'},resourcePage=0;
   let mapId='',compareId='',selectedUnit='',selectedYear='',referenceQuery='',referencePage=0,recallQuery='',recallIndex=0;
@@ -25,11 +26,21 @@
   const button=(label,fn)=>{const n=el('button',label);n.type='button';n.addEventListener('click',fn);return n;};
   const link=(label,url)=>{const a=el('a',label);const safe=M.safeUrl(url);if(safe){a.href=safe;a.target='_blank';a.rel='noopener noreferrer';}return a;};
   const status=(s,error=false)=>{ $('status').textContent=s;$('status').dataset.error=String(error);};
-  function download(name,data,type='application/json'){if(sharing||!library)return;const url=URL.createObjectURL(new Blob([typeof data==='string'?data:JSON.stringify(data,null,2)],{type}));const a=el('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  function download(name,data,type='application/json'){
+    if(sharing||!library)return;
+    let file=new Blob([typeof data==='string'?data:JSON.stringify(data,null,2)],{type});
+    // File.size measures UTF-8 bytes. Indentation alone can make a valid source too big to restore.
+    if(data===library && file.size>LIBRARY_BYTES){
+      file=new Blob([JSON.stringify(library)],{type});
+    }
+    const url=URL.createObjectURL(file);
+    const a=el('a');a.href=url;a.download=name;a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
   function controls(){const recoveryInfo=document.getElementById('protected-save-info'),recoveryLink=document.getElementById('recovery-link');if(recoveryInfo)recoveryInfo.hidden=sharing;if(recoveryLink){if(sharing)recoveryLink.removeAttribute('href');else recoveryLink.setAttribute('href','./recovery.html');}for(const id of ['import','load','forget'])$(id).disabled=busy||sharing;for(const id of ['remember','export','close'])$(id).disabled=busy||sharing||!library;$('share').disabled=busy;$('share').setAttribute('aria-pressed',String(sharing));$('share').textContent=sharing?'Show private material':'Hide private material';$('views').hidden=sharing||!library;$('content').inert=busy;}
   async function operation(fn){if(busy||sharing)return;busy=true;controls();try{await fn();}catch(e){status(e?.message||'This operation failed. Your current import remains available.',true);}finally{busy=false;controls();}}
   function install(p){library=p;setDraft(null);mapId=p.heatmaps[0]?.id||'';compareId='';selectedUnit='';selectedYear='';referencePage=0;resourcePage=0;resourceFilter={query:'',subject:'all',kind:'all'};recallQuery='';recallIndex=0;render();}
-  $('import').addEventListener('change',()=>{const file=$('import').files?.[0];if(!file)return;operation(async()=>{if(hasPracticeWork())throw new Error('Export and clear your open practice draft before replacing the source library.');if(file.size>16_000_000)throw new Error('Choose a JSON file smaller than 16 MB.');const p=M.parse(await file.text());install(p);status('Imported '+p.resources.length+' sources, '+p.heatmaps.length+' heatmap versions. Nothing uploaded or recorded as learner performance.');});});
+  $('import').addEventListener('change',()=>{const file=$('import').files?.[0];if(!file)return;operation(async()=>{if(hasPracticeWork())throw new Error('Export and clear your open practice draft before replacing the source library.');if(file.size>LIBRARY_BYTES)throw new Error('Choose a JSON file of 16 MB or less.');const p=M.parse(await file.text());install(p);status('Imported '+p.resources.length+' sources, '+p.heatmaps.length+' heatmap versions. Nothing uploaded or recorded as learner performance.');});});
   $('load').addEventListener('click',()=>operation(async()=>{if(hasPracticeWork())throw new Error('Export and clear your practice draft before loading another source library.');const saved=await M.readSaved();if(!saved){savedRevision=null;status('No saved library on this browser. Import your private file first.');return;}const p=M.validate(saved.package);savedRevision=saved.revision;install(p);status('Loaded your saved browser copy. Snapshot date: '+p.captured_at+'. No live Drive refresh.');}));
   $('remember').addEventListener('click',()=>operation(async()=>{savedRevision=await M.save(library,savedRevision);status('Library saved on this browser. This is a private convenience copy; keep the original JSON as your backup.');}));
   $('forget').addEventListener('click',()=>operation(async()=>{await M.forget(savedRevision);savedRevision=null;status('Saved browser library removed. The current tab stays open; all attempt logs are untouched.');}));

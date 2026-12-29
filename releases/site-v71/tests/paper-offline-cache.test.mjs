@@ -27,7 +27,7 @@ function dispatch(handler, event, hook) {
   return response;
 }
 
-test('a workbench upgrade revalidates the retest desk, planner and private review together', async () => {
+async function installedShell() {
   const requests = new Map();
   const handlers = startWorker({ open: async name => ({
     addAll: async assets => {
@@ -39,7 +39,11 @@ test('a workbench upgrade revalidates the retest desk, planner and private revie
     }
   }) });
   await dispatch(handlers.install, {}, 'waitUntil');
+  return requests;
+}
 
+test('a workbench upgrade revalidates the retest desk, planner and private review together', async () => {
+  const requests = await installedShell();
   // An ordinary request can reuse a fresh HTTP response from the previous version.
   const workbench = [
     '/index.html', '/al-performance-command-centre.html', '/evidence-rules.js',
@@ -49,6 +53,13 @@ test('a workbench upgrade revalidates the retest desk, planner and private revie
     '/powerhouse/verification-ui.js', '/powerhouse/workspace-v12.js', '/study-library/app.js'
   ];
   assert.deepEqual(workbench.filter(path => !['no-cache', 'reload'].includes(requests.get(path))), []);
+});
+
+test('a first offline recovery needs the page and script even if neither was visited', async () => {
+  const files = await installedShell();
+  for (const file of ['recovery.html', 'recovery.js']) {
+    assert.equal(files.get('/study-library/' + file), 'no-store', file);
+  }
 });
 
 test('paper cache revision pins every bundled public file for both checkout line endings', async () => {
