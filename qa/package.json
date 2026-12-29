@@ -5,6 +5,7 @@
   "scripts": {
     "unit": "node run-unit.mjs",
     "browser": "playwright test",
+    "browser:v71": "playwright test --config v71/playwright.config.mjs",
     "demo": "node export-demo.mjs",
     "bench:evidence": "node bench-evidence.mjs"
   },
