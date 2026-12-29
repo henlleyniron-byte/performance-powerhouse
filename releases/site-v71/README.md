@@ -33,3 +33,16 @@ node --test tests/*.test.mjs
 The checks cover page metadata, delayed retests, stale snapshots, service worker integrity and earlier verification records. To review account-bound writes, see the matching [Worker route](../../hosted-source/app/api/powerhouse/route.ts) and [request tests](../../hosted-source/tests/request-security.test.mjs) in the maintained workbench.
 
 The static export contains no live account, journal database or cloud recovery service. Keep real study libraries and recovery files private. Report a defect with made-up data and a short reproduction.
+
+## Check a shared Practical Lab question
+
+Export with checks as above. With the QA dependencies installed, run the following inside the exported review directory. Use the path to your own clone in the first line.
+
+```sh
+qa=../performance-powerhouse/qa
+DOM_QA_PACKAGE="$(cd "$qa" && node -p "require.resolve('linkedom')")" node --test tests/practical-lab-sharing.test.mjs tests/paper-offline-cache.test.mjs
+```
+
+For a manual check, serve the exported `public` directory on loopback. Use a disposable profile and a fictional answer. Open `/practical-lab/?activity=phy-042`, save a draft, close the activity and choose **Share-safe view**. Open the question again. The prompt and study guidance should work without showing the answer form. Copy the activity’s clinic link and check that it includes `share=1`. Return to private view and check that your saved draft is still there.
+
+To check an existing installation, allow the new worker to finish installing while online, close the old tabs, then reopen the shared question offline. Check that the catalog opens and private progress stays hidden. External handbook links still require a connection.

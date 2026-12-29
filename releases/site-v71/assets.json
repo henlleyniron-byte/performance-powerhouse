@@ -292,8 +292,8 @@
     "gitBlob": "2781ec96b1ecb3d9345ed26be7e0bb9d5ed878b2"
   },
   "practical-lab/app.js": {
-    "source": "base",
-    "gitBlob": "d0b802071bf22fc2b48868b310a4048a7390fa10"
+    "source": "v71",
+    "gitBlob": "0fdefc67451174e87385c6757fd29cb1f114aa5e"
   },
   "practical-lab/clinic/V3_2_RELEASE_MANIFEST.json": {
     "source": "base",
@@ -561,7 +561,7 @@
   },
   "sw.js": {
     "source": "v71",
-    "gitBlob": "f8248394ce6fc43aab411b853b6a6915fb3b9f94"
+    "gitBlob": "0fb9b91c015b8239c091f173667cd6fcc8adcc5e"
   },
   "ui-theme/theme.css": {
     "source": "v70",
