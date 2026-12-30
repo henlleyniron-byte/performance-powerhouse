@@ -98,7 +98,7 @@ If the host check fails, record that as a launch failure. A Chromium run
 alone leaves the WebKit cases unverified.
 
 The suite serves the verified V71 files in memory on `127.0.0.1:4175`.
-It runs two scenarios on desktop Chromium, an emulated Pixel 7 and desktop
+It runs four scenarios on desktop Chromium, an emulated Pixel 7 and desktop
 WebKit. To run just the first on Chromium, append
 `-- --project=desktop-chromium -g "aborted replacement"` to the last command.
 
@@ -107,6 +107,16 @@ WebKit. To run just the first on Chromium, append
   its default must preserve both the earlier saved revision and the import.
 - A second tab saves another revision while the first tab is deciding.
   Confirming the old decision must leave the new revision available after reload.
+- An open draft blocks a replacement library. After exporting and clearing
+  that draft, choose the same library file again. Its prompts should load.
+- A temporary file read error interrupts a draft restore. Choose the same
+  download again. Its zero mark and blank total should return.
+
+To check the file pickers manually, use a disposable profile and the same
+file path for both selections. The picker clears its selection once it
+takes the file. Check the status message to see whether the import
+succeeded. Keep your original JSON and verify your draft download against
+its source library before clearing any work.
 
 These checks use disposable browser profiles with service workers blocked.
 They exercise local storage and focus behaviour. Check offline upgrades

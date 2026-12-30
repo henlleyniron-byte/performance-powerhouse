@@ -77,7 +77,23 @@
   function controls(){const recoveryInfo=document.getElementById('protected-save-info'),recoveryLink=document.getElementById('recovery-link');if(recoveryInfo)recoveryInfo.hidden=sharing;if(recoveryLink){if(sharing)recoveryLink.removeAttribute('href');else recoveryLink.setAttribute('href','./recovery.html');}$('forget').disabled=busy||sharing||!savedRevision;for(const id of ['import','load'])$(id).disabled=busy||sharing;for(const id of ['remember','export','close'])$(id).disabled=busy||sharing||!library;$('share').disabled=busy;$('share').setAttribute('aria-pressed',String(sharing));$('share').textContent=sharing?'Show private material':'Hide private material';$('views').hidden=sharing||!library;$('content').inert=busy;}
   async function operation(fn){if(busy||sharing||pendingRemoval)return;busy=true;controls();try{await fn();}catch(e){status(e?.message||'This operation failed. Your current import remains available.',true);}finally{busy=false;controls();}}
   function install(p,fromSaved=false){showingSaved=fromSaved;library=p;setDraft(null);mapId=p.heatmaps[0]?.id||'';compareId='';selectedUnit='';selectedYear='';referencePage=0;resourcePage=0;resourceFilter={query:'',subject:'all',kind:'all'};recallQuery='';recallIndex=0;render();}
-  $('import').addEventListener('change',()=>{const file=$('import').files?.[0];if(!file)return;operation(async()=>{if(hasPracticeWork())throw new Error('Export and clear your open practice draft before replacing the source library.');if(file.size>LIBRARY_BYTES)throw new Error('Choose a JSON file of 16 MB or less.');const p=M.parse(await file.text());install(p);status('Imported '+p.resources.length+' sources, '+p.heatmaps.length+' heatmap versions. Nothing uploaded or recorded as learner performance.');});});
+  // Keep the File for this read, but release the selection before validation.
+  // Otherwise choosing the same path after a blocked import can fire cancel.
+  function readSelection(input, accept){
+    return operation(()=>{
+      const file=input.files?.[0];
+      if(!file)return;
+      input.value='';
+      return accept(file);
+    });
+  }
+  $('import').addEventListener('change',()=>readSelection($('import'),async file=>{
+    if(hasPracticeWork())throw new Error('Export and clear your open practice draft before replacing the source library.');
+    if(file.size>LIBRARY_BYTES)throw new Error('Choose a JSON file of 16 MB or less.');
+    const p=M.parse(await file.text());
+    install(p);
+    status('Imported '+p.resources.length+' sources, '+p.heatmaps.length+' heatmap versions. Nothing uploaded or recorded as learner performance.');
+  }));
   $('load').addEventListener('click',()=>operation(async()=>{if(hasPracticeWork())throw new Error('Export and clear your practice draft before loading another source library.');const saved=await M.readSaved();if(!saved){savedRevision=null;status('No saved library on this browser. Import your private file first.');return;}const p=M.validate(saved.package);savedRevision=saved.revision;install(p,true);status('Loaded your saved browser copy. Snapshot date: '+p.captured_at+'. No live Drive refresh.');}));
   $('remember').addEventListener('click',()=>operation(async()=>{
     try{
@@ -252,7 +268,16 @@
   function practice(){
     const root=$('content');root.append(el('h2','One source. One attempt. One repair.'));
     const notice=el('div',undefined,'notice');notice.append(el('p','Start small: 2 minutes to choose the exact question, 6 to attempt, 3 to mark, 2 to identify the smallest repair, and 2 to plan your next closed-book check. Adjust the budget to the actual question. Reading, AI output and planned checks earn no marks.'),el('p','This scratchpad stays in this tab. Export the practice draft before closing or refreshing. “Remember library” saves sources only. Review the worksheet before entering anything in your canonical Notion Paper/Error Engine.'));root.append(notice);
-    const filters=el('div',undefined,'filters'),picker=el('div'),importLabel=el('label','Restore an exported practice draft'),draftInput=el('input');draftInput.type='file';draftInput.accept='.json,application/json';draftInput.addEventListener('change',()=>operation(async()=>{if(hasPracticeWork())throw new Error('Export and clear the current practice draft before restoring another.');const file=draftInput.files?.[0];if(!file)return;if(file.size>DRAFT_BYTES)throw new Error('Practice draft is too large.');const restored=P.parse(library,await file.text());setDraft(restored,true);render();status('Private practice draft restored. It remains self-reported and has not been sent to another app.');}));importLabel.append(draftInput);
+    const filters=el('div',undefined,'filters'),picker=el('div'),importLabel=el('label','Restore an exported practice draft'),draftInput=el('input');draftInput.type='file';draftInput.accept='.json,application/json';
+    draftInput.addEventListener('change',()=>readSelection(draftInput,async file=>{
+      if(hasPracticeWork())throw new Error('Export and clear the current practice draft before restoring another.');
+      if(file.size>DRAFT_BYTES)throw new Error('Practice draft is too large.');
+      const restored=P.parse(library,await file.text());
+      setDraft(restored,true);
+      render();
+      status('Private practice draft restored. It remains self-reported and has not been sent to another app.');
+    }));
+    importLabel.append(draftInput);
     const drawPicker=()=>{if(sharing)return;picker.replaceChildren();const targets=P.originalTargets(library).filter(t=>(practiceSubject==='all'||t.subject===practiceSubject)&&M.matches(t.title+' '+t.prompt,practiceQuery));const options=targets.map(t=>[t.id,t.subject+' · '+t.title+' · '+t.prompt.slice(0,90)]);let chosen=targets[0]?.id;const wrap=selectField('Source-authored practice prompts',options,chosen||'',v=>{chosen=v;});picker.append(el('p',targets.length+' original practice prompts match. These are not national paper questions. To practise a national question, use a reference card in Heatmaps.','notes'),wrap);const choose=button('Use selected practice prompt',()=>{const target=targets.find(x=>x.id===chosen);if(target)choosePractice(target);});choose.disabled=!targets.length;picker.append(choose);};
     filters.append(selectField('Practice subject',subjectOptions.slice(0,4),practiceSubject,v=>{practiceSubject=v;drawPicker();}),inputField('Find original practice',practiceQuery,v=>{practiceQuery=v;drawPicker();}));root.append(filters,picker,importLabel);drawPicker();
     if(!draft)return;
