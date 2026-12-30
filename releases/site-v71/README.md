@@ -37,6 +37,8 @@ node --test
 
 In PowerShell, replace the `export` line with `$env:DOM_QA_PACKAGE = (Resolve-Path qa/node_modules/linkedom/worker.js).Path`. Without this variable, Node skips the DOM cases. Expect 23 test files and 207 tests with **zero failures and zero skips** on this revision.
 
+If the exporter reports a missing test, page or tracker declaration, check that the source files come from the same checkout. The exporter reads the review inputs before creating the destination, so you can correct an input error and repeat the command with the same unused path. A disk error during writing can leave a partial export. In that case, keep the folder for inspection and choose a new path.
+
 The checks cover page metadata, delayed retests, stale snapshots, service worker integrity and earlier verification records. To review account-bound writes, see the matching [Worker route](../../hosted-source/app/api/powerhouse/route.ts) and [request tests](../../hosted-source/tests/request-security.test.mjs) in the maintained workbench.
 
 The static export contains no live account, journal database or cloud recovery service. Keep real study libraries and recovery files private. Report a defect with made-up data and a short reproduction.

@@ -113,6 +113,42 @@ def review_suites(releases):
     return selected
 
 
+def review_files(suites):
+    """Read the inputs needed by the review tests before creating the destination."""
+    verified = {}
+    # The tracker isolation test reads these public declarations as text.
+    # No database or application environment is opened.
+    public_source = ROOT / "hosted-source"
+    for name, identity in {
+        "db/schema.ts": "ccca45ce75495e9c9548ffaafdf9a1e7b6d6e79e",
+        "app/api/study-tracker/route.ts": "3da34229881aacff1b51b6184b86448f27b363b2",
+    }.items():
+        source = public_source / name
+        if (source.is_symlink() or not source.is_file()
+                or not source.resolve().is_relative_to(public_source.resolve())):
+            raise ValueError(f"Missing or unexpected tracker source: {name}")
+        content = match(source.read_bytes(), identity)
+        if content is None:
+            raise ValueError(f"Missing or changed tracker source: {name}")
+        verified[PurePosixPath(name)] = content
+
+    pages = RELEASE / "app"
+    if pages.is_symlink() or not pages.is_dir():
+        raise ValueError("Missing or unexpected page directory: app")
+    for source in sorted(pages.iterdir()):
+        if source.is_symlink() or not source.is_file() or source.suffix != ".tsx":
+            raise ValueError(f"Unexpected page source: {source.name}")
+        verified[PurePosixPath("app", source.name)] = source.read_bytes()
+    # rendered-html.test.mjs reads both files directly.
+    for name in ("app/layout.tsx", "app/page.tsx"):
+        if PurePosixPath(name) not in verified:
+            raise ValueError(f"Missing page source: {name}")
+
+    for name, source in suites.items():
+        verified[PurePosixPath("tests", name)] = source.read_bytes()
+    return verified
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, help="New directory for verified static assets")
@@ -122,42 +158,21 @@ def main():
         parser.error("--with-checks needs --out")
     suites = review_suites(ROOT / "releases") if args.with_checks else {}
     files = assemble()
+    if args.with_checks:
+        review = review_files(suites)
+        files_to_write = {PurePosixPath("public") / path: data for path, data in files.items()}
+        files_to_write.update(review)
+    else:
+        files_to_write = files
     if args.out is not None:
         # Never reuse an existing folder, even when it appears empty.
         args.out.mkdir(exist_ok=False)
-        for relative, data in files.items():
-            file = (args.out / "public" if args.with_checks else args.out) / relative
+        for relative, data in files_to_write.items():
+            file = args.out / relative
             file.parent.mkdir(parents=True, exist_ok=True)
             with file.open("xb") as stream:
                 stream.write(data)
         if args.with_checks:
-            # The tracker isolation test reads these public declarations as text.
-            # No database or application environment is opened.
-            for name, identity in {
-                "db/schema.ts": "ccca45ce75495e9c9548ffaafdf9a1e7b6d6e79e",
-                "app/api/study-tracker/route.ts": "3da34229881aacff1b51b6184b86448f27b363b2",
-            }.items():
-                public_source = ROOT / "hosted-source"
-                source = public_source / name
-                if source.is_symlink() or not source.resolve().is_relative_to(public_source.resolve()):
-                    raise ValueError("Unexpected source path")
-                content = match(source.read_bytes(), identity)
-                if content is None:
-                    raise ValueError(f"Missing or changed tracker source: {name}")
-                target = args.out / name
-                target.parent.mkdir(exist_ok=True, parents=True)
-                with target.open("xb") as stream:
-                    stream.write(content)
-            for source in (RELEASE / "app").iterdir():
-                if source.is_symlink() or not source.is_file() or source.suffix != ".tsx":
-                    raise ValueError(f"Unexpected page source: {source.name}")
-                target = args.out / "app" / source.name
-                with target.open("xb") as stream:
-                    stream.write(source.read_bytes())
-            (args.out / "tests").mkdir()
-            for name, source in suites.items():
-                with (args.out / "tests" / name).open("xb") as stream:
-                    stream.write(source.read_bytes())
             print(f"Included {len(suites)} test files for review.")
     print(f"Verified {len(files)} public assets for Powerhouse V71.")
 
