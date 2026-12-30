@@ -157,8 +157,18 @@
   function reviewer(){
     const snapshot=window.PowerhouseVerificationDesk?.snapshot?.();
     if(!snapshot?.readable||!globalThis.PowerhouseRecordReview?.forLedger)return a=>({kind:'repair',source:a.id,label:'Verification paused · open Repairs'});
-    const reminders = scheduledEvidence().reminders ?? state.retests;
-    return PowerhouseRecordReview.forLedger(state.attempts,reminders,snapshot,todayISO(),globalThis.PowerhouseVerification?.assess);
+    const {reminders = state.retests, disputedSources} = scheduledEvidence();
+    const review = PowerhouseRecordReview.forLedger(state.attempts,reminders,snapshot,todayISO(),globalThis.PowerhouseVerification?.assess);
+    if (!disputedSources?.size) return review;
+    // Keep the original links for verification. The fallback ledger must
+    // not infer readiness or completion from a disputed practice check.
+    return attempt => {
+      const result = review(attempt);
+      if (result.kind === 'repair' || !disputedSources.has(result.source) ||
+          (Object.hasOwn(snapshot.records, result.source) && snapshot.records[result.source])) return result;
+      return {kind:'repair', source:result.source, label:'Review retest link in Repairs',
+        next:'Export a backup before editing the original or its check.'};
+    };
   }
   function filtered(reviewState=reviewer()){const search=filters.search.trim().toLowerCase(),floor=filters.range==='all'?'0000-00-00':M.shift(todayISO(),1-Number(filters.range));const rows=state.attempts.filter(a=>(!filters.record||a.id===filters.record)&&(filters.subject==='all'||a.subject===filters.subject)&&(filters.type==='all'||a.type===filters.type)&&(filters.error==='all'||(filters.error==='clean'?!a.error:a.error===filters.error))&&a.date>=floor&&a.date<=todayISO()&&(filters.stage==='all'||reviewState(a).kind===filters.stage)&&(!search||(a.question+' '+(getTopic(a.topicKey)?.name||'')+' '+(a.note||'')).toLowerCase().includes(search)));const newest=(a,b)=>String(b.date+b.createdAt).localeCompare(String(a.date+a.createdAt));return rows.sort(filters.sort==='oldest'?(a,b)=>-newest(a,b):filters.sort==='loss'?(a,b)=>(b.total-b.earned)-(a.total-a.earned)||newest(a,b):filters.sort==='subject'?(a,b)=>a.subject.localeCompare(b.subject)||newest(a,b):newest);}
 

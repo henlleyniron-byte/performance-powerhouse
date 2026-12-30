@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import assert from 'node:assert/strict';
 import '../public/evidence-rules.js';
+import '../public/data-safety/safe-store.js';
+import '../public/powerhouse/verification.js';
 import '../public/powerhouse/model.js';
 import '../public/data-safety/powerhouse-record-review.js';
 import '../public/powerhouse/planning.js';
@@ -139,4 +141,169 @@ test('ledger filters and the older dashboard follow a replacement without changi
   assert.equal(context.state.retests[0].due, '2028-03-05');
   context.state = restored(false);
   assert.deepEqual([...read()], ['ready', '2028-03-01']);
+});
+
+function ledgerFor(state, records = {}, day = '2028-03-19') {
+  // A local copy can contain incomplete or inconsistent claims that a new
+  // backup import rejects. Exercise the real table filter on that copy.
+  globalThis.TrinityStore.core(state);
+  const context = {
+    state, PowerhouseEvidence:E, PowerhouseRecordReview:globalThis.PowerhouseRecordReview,
+    PowerhouseVerification:globalThis.PowerhouseVerification,
+    todayISO:() => day, window:{PowerhouseVerificationDesk:{snapshot:() => ({readable:true, records})}},
+    filters:{search:'', range:'all', subject:'all', type:'all', error:'all'}
+  };
+  const script = section('index.html', 'let checkedSchedule;', 'function openRetestDesk(') +
+    section('powerhouse/app.js', 'function reviewer()', 'function renderLedger(');
+  return runInNewContext(script + '(stage => {filters.stage=stage; return filtered().map(a => a.id);})', context);
+}
+
+for (const [name, damage] of [
+  ['lost marks', data => { data.attempts[1] = {...transfer, earned:1}; }],
+  ['missing completion day', data => { delete data.retests[1].completedAt; }],
+  ['reused answer', data => { data.retests.push({...data.retests[1], id:'again'}); }],
+  ['undated duplicate', data => { data.retests.push({...data.retests[1], id:'again', completedAt:null}); }]
+]) {
+  test('review a disputed transfer with ' + name + ' without blocking its neighbour', () => {
+    const data = restored(true);
+    damage(data);
+    data.attempts.push({...original, id:'other'});
+    data.retests.push({id:'third', sourceAttemptId:'other', stage:1, topicKey, due:'2028-03-01'});
+    const before = JSON.stringify(data);
+    const filter = ledgerFor(data);
+    assert.deepEqual([...filter('ready')], ['other']);
+    assert.deepEqual([...filter('repair')].sort(), ['a','b']);
+    const {schedule, transfers} = E.scheduleEvidence(data.attempts, data.retests, '2028-03-19');
+    assert.equal(transfers.size, 0);
+    assert.equal(schedule[1].evidenceConflict, true);
+    assert.equal(E.retestDecision({...transfer, date:'2028-03-19'}, schedule, data.attempts, true).reason, 'conflict');
+    assert.deepEqual(suggestions(data, '2028-03-19').map(card => card.id), ['core-retest:third:2028-03-01']);
+    assert.deepEqual(globalThis.PowerhousePlanning.candidates(data.attempts, data.retests, '2028-03-19')
+      .filter(t => t.type === 'retest').map(t => t.id), ['third']);
+    assert.equal(JSON.stringify(data), before);
+  });
+}
+
+test('a disputed delayed result is not labelled recorded and keeps its valid transfer', () => {
+  const data = restored(true);
+  data.attempts.push({...delayed, date:'2028-03-15', unaided:false});
+  Object.assign(data.retests[0], {completedAt:'2028-03-15', completedByAttemptId:'c'});
+  const filter = ledgerFor(data);
+  assert.deepEqual([...filter('recorded')], []);
+  assert.deepEqual([...filter('repair')].sort(), ['a','b','c']);
+  const {transfers, proven} = E.scheduleEvidence(data.attempts, data.retests, '2028-03-19');
+  assert.equal(transfers.get('a'), data.retests[1]);
+  assert.deepEqual([...proven], [data.retests[1]]);
+});
+
+test('date-only history and a valid older link still reach their own practice filters', () => {
+  const data = restored(true);
+  data.attempts[1] = {...transfer, sourceAttemptId:null};
+  data.retests[0].completedAt = '2028-03-10';
+  assert.deepEqual([...ledgerFor(data, {}, '2028-03-11')('waiting')].sort(), ['a','b']);
+  assert.deepEqual([...ledgerFor(data, {}, '2028-03-12')('ready')].sort(), ['a','b']);
+});
+
+test('a separate verification chain still uses its seven-day rule and key hold', () => {
+  const data = restored(true);
+  data.attempts.push({...transfer, id:'retry', type:'reattempt', date:'2028-03-02', question:original.question});
+  data.retests[1].completedByAttemptId = 'missing';
+  const chain = {originalId:'a', skill:'sign', diagnosis:'wrong direction', repair:'redraw',
+    markingSource:'checked example', reattemptId:'retry', transferId:'b', confirmSkill:true};
+  assert.equal(ledgerFor(data, {a:chain}, '2028-03-14')('waiting').length, 3);
+  assert.equal(ledgerFor(data, {a:chain}, '2028-03-15')('ready').length, 3);
+  assert.equal(ledgerFor(data, {a:{...chain, keyHold:true}})('repair').length, 3);
+});
+
+for (const file of ['index.html', 'al-performance-command-centre.html']) {
+  test(file + ' does not award or replace disputed proof when saving a note', () => {
+    const handlers = section(file, 'function completeEligibleRetests(', 'function actionableRetests(');
+    for (const kind of ['missing day', 'duplicate', 'missing answer', 'failed', 'valid']) {
+      const state = restored(true);
+      const claim = state.retests[1];
+      if (kind === 'missing day') delete claim.completedAt;
+      if (kind === 'duplicate') state.retests.push({...claim, id:'again', completedAt:null});
+      if (kind === 'missing answer') claim.completedByAttemptId = 'absent';
+      if (kind === 'failed') state.attempts[1] = {...transfer, earned:1, error:'M'};
+      const originalRows = JSON.stringify(state.retests);
+      const context = {state, PowerhouseEvidence:E, uid:() => assert.fail('unexpected ID'),
+        privateRetests:() => true, window:{}, confirm:() => assert.fail('unexpected change')};
+      runInNewContext(handlers, context);
+      const edit = {...state.attempts[1], note:'Rechecked units'};
+      const closed = context.completeEligibleRetests(edit, [original,edit]);
+      const after = context.state;
+      const valid = kind === 'valid';
+      assert.equal(closed, valid, kind);
+      assert.equal(E.scheduleEvidence(after.attempts, after.retests, '2028-03-19').proven.size, +valid, kind);
+      assert.equal(JSON.stringify(after.retests), originalRows, kind);
+      assert.equal(after.attempts[1].note, edit.note);
+    }
+  });
+}
+
+test('saving a delayed check rechecks cross-original claims on both answers', () => {
+  const data = restored(true);
+  const final = {...delayed, date:'2028-03-13'};
+  data.attempts.push(final, {...original, id:'other'});
+  Object.assign(data.retests[0], {completedAt:final.date, completedByAttemptId:final.id});
+  assert.equal(E.creditedCheck(final, data.attempts, data.retests), true);
+  for (const row of data.retests) {
+    const duplicate = {...row, id:'also', sourceAttemptId:'other', completedAt:null};
+    for (const rows of [[duplicate,...data.retests], [...data.retests,duplicate]]) {
+      assert.equal(E.creditedCheck(final, data.attempts, rows), false);
+      assert.equal(E.creditedCheck(transfer, data.attempts, rows), row.stage === 2);
+    }
+  }
+});
+
+test('removing a real answer reopens the same transfer without reserving a missing ID', () => {
+  const data = restored(true);
+  const rows = E.rebuildRetests([original], data.retests, () => assert.fail('unexpected ID'),
+    {id:transfer.id}, data.attempts);
+  assert.deepEqual(rows.map(r => r.id), ['two','one']);
+  assert.ok(rows.every(r => !r.completedByAttemptId));
+  assert.deepEqual(E.actionableRetests(rows).map(r => r.id), ['one']);
+});
+
+test('a new check cannot silently take an incomplete or missing link', () => {
+  const next = {...transfer, id:'new', question:'Fictional wave D', date:'2028-03-21'};
+  for (const defect of [{completedAt:null}, {completedByAttemptId:'absent'}]) {
+    const data = restored(true);
+    Object.assign(data.retests[1], defect);
+    const before = JSON.stringify(data.retests);
+    const attempts = [...data.attempts,next];
+    const rows = E.rebuildRetests(attempts, data.retests, () => assert.fail('unexpected ID'), next, data.attempts);
+    assert.equal(JSON.stringify(rows), before);
+    assert.equal(E.creditedCheck(next, attempts, rows), false);
+    assert.equal(E.creditedCheck(transfer, attempts, rows), false);
+  }
+});
+
+test('a changed mark alongside a note still reopens the check', () => {
+  const data = restored(true);
+  const edit = {...transfer, earned:0, error:'M', note:'Corrected the mark'};
+  const attempts = [original,edit];
+  const rows = E.rebuildRetests(attempts, data.retests, () => assert.fail('unexpected ID'), edit, data.attempts);
+  assert.equal(E.creditedCheck(edit, attempts, rows), false);
+  assert.deepEqual(E.actionableRetests(rows).map(row => row.id), ['one']);
+});
+
+test('removing an original or its incomplete answer leaves no dangling reminder', () => {
+  const data = restored(true);
+  const broken = data.retests[1];
+  broken.completedAt = null;
+  const other = {...original, id:'other'};
+  const neighbour = {...broken, id:'third', sourceAttemptId:other.id, completedByAttemptId:null};
+  data.attempts.push(other);
+  data.retests.push(neighbour);
+  const saved = JSON.stringify(data);
+  for (const id of [original.id, transfer.id]) {
+    const attempts = data.attempts.filter(a => a.id !== id);
+    const retests = E.rebuildRetests(attempts, data.retests, () => assert.fail('unexpected ID'), {id}, data.attempts);
+    assert.ok(retests.includes(neighbour));
+    assert.deepEqual(retests.map(r => r.id), id === original.id ? ['third'] : ['two','one','third']);
+    E.validateBackup({attempts,retests,ratings:{}}, [topicKey], ['physics'],
+      ['topic-question','fresh-transfer','delayed-retest'], ['M'], '2028-03-19');
+    assert.equal(JSON.stringify(data), saved);
+  }
 });

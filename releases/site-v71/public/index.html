@@ -3262,7 +3262,7 @@ function openAttemptDialog(key = '', type = 'topic-question', selectedSubject = 
 
 function completeEligibleRetests(attempt, attempts) {
   if (!rebuildRetests(attempts, attempt)) return null;
-  return state.retests.some(row => row.completedByAttemptId === attempt.id);
+  return PowerhouseEvidence.creditedCheck?.(attempt, attempts, state.retests) ?? false;
 }
 
 // Remember the exact in-memory row created by this editor. An imported,

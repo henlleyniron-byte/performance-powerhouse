@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 test("renders the V71 Practice &amp; Recall metadata and seven-stage cycle", async () => {
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
@@ -49,7 +52,7 @@ test("ships the current core, Community Share, PWA shell and Physics Intelligenc
   assert.equal(manifest.start_url, "./");
   assert.equal(manifest.name, "A/L Performance Powerhouse V71");
   assert.equal(manifest.short_name, "Powerhouse V71");
-  assert.match(serviceWorker, /powerhouse-v11-practice-review-/);
+  assert.match(serviceWorker, /\.\/evidence-rules\.js/);
   assert.match(serviceWorker, /community-share\.html/);
   assert.match(physicsModule, /Physics Intelligence \| Performance Powerhouse/i);
   assert.match(physicsModule, /href="\.\.\/index\.html"/i);
@@ -78,4 +81,23 @@ test("ships the native Study Tracker with isolated persistence and migration sup
   assert.match(schema, /primaryKey\(\{ columns: \[table\.userId, table\.id\] \}\)/);
   assert.match(api, /where\(eq\(studySessions\.userId, identity\.userId\)\)/);
   assert.match(api, /target: \[studySessions\.userId, studySessions\.id\]/);
+});
+
+test("the offline cache revision matches a fresh V71 export", async () => {
+  // The exporter writes canonical bytes, including on Windows. Use their
+  // Git blob IDs in path order, excluding the worker that embeds the key.
+  const root = fileURLToPath(new URL("../public/", import.meta.url));
+  const entries = await readdir(root, {recursive:true, withFileTypes:true});
+  const files = entries.filter(entry => entry.isFile())
+    .map(entry => relative(root, join(entry.parentPath, entry.name)).split(sep).join("/"))
+    .filter(name => name !== "sw.js" && !name.split("/").some(part => part.startsWith(".")));
+  const version = createHash("sha256");
+  for (const path of files.sort()) {
+    const bytes = await readFile(join(root, path));
+    const blob = createHash("sha1").update("blob " + bytes.length + "\0").update(bytes).digest("hex");
+    version.update(blob);
+  }
+  const expected = "powerhouse-local-" + version.digest("hex").slice(0, 16);
+  const worker = await readFile(join(root, "sw.js"), "utf8");
+  assert.equal(worker.match(/^const CACHE='([^']+)'/)?.[1], expected);
 });

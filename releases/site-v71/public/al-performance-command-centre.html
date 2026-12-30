@@ -2274,11 +2274,11 @@ function openAttemptDialog(key = '', type = 'topic-question', sourceId = '') {
 
 function completeEligibleRetests(attempt, attempts) {
   rebuildRetests(attempts, attempt);
-  return state.retests.some(row => row.completedByAttemptId === attempt.id);
+  return PowerhouseEvidence.creditedCheck?.(attempt, attempts, state.retests) ?? false;
 }
 
 function rebuildRetests(attempts = state.attempts, change = null) {
-  const retests = PowerhouseEvidence.rebuildRetests(attempts, state.retests, uid, change);
+  const retests = PowerhouseEvidence.rebuildRetests(attempts, state.retests, uid, change, state.attempts);
   state = { ...state, attempts, retests };
 }
 

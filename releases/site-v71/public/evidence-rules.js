@@ -126,15 +126,23 @@ globalThis.PowerhouseEvidence = Object.freeze({
     return String(text || '').normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
   },
   rebuildRetests(attempts, previous, makeId, change = null, previousAttempts = []) {
-    const edited = change && previousAttempts.find(a => a.id === change.id);
+    const before = new Map(previousAttempts.map(a => [a.id, a]));
+    const edited = change && before.get(change.id);
+    const next = edited && attempts.find(a => a.id === edited.id);
+    const removed = edited && !next && edited.id;
+    // Keep an annotation-only edit from recalculating restored links.
+    if (next && next.note !== edited.note && Object.keys({...edited, ...next}).every(key =>
+        key === 'note' || key === 'updatedAt' || edited[key] === next[key])) return previous;
     const historical = this.completedLinks(previous);
-    // Keep disputed claims intact. An incidental edit must not resolve a
-    // duplicated answer ID by silently awarding it to the first matching slot.
+    // A missing answer, undated claim or duplicate must not pick up
+    // credit on replay. Check the pre-edit IDs so an explicit removal
+    // of an existing answer can still reopen its original.
     const seen = new Set(), disputed = new Set();
     for (const row of previous) {
-      if (!this.hasProof(row)) continue;
-      if (seen.has(row.completedByAttemptId)) disputed.add(row.completedByAttemptId);
-      seen.add(row.completedByAttemptId);
+      const id = row.completedByAttemptId;
+      if (!id || id === removed) continue;
+      if (!row.completedAt || seen.has(id) || (before.size && !before.has(id))) disputed.add(id);
+      seen.add(id);
     }
     const disputedSources = new Set(previous.filter(row => disputed.has(row.completedByAttemptId))
       .map(row => row.sourceAttemptId));
@@ -155,7 +163,15 @@ globalThis.PowerhouseEvidence = Object.freeze({
     const sourceFor = a => a.sourceAttemptId || (a.id !== change?.id && historical[a.id]);
     const existing = new Map();
     const result = previous.map((row, index) => {
-      if ((affected && !affected.has(row.sourceAttemptId)) || disputedSources.has(row.sourceAttemptId)) return row;
+      if (removed && row.sourceAttemptId === removed) return null;
+      if (affected && !affected.has(row.sourceAttemptId)) return row;
+      if (disputedSources.has(row.sourceAttemptId)) {
+        // A separate disputed slot must not keep a reference to a deleted answer.
+        if (!removed || row.completedByAttemptId !== removed) return row;
+        const pending = {...row, completedAt:null};
+        delete pending.completedByAttemptId;
+        return pending;
+      }
       const key = row.sourceAttemptId + '|' + row.stage;
       if (!existing.has(key)) existing.set(key, []);
       existing.get(key).push({ row, index });
@@ -268,6 +284,21 @@ globalThis.PowerhouseEvidence = Object.freeze({
     // Empty slots belong to originals that were deleted or corrected to full credit.
     return result.filter(Boolean);
   },
+  // A disputed link stays on disk. Its ID alone must not trigger a
+  // successful-save message, even when editing the linked answer itself.
+  creditedCheck(attempt, attempts, retests) {
+    const row = retests.find(item => item.completedByAttemptId === attempt.id);
+    if (!row || row.completedAt !== attempt.date) return false;
+    // Recheck only this original's answers, including any competing
+    // claims elsewhere. Validating the whole history here delays saving.
+    const ids = new Set();
+    for (const item of retests) {
+      if (item.sourceAttemptId === row.sourceAttemptId && item.completedByAttemptId) ids.add(item.completedByAttemptId);
+    }
+    const claims = retests.filter(item => ids.has(item.completedByAttemptId));
+    const records = attempts.filter(item => item.id === row.sourceAttemptId || ids.has(item.id));
+    return this.scheduleEvidence(records, claims, attempt.date).proven.has(row);
+  },
   hasProof(row) {
     return Boolean(row.completedAt && row.completedByAttemptId);
   },
@@ -373,8 +404,10 @@ globalThis.PowerhouseEvidence = Object.freeze({
     const proven = new Set(), transfers = new Map(), uses = new Map();
     const completed = [[], []];
     for (const row of retests) {
-      if (!row || !this.hasProof(row) || ![1, 2].includes(row.stage)) continue;
-      completed[row.stage - 1].push(row);
+      // An undated claim still ties up the answer ID. A date on its own
+      // is history and does not claim any answer.
+      if (!row?.completedByAttemptId || ![1, 2].includes(row.stage)) continue;
+      if (row.completedAt) completed[row.stage - 1].push(row);
       uses.set(row.completedByAttemptId, (uses.get(row.completedByAttemptId) || 0) + 1);
     }
     for (const group of completed) {
@@ -401,7 +434,7 @@ globalThis.PowerhouseEvidence = Object.freeze({
     // Only project pending dates. Keep later deadlines and all saved links.
     const starts = [null, new Map(), new Map()];
     const reminders = retests.map(row => {
-      if (!row || this.hasProof(row)) return row;
+      if (!row || row.completedByAttemptId) return row;
       const base = row.stage === 1 ? byId.get(row.sourceAttemptId)?.date
         : row.stage === 2 ? transfers.get(row.sourceAttemptId)?.completedAt : null;
       if (typeof base !== 'string' || typeof row.due !== 'string') return row;
@@ -419,11 +452,13 @@ globalThis.PowerhouseEvidence = Object.freeze({
     });
     // Keep the original claims for the ledger's link checks. The practice
     // schedule must not count inconsistent claims as passes.
+    const disputedSources = new Set();
     const schedule = reminders.map(row => {
-      if (!row || !this.hasProof(row) || proven.has(row)) return row;
+      if (!row?.completedByAttemptId || proven.has(row)) return row;
+      disputedSources.add(row.sourceAttemptId);
       return {...row, completedAt:null, evidenceConflict:true};
     });
-    return {proven, transfers, byId, schedule, reminders};
+    return {proven, transfers, byId, schedule, reminders, disputedSources};
   },
   // Resolve ordering only within the chosen calendar day. A tie away from
   // the selected instant is harmless. A missing time on that day is not.
