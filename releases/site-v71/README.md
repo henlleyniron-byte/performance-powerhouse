@@ -81,7 +81,28 @@ Enter a mark of zero and an answer in Sinhala or Tamil. Export the draft. In a s
 
 Drafts keep their existing limit of 100,000 UTF-16 code units of JSON. The picker allows up to 300,000 bytes before decoding so multilingual text can fit. Files above 100,000 bytes need this version to reopen. If even compact JSON exceeds the text limit, the full download is for manual recovery. Keep the tab open and save a private worksheet as well. The unsaved-work warning stays active.
 
-### Test removal in a real browser
+### Check a corrected mark
+
+In a disposable profile, mark a fictional answer 2/4 and prepare a repair
+prompt. Change the earned mark to 0. The old prompt should disappear and
+the marking box should clear. A worksheet should say **DRAFT / PLAN** and
+show **0/4**. Export the draft, clear it and restore the download. Check
+the zero and the unticked box before reviewing the answer and confirming
+the mark again. The new prompt should use 0/4.
+
+Changing the answer, available marks or marking source also clears the
+marking declaration. A different source requires a fresh source check.
+Withdrawing the attempt declaration withdraws the marking too. Changing
+a planned retest interval alone keeps the mark. Earlier exports keep
+their old declarations, so review them before relying on them.
+
+To test withdrawal with the keyboard, clear the first retest interval.
+Focus the marking box and press Space. It should stay unchecked and
+the old prompt should disappear. Press Space again. The interval error
+should appear and the box should stay unchecked. Enter a valid interval
+and confirm the mark again. The error should clear.
+
+### Test the Study Library in a real browser
 
 From the repository root, use the locked QA packages and the V71 browser
 suite. Skip the installation steps if these versions are already available.
@@ -98,8 +119,8 @@ If the host check fails, record that as a launch failure. A Chromium run
 alone leaves the WebKit cases unverified.
 
 The suite serves the verified V71 files in memory on `127.0.0.1:4175`.
-It runs four scenarios on desktop Chromium, an emulated Pixel 7 and desktop
-WebKit. To run just the first on Chromium, append
+It runs five scenarios on desktop Chromium, an emulated Pixel 7 and desktop
+WebKit. To run just the removal check on Chromium, append
 `-- --project=desktop-chromium -g "aborted replacement"` to the last command.
 
 - After a successful write request, the test aborts the transaction for
@@ -111,6 +132,9 @@ WebKit. To run just the first on Chromium, append
   that draft, choose the same library file again. Its prompts should load.
 - A temporary file read error interrupts a draft restore. Choose the same
   download again. Its zero mark and blank total should return.
+- Correct a marked 2/4 to 0/4. Check the draft download, worksheet and
+  restored prompt as described above. To isolate this scenario, run
+  `npm run browser:v71 --prefix qa -- correct-mark.spec.mjs` from the root.
 
 To check the file pickers manually, use a disposable profile and the same
 file path for both selections. The picker clears its selection once it

@@ -284,12 +284,74 @@
     const box=el('section',undefined,'practice-workspace');box.append(el('h3',draft.target.title),el('p',draft.target.subject+' · '+draft.target.unit+' · '+draft.target.status,'notes'),el('p',draft.target.kind==='reference'?'Topic locator, not exact question wording. Open the original paper, verify the question and bring its scheme before marking.':'Original source-authored practice; model cues are not an official scheme.','notes'),el('p',draft.target.prompt,'recall-question'));if(draft.target.source_url)box.append(link('Open exact source',draft.target.source_url));
     const output=el('div'),cueHost=el('div');
     const invalidate=()=>output.replaceChildren();
-    const field=(label,key,type,max)=>{const wrap=el('label',label,'practice-field'),i=el(type==='textarea'?'textarea':'input');i.id='practice-'+key;if(type!=='textarea')i.type=type;else i.rows=key==='answer'?8:3;if(type==='number')i.step=key==='guesses'?'1':'any';if(max)i.maxLength=max;i.value=draft[key]??'';i.addEventListener('input',()=>{if(sharing)return;draft[key]=type==='number'?(i.value.trim()===''?null:Number(i.value)):i.value;if(key==='answer'){draft.marked=false;marked.checked=false;}invalidate();});wrap.append(i);return wrap;};
+    // A marking declaration belongs to one answer, score and marking source.
+    // Keep the work itself, including a zero, when asking for a fresh check.
+    function reviewMarking(key){
+      const changedSource=key==='marking_source' && draft.sourceReady;
+      if(changedSource) draft.sourceReady=sourceReady.checked=false;
+      if(!draft.marked && !changedSource)return;
+      draft.marked=marked.checked=false;
+      status(changedSource
+        ? 'Marking source changed. Check the source and confirm your marking again.'
+        : 'Review your marks and confirm your marking again.');
+    }
+    const field=(label,key,type,max)=>{
+      const wrap=el('label',label,'practice-field'),i=el(type==='textarea'?'textarea':'input');
+      i.id='practice-'+key;
+      if(type!=='textarea')i.type=type;else i.rows=key==='answer'?8:3;
+      if(type==='number')i.step=key==='guesses'?'1':'any';
+      if(max)i.maxLength=max;
+      i.value=draft[key]??'';
+      i.addEventListener('input',()=>{
+        if(sharing)return;
+        const value=type==='number'?(i.value.trim()===''?null:Number(i.value)):i.value;
+        if(draft[key]!==value && ['answer','earned','total','marking_source'].includes(key)){
+          reviewMarking(key);
+        }
+        draft[key]=value;
+        invalidate();
+      });
+      wrap.append(i);
+      return wrap;
+    };
     box.append(field('Your original answer · write before revealing cues','answer','textarea',20000));
     const dates=el('div',undefined,'filters');dates.append(field('Attempt date · Colombo','date','date'),field('Actual minutes','minutes','number'),field('Actual earned marks','earned','number'),field('Actual available marks','total','number'),field('Guessed questions','guesses','number'));box.append(dates,field('Exact marking source / page / reference','marking_source','textarea',2000),field('One observed error from marking','error','textarea',2000),field('Smallest repair to reconstruct independently','repair','textarea',3000));
     const declarations=el('fieldset');declarations.append(el('legend','Declare only what you actually did'));
-    function declaration(label,key){const wrap=el('label',undefined,'practice-check'),cb=el('input');cb.type='checkbox';cb.id='practice-'+key;cb.checked=draft[key];cb.addEventListener('change',()=>{if(sharing)return;const old=draft[key];draft[key]=cb.checked;if(key==='marked'){try{P.validate(library,draft);}catch(e){draft[key]=old;cb.checked=old;status(e.message,true);}}invalidate();});wrap.append(cb,document.createTextNode(label));declarations.append(wrap);return cb;}
-    declaration('I completed an attempt before revealing source cues','attempted');declaration('My original attempt was unaided','unaided');const marked=declaration('I strictly marked my actual answer using the stated source','marked');declaration('I have the exact question and scheme/NIE excerpt to attach to AI','sourceReady');box.append(declarations);
+    function declaration(label,key){
+      const wrap=el('label',undefined,'practice-check'),cb=el('input');
+      cb.type='checkbox';
+      cb.id='practice-'+key;
+      cb.checked=draft[key];
+      cb.addEventListener('change',()=>{
+        if(sharing)return;
+        const old=draft[key];
+        draft[key]=cb.checked;
+        if(key==='attempted' && !cb.checked)reviewMarking(key);
+        if(key==='marked'){
+          // An incomplete plan must never prevent withdrawing a declaration.
+          if(!cb.checked)status('Marking confirmation cleared.');
+          else {
+            try{
+              P.validate(library,draft);
+              status('Marking confirmed for this answer.');
+            }catch(e){
+              draft[key]=old;
+              cb.checked=old;
+              status(e.message,true);
+            }
+          }
+        }
+        invalidate();
+      });
+      wrap.append(cb,document.createTextNode(label));
+      declarations.append(wrap);
+      return cb;
+    }
+    declaration('I completed an attempt before revealing source cues','attempted');
+    declaration('My original attempt was unaided','unaided');
+    const marked=declaration('I strictly marked my actual answer using the stated source','marked');
+    const sourceReady=declaration('I have the exact question and scheme/NIE excerpt to attach to AI','sourceReady');
+    box.append(declarations);
     const intervals=el('div',undefined,'filters');for(let index=0;index<2;index++){const wrap=el('label',index?'Second proposed retest · days':'First proposed retest · days'),i=el('input');i.type='number';i.min='1';i.max='90';i.step='1';i.value=draft.intervals[index];i.addEventListener('input',()=>{if(sharing)return;draft.intervals[index]=Number(i.value);invalidate();});wrap.append(i);intervals.append(wrap);}box.append(intervals);
     const actions=el('div',undefined,'actions');
     if(draft.target.kind==='original')actions.append(button('Reveal source cue after attempting',()=>{try{if(sharing)return;const cue=P.cue(library,draft);draft.revealed=true;cueHost.replaceChildren(el('p',cue.answer,'answer'),el('p',cue.insight,'notes'),el('p',cue.status,'notes'));invalidate();}catch(e){status(e.message,true);}}));

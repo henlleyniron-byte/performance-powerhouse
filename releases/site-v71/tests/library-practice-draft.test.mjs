@@ -314,3 +314,77 @@ domTest('explicit removal uses the selected revision once and keeps a zero mark'
   assert.equal(ui.$('practice-earned').value, '0');
   assert.equal(ui.warns(), true);
 });
+
+async function markedPractice() {
+  const ui = await openPractice();
+  const values = {
+    answer:'3 N', marking_source:'Example rubric A', earned:'2', total:'4',
+    attempted:true, sourceReady:true, marked:true
+  };
+  for (const [key, value] of Object.entries(values)) ui.edit(key, value);
+  assert.equal(ui.$('practice-marked').checked, true);
+  return ui;
+}
+
+for (const [field, value] of Object.entries({
+  earned:'0', total:'5', answer:'4 N', marking_source:'Example rubric B', attempted:false
+})) {
+  domTest('editing ' + field + ' retires the previous marking declaration', async () => {
+    const ui = await markedPractice();
+    ui.edit(field, value);
+    assert.equal(ui.$('practice-marked').checked, false);
+    assert.equal(ui.$('practice-sourceReady').checked, field !== 'marking_source');
+    ui.click('Export private practice draft');
+    const draft = JSON.parse(await ui.downloads[0].text());
+    assert.equal(draft.marked, false);
+    assert.equal(draft.sourceReady, field !== 'marking_source');
+    assert.equal(draft[field], ['earned','total'].includes(field) ? Number(value) : value);
+    ui.edit('marked', true);
+    assert.equal(ui.$('practice-marked').checked, field !== 'attempted');
+  });
+}
+
+domTest('a blank mark can be backed up and re-entering the same value still needs review', async () => {
+  const ui = await markedPractice();
+  ui.edit('earned', '');
+  ui.click('Export private practice draft');
+  assert.equal(ui.downloads.length, 1);
+  const draft = JSON.parse(await ui.downloads[0].text());
+  assert.equal(draft.earned, null);
+  assert.equal(draft.marked, false);
+  ui.edit('earned', '2');
+  assert.equal(ui.$('practice-marked').checked, false);
+  assert.equal(ui.warns(), true);
+});
+
+domTest('equivalent marks and planning edits preserve a valid marking declaration', async () => {
+  const ui = await markedPractice();
+  ui.edit('earned', '2.0');
+  ui.edit('marking_source', 'Example rubric A');
+  ui.edit('minutes', '6');
+  ui.edit('interval', '5');
+  ui.edit('repair', 'Recheck direction');
+  assert.equal(ui.$('practice-marked').checked, true);
+  assert.equal(ui.$('practice-sourceReady').checked, true);
+});
+
+domTest('an incomplete plan cannot trap a marking declaration or bypass validation', async () => {
+  const ui = await markedPractice();
+  ui.edit('interval', '');
+  ui.edit('marked', false);
+  assert.equal(ui.$('practice-marked').checked, false);
+  assert.equal(ui.$('practice-sourceReady').checked, true);
+  ui.edit('marked', true);
+  assert.equal(ui.$('practice-marked').checked, false);
+  assert.match(ui.$('status').textContent, /retest intervals/i);
+
+  ui.edit('interval', '5');
+  ui.click('Export private practice draft');
+  const draft = JSON.parse(await ui.downloads[0].text());
+  assert.deepEqual(draft.intervals, [5, 10]);
+  assert.equal(draft.marked, false);
+  assert.equal(draft.answer, '3 N');
+  ui.edit('marked', true);
+  assert.equal(ui.$('practice-marked').checked, true);
+  assert.equal(ui.$('status').dataset.error, 'false');
+});
