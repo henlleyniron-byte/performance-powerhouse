@@ -102,6 +102,12 @@ the old prompt should disappear. Press Space again. The interval error
 should appear and the box should stay unchecked. Enter a valid interval
 and confirm the mark again. The error should clear.
 
+Clear one retest day and enter zero in the other. Choose **Hide private
+material**, then **Show private material**. The cleared field should stay
+empty and the other should still show zero. Export should report an
+interval error. Enter 1 and 90 days, export again and check that the
+JSON contains those two numbers in order.
+
 ### Test the Study Library in a real browser
 
 From the repository root, use the locked QA packages and the V71 browser

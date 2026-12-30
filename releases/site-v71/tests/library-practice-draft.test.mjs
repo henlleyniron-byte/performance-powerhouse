@@ -64,10 +64,10 @@ async function openPractice({modal = false, discard = false, prompt = 'Fictional
     assert.ok(node, label + ' missing. ' + $('status').textContent);
     node.click();
   };
+  const firstRetest = () => [...document.querySelectorAll('label')]
+    .find(label => label.textContent.startsWith('First proposed retest')).querySelector('input');
   const edit = (id, value) => {
-    const input = id === 'interval'
-      ? [...document.querySelectorAll('label')].find(label => label.textContent.startsWith('First proposed retest')).querySelector('input')
-      : $('practice-' + id);
+    const input = id === 'interval' ? firstRetest() : $('practice-' + id);
     assert.ok(input, id);
     if (typeof value === 'boolean') input.checked = value;
     else input.value = value;
@@ -84,7 +84,7 @@ async function openPractice({modal = false, discard = false, prompt = 'Fictional
   const target = context.StudyPractice.originalTargets(library)[0];
   const replacement = JSON.stringify(context.StudyPractice.blank(library, target));
   return {
-    $, click, choose, edit, warns, downloads, removals,
+    $, click, choose, edit, firstRetest, warns, downloads, removals,
     restore:raw => upload($('content').querySelector('input[type=file]'), raw ?? replacement),
     importLibrary:() => upload($('import'), '{}'),
     requestPrompt() {
@@ -387,4 +387,24 @@ domTest('an incomplete plan cannot trap a marking declaration or bypass validati
   ui.edit('marked', true);
   assert.equal(ui.$('practice-marked').checked, true);
   assert.equal(ui.$('status').dataset.error, 'false');
+});
+
+domTest('a cleared retest day stays empty after sharing and still blocks an invalid export', async () => {
+  const ui = await markedPractice();
+  for (const day of ['', '0']) {
+    ui.edit('interval', day);
+    ui.$('share').click();
+    ui.$('share').click();
+    assert.equal(ui.firstRetest().value, day);
+    assert.equal(ui.$('practice-marked').checked, true);
+    ui.click('Export private practice draft');
+    assert.match(ui.$('status').textContent, /retest intervals/i);
+    assert.equal(ui.downloads.length, 0);
+    assert.equal(ui.warns(), true);
+  }
+
+  ui.edit('interval', '1');
+  ui.click('Export private practice draft');
+  assert.deepEqual(JSON.parse(await ui.downloads[0].text()).intervals, [1, 10]);
+  assert.equal(ui.warns(), false);
 });

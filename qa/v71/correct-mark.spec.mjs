@@ -82,3 +82,41 @@ test('correcting a score to zero requires fresh marking after export and restore
   await expect(field('sourceReady')).not.toBeChecked();
   await expect(prompt).toHaveCount(0);
 });
+
+test('returning from sharing distinguishes blank retest days from typed zeroes', async ({ page }) => {
+  const source = exampleLibrary('Fictional motion exercise');
+  source.practice_prompts = [{
+    id: 'speed', source_id: 'sample', source_version: 'v1', subject: 'physics', unit: 'U2',
+    status: 'fictional', prompt: 'What is the speed of the cart?',
+  }];
+  const button = name => page.getByRole('button', { name, exact: true });
+  await page.goto('/study-library/?view=practice');
+  await page.locator('#import').setInputFiles({
+    name: 'motion.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(source)),
+  });
+  await button('Use selected practice prompt').click();
+  const first = page.getByLabel('First proposed retest');
+  const second = page.getByLabel('Second proposed retest');
+  const share = page.locator('#share');
+  const save = button('Export private practice draft');
+  for (const [a, b] of [['', '0'], ['0', '']]) {
+    await first.fill(a);
+    await second.fill(b);
+    await share.press('Enter');
+    await expect(first).toHaveCount(0);
+    await expect(second).toHaveCount(0);
+    await expect(save).toHaveCount(0);
+    await share.press('Enter');
+    await expect(first).toHaveValue(a);
+    await expect(second).toHaveValue(b);
+    await save.press('Enter');
+    await expect(page.locator('#status')).toContainText('Retest intervals');
+  }
+
+  await first.fill('1');
+  await second.fill('90');
+  const [file] = await Promise.all([page.waitForEvent('download'), save.press('Enter')]);
+  const draft = JSON.parse(await readFile(await file.path(), 'utf8'));
+  expect(draft.intervals).toEqual([1, 90]);
+  expect(draft.marked).toBe(false);
+});

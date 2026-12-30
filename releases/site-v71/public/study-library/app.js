@@ -352,7 +352,25 @@
     const marked=declaration('I strictly marked my actual answer using the stated source','marked');
     const sourceReady=declaration('I have the exact question and scheme/NIE excerpt to attach to AI','sourceReady');
     box.append(declarations);
-    const intervals=el('div',undefined,'filters');for(let index=0;index<2;index++){const wrap=el('label',index?'Second proposed retest · days':'First proposed retest · days'),i=el('input');i.type='number';i.min='1';i.max='90';i.step='1';i.value=draft.intervals[index];i.addEventListener('input',()=>{if(sharing)return;draft.intervals[index]=Number(i.value);invalidate();});wrap.append(i);intervals.append(wrap);}box.append(intervals);
+    const intervals=el('div',undefined,'filters');
+    for(let index=0;index<2;index++){
+      const wrap=el('label',index?'Second proposed retest · days':'First proposed retest · days');
+      const i=el('input');
+      i.type='number';
+      i.min='1';
+      i.max='90';
+      i.step='1';
+      i.value=draft.intervals[index]??'';
+      i.addEventListener('input',()=>{
+        if(sharing)return;
+        // A redraw must preserve an empty edit separately from a typed zero.
+        draft.intervals[index]=i.value===''?null:Number(i.value);
+        invalidate();
+      });
+      wrap.append(i);
+      intervals.append(wrap);
+    }
+    box.append(intervals);
     const actions=el('div',undefined,'actions');
     if(draft.target.kind==='original')actions.append(button('Reveal source cue after attempting',()=>{try{if(sharing)return;const cue=P.cue(library,draft);draft.revealed=true;cueHost.replaceChildren(el('p',cue.answer,'answer'),el('p',cue.insight,'notes'),el('p',cue.status,'notes'));invalidate();}catch(e){status(e.message,true);}}));
     actions.append(button('Prepare source-anchored repair prompt',()=>{try{if(sharing)return;const prompt=P.repairPrompt(library,draft),label=el('label','Private prompt · attach exact sources separately','practice-field'),text=el('textarea');text.rows=15;text.readOnly=true;text.value=prompt;label.append(text);output.replaceChildren(label,button('Download private repair prompt',()=>download('private-repair-prompt.txt',prompt,'text/plain;charset=utf-8')));status('Prompt prepared from your declared evidence. It was not sent to an AI service.');}catch(e){status(e.message,true);}}),button('Export private practice draft',exportPracticeDraft),button('Download practice worksheet',()=>{try{if(sharing)return;download('private-practice-worksheet-'+draft.date+'.md',P.worksheet(library,draft),'text/markdown;charset=utf-8');}catch(e){status(e.message,true);}}),button('Clear practice draft',()=>{if(sharing)return;if(needsDraftExport()&&(!globalThis.confirm||!globalThis.confirm('Clear the unsaved practice draft? Export first to keep your work.')))return;setDraft(null);render();status('Practice scratchpad cleared. Existing study logs and saved sources are untouched.');}));
