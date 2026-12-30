@@ -2619,18 +2619,22 @@ function repairIntelligence() {
 
 // The live ledger is replaced, never rewritten, by the existing editor.
 let checkedSchedule;
-function scheduledEvidence() {
+function scheduledEvidence(refreshHolds = false) {
   const today = todayISO();
   const ledger = window.PowerhouseVerificationDesk?.snapshot?.();
-  if (!checkedSchedule || checkedSchedule.attempts !== state.attempts ||
-      checkedSchedule.retests !== state.retests || checkedSchedule.today !== today ||
+  // Timed checks hold a reference to a projected row. Reapply holds to the
+  // same proof until the attempts, reminders or calendar day change.
+  const same = checkedSchedule && checkedSchedule.attempts === state.attempts &&
+    checkedSchedule.retests === state.retests && checkedSchedule.today === today;
+  if (!same || refreshHolds ||
       checkedSchedule.records !== ledger?.records || checkedSchedule.readable !== ledger?.readable) {
-    const proof = PowerhouseEvidence.scheduleEvidence(state.attempts, state.retests, today);
+    const proof = same ? checkedSchedule.proof
+      : PowerhouseEvidence.scheduleEvidence(state.attempts, state.retests, today);
     const availability = PowerhouseEvidence.availableChecks?.(proof.schedule, ledger) ?? {
       paused:true, rows:[], held:0, firstHeld:null, notice:'Retests paused. Reload to finish updating the practice desk.'
     };
     checkedSchedule = {
-      ...proof, attempts:state.attempts, retests:state.retests, today,
+      ...proof, proof, attempts:state.attempts, retests:state.retests, today,
       records:ledger?.records, readable:ledger?.readable,
       availability, schedule:availability.rows
     };
@@ -3311,8 +3315,8 @@ function actionableRetests() {
 // only the dependent views and retain unsaved target dates and audits.
 window.addEventListener('powerhouse-verification-changed', () => {
   if (!privateRetests() || window.PowerhouseCoreStore?.readOnly) return;
-  checkedSchedule = null;
-  if (timedCheck && !scheduledEvidence().schedule.includes(timedCheck.row)) {
+  const current = scheduledEvidence(true);
+  if (timedCheck && !current.schedule.includes(timedCheck.row)) {
     // Never discard an answer reference already entered in the marking dialog.
     const active = timedCheck;
     if (active.tick != null) clearInterval(active.tick);

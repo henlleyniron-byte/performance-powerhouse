@@ -13,14 +13,15 @@
       ids.add(a.id);return {id:a.id,subject:a.subject,date:a.date,earned:a.earned,total:a.total,trustedEarned:a.trustedEarned===''?null:a.trustedEarned??null,error:typeof a.error==='string'?a.error.slice(0,5):'',type:typeof a.type==='string'?a.type:'topic-question'};
     });
     // A date by itself is history. Only the exact saved answer can advance a stage.
-    const proven = root.PowerhouseEvidence?.scheduleEvidence(value.attempts, value.retests, today).proven;
-    const retests = value.retests.map(r => {
+    const evidence = root.PowerhouseEvidence?.scheduleEvidence(value.attempts, value.retests, today);
+    const retests = value.retests.map((r, i) => {
       if (!r || !validDate(r.due) || ![1,2].includes(r.stage)) throw Error('Invalid scheduled check.');
       if (r.completedAt && (typeof r.completedAt !== 'string' || !validDate(r.completedAt.slice(0,10)) ||
         r.completedAt.slice(0,10) > today)) throw Error('Invalid completion date on a scheduled check.');
       const sourceAttemptId = typeof r.sourceAttemptId === 'string' ? r.sourceAttemptId : '';
-      const completed = Boolean(proven?.has(r));
-      return {sourceAttemptId, stage:r.stage, due:r.due, completed};
+      const completed = Boolean(evidence?.proven.has(r));
+      const due = evidence?.schedule[i]?.due ?? r.due;
+      return {sourceAttemptId, stage:r.stage, due, completed};
     });
     const exportedAt=typeof value.lastExportedAt==='string'&&Number.isFinite(Date.parse(value.lastExportedAt))?value.lastExportedAt:null;
     return {attempts,retests,exportedAt};

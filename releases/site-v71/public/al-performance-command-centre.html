@@ -2282,8 +2282,17 @@ function rebuildRetests(attempts = state.attempts, change = null) {
   state = { ...state, attempts, retests };
 }
 
+// All dashboard panels read the same validated dates for this snapshot.
+let checkedQueue;
 function actionableRetests() {
-  return PowerhouseEvidence.actionableRetests(state.retests);
+  const {attempts, retests} = state;
+  const today = todayISO();
+  if (!checkedQueue || checkedQueue.attempts !== attempts ||
+      checkedQueue.retests !== retests || checkedQueue.today !== today) {
+    const {schedule} = PowerhouseEvidence.scheduleEvidence(attempts, retests, today);
+    checkedQueue = {attempts, retests, today, rows:PowerhouseEvidence.actionableRetests(schedule)};
+  }
+  return checkedQueue.rows;
 }
 
 function submitAttempt(event) {

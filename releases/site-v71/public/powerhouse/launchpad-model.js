@@ -26,9 +26,14 @@
       const schedule = dated.length && evidence?.scheduleEvidence
         ? evidence.scheduleEvidence(attempts, dated, today).schedule : [];
       const available = new Set(schedule.length ? evidence.actionableRetests(schedule) : []);
-      const dueFor = row => available.has(row) ? row.due : null;
+      // Match the projected row to its original by position. The card ID
+      // still uses the stored date, even for duplicate checks on one topic.
+      const dates = new Map();
+      schedule.forEach((row, i) => {
+        if (!row.evidenceConflict && available.has(row)) dates.set(dated[i], row.due);
+      });
       for (const r of checks) {
-        const dueDate = r.stage == null && !r.completedAt ? r.due : dueFor(r);
+        const dueDate = r.stage == null && !r.completedAt ? r.due : dates.get(r);
         if (!dueDate || chains?.[r.sourceAttemptId]?.keyHold) continue;
         const label = r.stage === 1 ? 'Fresh transfer' : r.stage === 2 ? 'Delayed retest' : 'Command retest';
         const due = dueDate <= today;

@@ -397,12 +397,33 @@ globalThis.PowerhouseEvidence = Object.freeze({
             (row.completedAt === first.completedAt && row.due < first.due))) transfers.set(source.id, row);
       }
     }
-    // Inconsistent claims stay on disk, visible for recovery, without counting as passes.
-    const schedule = retests.map(row => {
+    // A restored reminder can predate the first day retestDecision accepts.
+    // Only project pending dates. Keep later deadlines and all saved links.
+    const starts = [null, new Map(), new Map()];
+    const reminders = retests.map(row => {
+      if (!row || this.hasProof(row)) return row;
+      const base = row.stage === 1 ? byId.get(row.sourceAttemptId)?.date
+        : row.stage === 2 ? transfers.get(row.sourceAttemptId)?.completedAt : null;
+      if (typeof base !== 'string' || typeof row.due !== 'string') return row;
+      const interval = row.stage === 1 ? 3 : 4;
+      // ISO calendar dates parse at midnight UTC. Most reminders already
+      // satisfy the minimum, so no new Date or row is needed for them.
+      const gap = Date.parse(row.due) - Date.parse(base);
+      if (!Number.isFinite(gap) || gap >= interval * 86400000) return row;
+      const days = starts[row.stage];
+      if (!days.has(base)) {
+        if (!this.validDate(base)) return row;
+        days.set(base, this.addDays(base, interval));
+      }
+      return {...row, due:days.get(base)};
+    });
+    // Keep the original claims for the ledger's link checks. The practice
+    // schedule must not count inconsistent claims as passes.
+    const schedule = reminders.map(row => {
       if (!row || !this.hasProof(row) || proven.has(row)) return row;
       return {...row, completedAt:null, evidenceConflict:true};
     });
-    return {proven, transfers, byId, schedule};
+    return {proven, transfers, byId, schedule, reminders};
   },
   // Resolve ordering only within the chosen calendar day. A tie away from
   // the selected instant is harmless. A missing time on that day is not.
