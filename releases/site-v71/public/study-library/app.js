@@ -50,10 +50,21 @@
     const file=data===library ? libraryFile(library) :
       new Blob([typeof data==='string'?data:JSON.stringify(data,null,2)],{type});
     if(data===library && file.size>LIBRARY_BYTES)status('This JSON is over 16 MB. Study Library cannot reopen it. Keep your original file and any saved browser copy.',true);
-    const url=URL.createObjectURL(file);
-    const a=el('a');a.href=url;a.download=name;a.click();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
-    return file.size;
+    let url;
+    try{
+      url=URL.createObjectURL(file);
+      const a=el('a');a.href=url;a.download=name;
+      // A cancelled activation is observable. A later native Save choice is not.
+      let activation;
+      a.addEventListener('click',event=>{activation=event;},{once:true});
+      a.click();
+      if(activation && !activation.defaultPrevented)return file.size;
+    }catch{
+      // Keep the draft and avoid exposing browser error details.
+    }finally{
+      if(url)setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
+    status('Download did not start. Keep this tab open and try again.',true);
   }
   function exportPracticeDraft(){
     if(sharing||!library||!draft)return;
@@ -64,6 +75,7 @@
       // Prefer the old picker's 100 kB limit when removing indentation is enough.
       const text=new Blob([pretty]).size<=DRAFT_UNITS ? pretty : compact;
       const bytes=download('private-practice-draft-'+draft.date+'.json',text);
+      if(bytes===undefined)return;
       if(text.length>DRAFT_UNITS){
         status('This download contains the full draft, but Study Library cannot reopen it. Keep this tab open and save a private worksheet before editing.',true);
         return;

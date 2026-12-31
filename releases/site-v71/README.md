@@ -102,6 +102,11 @@ the old prompt should disappear. Press Space again. The interval error
 should appear and the box should stay unchecked. Enter a valid interval
 and confirm the mark again. The error should clear.
 
+If a draft download cannot start, keep the tab open. **Clear practice
+draft** should still ask before discarding an unsaved edit. Cancel that
+prompt and retry the export. Check the downloaded file before clearing.
+The browser can accept a request even if you later cancel the Save dialog.
+
 Clear one retest day and enter zero in the other. Choose **Hide private
 material**, then **Show private material**. The cleared field should stay
 empty and the other should still show zero. Export should report an

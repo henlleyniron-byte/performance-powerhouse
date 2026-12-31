@@ -9,13 +9,17 @@ const domTest = (name, fn) => test(name, {skip: !worker}, fn);
 const read = name => readFileSync(new URL('../public/study-library/' + name, import.meta.url), 'utf8');
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
-async function openPractice({modal = false, discard = false, prompt = 'Fictional prompt'} = {}) {
+async function openPractice({onDraftClick, modal = false, discard = false, prompt = 'Fictional prompt'} = {}) {
   const {parseHTML} = await import(pathToFileURL(worker).href);
   const {document, Event} = parseHTML(read('index.html'));
   // LinkeDOM exposes a read-only select.value. This fixture only needs the first prompt.
   const create = document.createElement.bind(document);
   document.createElement = tag => {
     const node = create(tag);
+    if (tag === 'a' && onDraftClick) {
+      const click = node.click.bind(node);
+      node.click = () => node.download?.startsWith('private-practice-draft-') ? onDraftClick(click) : click();
+    }
     if (tag === 'select') Object.defineProperty(node, 'value', {writable:true, value:''});
     if (tag === 'dialog' && modal) {
       node.showModal = () => { node.open = true; };
@@ -24,7 +28,7 @@ async function openPractice({modal = false, discard = false, prompt = 'Fictional
     return node;
   };
   const $ = id => document.getElementById(id);
-  const events = {}, downloads = [], replies = [];
+  const events = {}, downloads = [], replies = [], revoked = [];
   const origin = 'https://example.invalid';
   const opener = {location:{href:origin + '/chemistry-intelligence/'}, postMessage:m => replies.push(m)};
   let confirmations = 0, loads = 0, reads = 0;
@@ -32,9 +36,10 @@ async function openPractice({modal = false, discard = false, prompt = 'Fictional
     document, opener, location:{href:origin + '/study-library/?view=practice'},
     addEventListener(name, callback) { events[name] = callback; },
     confirm() { confirmations++; return discard; },
-    Blob, setTimeout() {},
+    Blob, setTimeout(fn) { fn(); },
     URL:class extends URL {
       static createObjectURL(blob) { downloads.push(blob); return 'blob:test'; }
+      static revokeObjectURL(url) { revoked.push(url); }
     }
   });
   for (const name of ['science-model.js', 'model.js', 'practice-model.js']) {
@@ -84,7 +89,7 @@ async function openPractice({modal = false, discard = false, prompt = 'Fictional
   const target = context.StudyPractice.originalTargets(library)[0];
   const replacement = JSON.stringify(context.StudyPractice.blank(library, target));
   return {
-    $, click, choose, edit, firstRetest, warns, downloads, removals,
+    $, click, choose, edit, firstRetest, warns, downloads, removals, revoked,
     restore:raw => upload($('content').querySelector('input[type=file]'), raw ?? replacement),
     importLibrary:() => upload($('import'), '{}'),
     requestPrompt() {
@@ -170,6 +175,44 @@ domTest('export and restore keep zero distinct from a blank, and subsequent chan
   ui.$('share').click();
   assert.equal(ui.$('practice-minutes').value, '3');
 });
+
+for (const failure of ['no click event', 'click exception']) {
+  domTest('a draft export with ' + failure + ' keeps the changed answer protected', async () => {
+    let blocked = false;
+    const ui = await openPractice({
+      onDraftClick(click) {
+        if (!blocked) return click();
+        if (failure === 'click exception') throw new Error('Fictional browser detail');
+      },
+    });
+    ui.edit('answer', 'First prediction');
+    ui.click('Export private practice draft');
+    assert.equal(ui.warns(), false);
+    ui.edit('earned', '0');
+    blocked = true;
+    ui.click('Export private practice draft');
+    assert.equal(ui.warns(), true);
+    assert.match(ui.$('status').textContent, /keep this tab open.*try again/i);
+    assert.doesNotMatch(ui.$('status').textContent, /Fictional browser detail/);
+    assert.deepEqual(ui.revoked, ['blob:test', 'blob:test']);
+    ui.click('Clear practice draft');
+    assert.equal(ui.confirmations, 1);
+    assert.equal(ui.$('practice-earned').value, '0');
+
+    // A failed request must not erase the earlier export or protect the wrong version.
+    ui.edit('earned', '');
+    assert.equal(ui.warns(), false);
+    ui.edit('earned', '0');
+    ui.edit('answer', 'Corrected prediction');
+    blocked = false;
+    ui.click('Export private practice draft');
+    assert.equal(ui.warns(), false);
+    const retry = JSON.parse(await ui.downloads.at(-1).text());
+    assert.equal(retry.answer, 'Corrected prediction');
+    assert.equal(retry.earned, 0);
+    assert.equal(ui.revoked.length, 3);
+  });
+}
 
 domTest('confirming a discard clears the guard without writing a study record', async () => {
   const ui = await openPractice({discard:true});
