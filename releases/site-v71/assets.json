@@ -85,7 +85,7 @@
   },
   "evidence-rules.js": {
     "source": "v71",
-    "gitBlob": "e4360b774a8b2b2f059a43ce28ea8a70c736b039"
+    "gitBlob": "619016d028eec0f4e9c5548fe8c9b4832b1b95ee"
   },
   "favicon.ico": {
     "source": "base",
@@ -113,7 +113,7 @@
   },
   "index.html": {
     "source": "v71",
-    "gitBlob": "21c62252aa56a2fe9f6affc01e5f15b67bee78e5"
+    "gitBlob": "18719d929d540096559f453ecd58798f488ae937"
   },
   "manifest.webmanifest": {
     "source": "v71",
@@ -561,7 +561,7 @@
   },
   "sw.js": {
     "source": "v71",
-    "gitBlob": "79e273bb4a4b84280df9ea5122c166eb35901359"
+    "gitBlob": "426fa97497283e0d63b796a6a95251ec0a8e8ad7"
   },
   "ui-theme/theme.css": {
     "source": "v70",
@@ -613,6 +613,6 @@
   },
   "workspace-shell/shell.js": {
     "source": "v71",
-    "gitBlob": "ddcf957aad382c947ada47e06fa3b38bcbc1a367"
+    "gitBlob": "c736191bc6038a986952da2b5ea62af44286b07b"
   }
 }

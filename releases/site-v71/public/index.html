@@ -2643,6 +2643,12 @@ function scheduledEvidence(refreshHolds = false) {
 }
 function retestSchedule() { return scheduledEvidence().availability; }
 
+// A ledger may have changed since the form was opened.
+function retestHoldNotice(id) {
+  return PowerhouseEvidence.holdNotice?.(id, window.PowerhouseVerificationDesk?.snapshot?.())
+    ?? 'Retests paused. Reload to finish updating the practice desk.';
+}
+
 function openRetestDesk(subject = '', dueOnly = false) {
   if (!privateRetests()) return;
   clearRetestFilters();
@@ -3260,8 +3266,8 @@ function openAttemptDialog(key = '', type = 'topic-question', selectedSubject = 
   return true;
 }
 
-function completeEligibleRetests(attempt, attempts) {
-  if (!rebuildRetests(attempts, attempt)) return null;
+function completeEligibleRetests(attempt, attempts, holdNotice) {
+  if (!rebuildRetests(attempts, attempt, holdNotice)) return null;
   return PowerhouseEvidence.creditedCheck?.(attempt, attempts, state.retests) ?? false;
 }
 
@@ -3273,8 +3279,27 @@ function hasGeneratedDate(row) {
   return Boolean(known && known.due === row.due && known.source === row.sourceAttemptId && known.id === row.id);
 }
 
-function rebuildRetests(attempts = state.attempts, change = null) {
-  const retests = PowerhouseEvidence.rebuildRetests(attempts, state.retests, uid, change, state.attempts);
+function rebuildRetests(attempts = state.attempts, change = null, holdNotice = null) {
+  let blocked = '', priorByAnswer;
+  if (holdNotice && !PowerhouseEvidence.holdNotice) {
+    toast('Save paused. Keep a copy of your draft before reloading to finish the update.');
+    return false;
+  }
+  const review = holdNotice && {
+    holdNotice,
+    priorProof(id) {
+      priorByAnswer ??= new Map(Array.from(scheduledEvidence().proven, row => [row.completedByAttemptId, row]));
+      return priorByAnswer.get(id);
+    },
+    block(notice) { blocked = notice; }
+  };
+  const retests = PowerhouseEvidence.rebuildRetests(attempts, state.retests, uid, change, state.attempts, review);
+  if (blocked) {
+    const feedback = $('rt-feedback');
+    feedback.hidden = false;
+    feedback.textContent = blocked + ' Nothing saved. Keep this draft or choose “No error linked” to save as practice.';
+    return false;
+  }
   // A legacy personal deadline can happen to match a calculated date.
   // Never silently advance it when editing or removing the linked proof.
   if (change && state.attempts.some(a => a.id === change.id)) {
@@ -3373,7 +3398,7 @@ function submitAttempt(event) {
     const original = attempts[existingIndex];
     attempts[existingIndex] = PowerhouseEvidence.editedAttempt(original,attempt);
   } else attempts.push(attempt);
-  const closedRetest = completeEligibleRetests(attempt, attempts);
+  const closedRetest = completeEligibleRetests(attempt, attempts, retestHoldNotice);
   if (closedRetest === null) return;
   if (!saveState()) { state=previousState; toast('This attempt was not saved. Keep the form open and export its draft before leaving.'); return; }
   window.PowerhouseAttemptDraft?.logCommitted?.(attempt.id);
@@ -3394,7 +3419,7 @@ function deleteAttempt(id) {
   if (!attempt || !confirm(`Delete the logged attempt “${attempt.question}”?`)) return;
   const previousState = state;
   if (!backupImportPrivate() || snapshotState('pre-attempt-delete') === false) { toast('Deletion paused. Check your recovery copies first.'); return; }
-  if (!rebuildRetests(state.attempts.filter(a => a.id !== id), { id })) return;
+  if (!rebuildRetests(state.attempts.filter(a => a.id !== id), { id }, retestHoldNotice)) return;
   if (!saveState()) {
     state = previousState;
     toast('Deletion failed. The attempt and its retests were kept.');

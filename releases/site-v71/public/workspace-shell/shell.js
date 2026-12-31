@@ -68,6 +68,7 @@
    feedback.hidden = !active;
    if (!active) { feedback.textContent = ''; return; }
    let text;
+   const hold = typeof retestHoldNotice === 'function' && retestHoldNotice(sourceId.value);
    if (window.PowerhouseCoreStore?.readOnly) {
      text = 'Saving is paused. Keep this draft and review Data & backup.';
    } else if (input('attempt-date').value > todayISO()) {
@@ -76,6 +77,8 @@
      text = 'Enter the guessed or unsupported item count. Use 0 only if there were none.';
    } else if (number('attempt-items') == null) {
      text = 'Enter the number of completed items.';
+   } else if (hold) {
+     text = hold + ' To record practice without credit, choose “No error linked”.';
    } else if (input('v6-edit-id')?.value) {
      text = 'Editing saved evidence will recheck the linked schedule. Keep the true date, marks and conditions.';
    } else {
@@ -98,6 +101,7 @@
    attemptDialog.addEventListener('close', showFeedback);
    document.addEventListener('powerhouse-share-state', showFeedback);
    window.addEventListener('pageshow', showFeedback);
+   window.addEventListener('powerhouse-verification-changed', showFeedback);
  }
 
  new MutationObserver(() => {

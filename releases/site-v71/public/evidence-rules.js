@@ -125,7 +125,7 @@ globalThis.PowerhouseEvidence = Object.freeze({
   referenceKey(text) {
     return String(text || '').normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
   },
-  rebuildRetests(attempts, previous, makeId, change = null, previousAttempts = []) {
+  rebuildRetests(attempts, previous, makeId, change = null, previousAttempts = [], review = null) {
     const before = new Map(previousAttempts.map(a => [a.id, a]));
     const edited = change && before.get(change.id);
     const next = edited && attempts.find(a => a.id === edited.id);
@@ -254,8 +254,25 @@ globalThis.PowerhouseEvidence = Object.freeze({
       const queue = queues.get(sourceId);
       if (!queue || disputed.has(attempt.id)) continue;
       const proof = attempt.sourceAttemptId ? attempt : { ...attempt, sourceAttemptId: sourceId };
-      const match = this.eligibleRetest(proof, queue.stages, queue.evidence);
+      let match = this.eligibleRetest(proof, queue.stages, queue.evidence);
       if (!match) continue;
+      const notice = review?.holdNotice(sourceId);
+      if (notice) {
+        // On hold, only replay a previously verified answer in its own slot.
+        // Older backups can have several open reminders for the same stage.
+        const prior = review.priorProof(attempt.id);
+        const same = prior && prior.sourceAttemptId === sourceId && prior.stage === match.stage &&
+          prior.completedAt === attempt.date &&
+          this.referenceKey(before.get(attempt.id)?.question) === this.referenceKey(attempt.question);
+        if (same && prior.id !== match.id) {
+          const slots = queue.stages.filter(row => row.stage !== prior.stage || row.id === prior.id);
+          match = this.eligibleRetest(proof, slots, queue.evidence);
+        }
+        if (!same || !match) {
+          if (attempt.id === change?.id) review.block(notice);
+          continue;
+        }
+      }
       match.completedAt = attempt.date;
       match.completedByAttemptId = attempt.id;
       if (match.stage === 1 && queue.evidence.length === 1) {
@@ -327,6 +344,13 @@ globalThis.PowerhouseEvidence = Object.freeze({
       (held.size === 1 ? ' question is' : ' questions are') +
       ' on hold. Verify the marking key in Repairs before retrying.';
     return { paused:false, rows, held:held.size, firstHeld:firstHeld?.sourceAttemptId ?? null, notice };
+  },
+  // Look up an open slot. A proposed completion must not bypass a hold.
+  holdNotice(sourceAttemptId, ledger) {
+    if (!sourceAttemptId) return '';
+    const view = this.availableChecks([{sourceAttemptId}], ledger);
+    if (view.paused) return 'Retests paused. Review the verification ledger in Repairs.';
+    return view.held ? 'This marking key is on hold. Verify it in Repairs before claiming credit.' : '';
   },
   actionableRetests(retests) {
     const transfers = new Set();

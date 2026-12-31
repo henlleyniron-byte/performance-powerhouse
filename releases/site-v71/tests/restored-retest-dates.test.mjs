@@ -307,3 +307,155 @@ test('removing an original or its incomplete answer leaves no dangling reminder'
     assert.equal(JSON.stringify(data), saved);
   }
 });
+
+function manualCheck(state, check) {
+  const values = {
+    'v6-edit-id':state.attempts.some(a => a.id === check.id) ? check.id : '',
+    'v6-source-id':check.sourceAttemptId, 'attempt-subject':check.subject,
+    'attempt-topic':check.topicKey, 'attempt-date':check.date, 'attempt-type':check.type,
+    'attempt-question':check.question, 'attempt-note':'Test annotation', 'attempt-confidence':'high',
+    'marks-earned':String(check.earned), 'marks-total':'3', 'trusted-earned':'',
+    'attempt-items':'1', 'attempt-guesses':'0', 'attempt-error':check.error, 'attempt-minutes':'5'
+  };
+  const fields = Object.fromEntries(Object.entries(values).map(([id,value]) => [id,{value}]));
+  fields['attempt-dialog'] = {open:true, close() { this.open = false; }};
+  fields['attempt-unaided'] = fields['attempt-novel'] = {checked:true};
+  const feedback = fields['rt-feedback'] = {hidden:true};
+  const ledger = {readable:true, records:{}};
+  const effects = [];
+  const context = {state, $:id => fields[id], shareSafeMode:false, todayISO:() => '2028-03-12',
+    PowerhouseEvidence:E, PowerhouseModel:globalThis.PowerhouseModel, uid:() => check.id,
+    window:{PowerhouseVerificationDesk:{snapshot:() => ledger, reviewSavedCheck:() => false},
+      PowerhouseAttemptDraft:{logCommitted:id => effects.push('cleared ' + id)}},
+    privateRetests:() => true, snapshotState:() => true, approveCorrection:() => true,
+    saveState() { effects.push('saved'); return true; }, rememberAttemptContext(){}, refreshAll(){}, toast(){}};
+  runInNewContext(section('index.html','let checkedSchedule;', 'function openRetestDesk(') +
+    section('index.html','function completeEligibleRetests(', 'function actionableRetests(') +
+    section('index.html','function submitAttempt(', 'const CYCLE_KEY ='), context);
+  return {context, ledger, fields, feedback, effects, submit:() => context.submitAttempt({preventDefault(){}})};
+}
+
+const keyHold = {originalId:'a', keyHold:true, markingSource:'Private key detail'};
+for (const check of [transfer, {...delayed,date:'2028-03-12'}]) {
+  test(check.type + ' rechecks the marking hold when the manual form is submitted', () => {
+    const data = restored(check.type === 'delayed-retest'), raw = JSON.stringify(data);
+    const {context, ledger, fields, feedback, effects, submit} = manualCheck(data, check);
+    assert.ok(E.retestDecision(check,context.scheduledEvidence().schedule,data.attempts,true).match);
+    ledger.records.a = keyHold;
+    submit();
+    assert.deepEqual(effects, []);
+    assert.equal(context.state, data);
+    assert.equal(JSON.stringify(data), raw);
+    assert.equal(fields['attempt-dialog'].open, true);
+    assert.equal(fields['attempt-question'].value, check.question);
+    assert.equal(feedback.hidden, false);
+    assert.match(feedback.textContent, /No error linked/);
+    assert.match(feedback.textContent, /hold/i);
+    assert.doesNotMatch(feedback.textContent, /Private key detail/);
+    delete ledger.records.a;
+    submit();
+    assert.deepEqual(effects, ['saved','cleared ' + check.id]);
+    assert.ok(E.creditedCheck(check,context.state.attempts,context.state.retests));
+  });
+}
+
+test('an unreadable ledger preserves the form and still allows an explicit practice-only save', () => {
+  const data = restored(false), form = manualCheck(data,transfer);
+  form.ledger.readable = false;
+  form.submit();
+  assert.deepEqual(form.effects, []);
+  assert.equal(form.context.state, data);
+  assert.match(form.feedback.textContent, /ledger/i);
+  form.fields['v6-source-id'].value = '';
+  form.submit();
+  assert.deepEqual(form.effects, ['saved','cleared b']);
+  assert.equal(form.context.state.attempts.at(-1).sourceAttemptId, null);
+  assert.deepEqual(form.context.state.retests, data.retests);
+});
+
+test('holds leave existing credit, other originals and unsuccessful work alone', () => {
+  for (const [data, check, id, credited] of [
+    [restored(true), transfer, 'a', true],
+    [restored(false), transfer, 'other', true],
+    [restored(false), {...transfer,earned:1,error:'M'}, 'a', false]
+  ]) {
+    const form = manualCheck(data,check);
+    form.ledger.records[id] = {...keyHold,originalId:id};
+    form.submit();
+    assert.deepEqual(form.effects, ['saved','cleared b']);
+    const {attempts, retests} = form.context.state;
+    assert.equal(E.creditedCheck(check,attempts,retests), credited);
+    assert.equal(attempts.at(-1).note, 'Test annotation');
+  }
+});
+
+test('held duplicate reminders keep the proven slot and both saved identifiers', () => {
+  const data = restored(true);
+  data.retests[0].due = '2028-03-12';
+  data.retests.splice(1, 0, {...data.retests[1],id:'also',completedByAttemptId:null,completedAt:null});
+  E.validateBackup(data,[topicKey],['physics'],['topic-question','fresh-transfer'],['M'],'2028-03-12');
+  const form = manualCheck(data,{...transfer,id:'new',question:'Control',earned:1,error:'M'});
+  form.ledger.records.a = keyHold;
+  form.submit();
+  assert.deepEqual(form.effects,['saved','cleared new']);
+  const after = form.context.state.retests;
+  assert.deepEqual(after.map(row => row.id),['two','also','one']);
+  assert.equal(after[1].completedByAttemptId ?? null, null);
+  assert.equal(after[2].completedByAttemptId,transfer.id);
+  assert.equal(after[0].due,'2028-03-12');
+});
+
+test('changing the question on a held proof cannot reuse its previous credit', () => {
+  const data = restored(true);
+  data.retests[0].due = '2028-03-12';
+  const form = manualCheck(data,{...transfer,question:'Different wave example'});
+  form.ledger.records.a = keyHold;
+  form.submit();
+  assert.deepEqual(form.effects, []);
+  assert.equal(form.context.state, data);
+});
+
+test('repairing a low score on hold cannot turn a previously unproven link into proof', () => {
+  const data = restored(false);
+  data.attempts.push({...transfer, earned:1, error:'M'});
+  const form = manualCheck(data, transfer);
+  form.ledger.records.a = keyHold;
+  form.submit();
+  assert.deepEqual(form.effects, []);
+  assert.equal(form.context.state, data);
+});
+
+test('removing an answer during a hold cannot promote a substitute or erase the reminder', () => {
+  const data = restored(true);
+  data.retests[0].due = '2028-03-12';
+  data.attempts.push({...transfer, id:'spare', question:'Another wave', date:'2028-03-09'});
+  const {context, ledger, effects} = manualCheck(data, transfer);
+  ledger.records.a = keyHold;
+  context.confirm = context.backupImportPrivate = () => true;
+  context.deleteAttempt('b');
+  assert.deepEqual(effects,['saved']);
+  assert.deepEqual(context.state.retests.map(row => row.id),['two','one']);
+  assert.ok(context.state.attempts.some(row => row.id === 'spare'));
+  assert.equal(context.state.retests.some(E.hasProof),false);
+});
+
+test('open feedback follows verification changes and clears in share mode', () => {
+  const {context, fields, ledger, feedback, effects} = manualCheck(restored(false),transfer);
+  const events = {};
+  const target = {addEventListener(type,handler) { events[type] = handler; }};
+  context.window.addEventListener = target.addEventListener;
+  Object.assign(context, {document:{...target,getElementById:context.$}, form:target, field:{after(){}},
+    sourceId:fields['v6-source-id'], attemptDialog:Object.assign(fields['attempt-dialog'],target)});
+  runInNewContext(section('workspace-shell/shell.js','const feedback = document.getElementById', 'new MutationObserver('),context);
+  events.input();
+  assert.match(feedback.textContent,/meets the scheduled/i);
+  ledger.records.a = keyHold;
+  events['powerhouse-verification-changed']?.();
+  assert.match(feedback.textContent,/hold/i);
+  assert.doesNotMatch(feedback.textContent,/Private key detail/);
+  context.privateRetests = () => false;
+  events['powerhouse-share-state']();
+  assert.equal(feedback.hidden,true);
+  assert.equal(feedback.textContent,'');
+  assert.deepEqual(effects,[]);
+});
