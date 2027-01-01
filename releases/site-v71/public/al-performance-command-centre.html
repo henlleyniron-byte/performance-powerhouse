@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="/data-safety/compatible-read.js"></script><script src="/data-safety/safe-store.js"></script><script>globalThis.PowerhouseCoreStore=TrinityStore.open({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value),keys:()=>Object.keys(localStorage),removeItem:key=>localStorage.removeItem(key)},'al_performance_powerhouse_v4',{isolated:true,validate:TrinityStore.core,fallbacks:['al_performance_powerhouse_v3','al_performance_command_centre_v6','al_performance_command_centre_v5','al_performance_command_centre_v4','al_performance_command_centre_v3']});</script>
+<head>
 <meta charset="UTF-8">
+<script type="application/x-powerhouse-private" data-private-src="/data-safety/compatible-read.js"></script><script type="application/x-powerhouse-private" data-private-src="/data-safety/safe-store.js"></script><script type="application/x-powerhouse-private">globalThis.PowerhouseCoreStore=TrinityStore.open({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value),keys:()=>Object.keys(localStorage),removeItem:key=>localStorage.removeItem(key)},'al_performance_powerhouse_v4',{isolated:true,validate:TrinityStore.core,fallbacks:['al_performance_powerhouse_v3','al_performance_command_centre_v6','al_performance_command_centre_v5','al_performance_command_centre_v4','al_performance_command_centre_v3']});</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>A/L Performance Powerhouse · V71 Community Edition</title>
 <meta name="description" content="A local-first G.C.E. A/L Biological Science performance and error-correction system for honest attempts, diagnosis, repair, fresh transfer and delayed retesting.">
@@ -541,10 +542,13 @@
   .onboarding-loop { display:flex; flex-wrap:wrap; gap:6px; margin-top:16px; }
   .onboarding-loop span { padding:6px 8px; border:1px solid var(--border); border-radius:999px; color:var(--muted); background:rgba(7,17,31,.35); font-size:8px; font-weight:850; }
   .mobile-log { display:none; }
-  body.share-safe #identity-line { color:transparent; position:relative; }
-  body.share-safe #identity-line::after { content:"Community Edition · private performance hidden"; color:var(--muted); position:absolute; left:0; top:0; }
-  body.share-safe .kpi-value, body.share-safe .subject-score, body.share-safe #recent-attempts, body.share-safe #attempt-table-body, body.share-safe #calibration-risk { filter:blur(8px); user-select:none; pointer-events:none; }
-  body.share-safe #panel-attempts .panel-head p::after { content:" · Share-safe mode is hiding detailed rows."; color:var(--gold); }
+  body.command-pending > :not(#share-safe-view),
+  body.command-pending #share-safe-view > :not(#share-safe-loading),
+  body.share-safe > :not(#share-safe-view) { display:none !important; }
+  #share-safe-view { max-width:36rem; margin:10vh auto; padding:24px; line-height:1.6; }
+  #share-safe-view p { margin:12px 0; }
+  #share-safe-view a, #share-safe-view button { display:inline-block; padding:12px; color:var(--text); background:var(--card); border:1px solid var(--muted); border-radius:8px; font:inherit; cursor:pointer; }
+  #share-safe-view[hidden], #share-safe-view [hidden] { display:none !important; }
   @media (max-width: 860px) {
     .repair-kpis { grid-template-columns:repeat(2,1fr); }
     .guide-grid { grid-template-columns:repeat(2,1fr); }
@@ -562,8 +566,16 @@
     .repair-hero h2, .guide-hero h2 { font-size:25px; }
   }
 </style>
-<link rel="stylesheet" href="/ui-theme/theme.css"><meta name="color-scheme" content="dark light"><script src="/ui-theme/theme.js"></script><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head>
-<body>
+<link rel="stylesheet" href="/ui-theme/theme.css"><meta name="color-scheme" content="dark light"><script type="application/x-powerhouse-private" data-private-src="/ui-theme/theme.js"></script><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head>
+<body class="command-pending">
+<section id="share-safe-view" aria-labelledby="share-safe-title">
+  <p id="share-safe-loading" role="status">Opening Command Centre…</p>
+  <h1 id="share-safe-title">Private dashboard hidden</h1>
+  <p id="share-safe-status">Your name, notes and results are hidden. Stop sharing before opening your private dashboard.</p>
+  <a href="./community-share.html?share=1">Open Community Share</a>
+  <a id="share-safe-open" href="./al-performance-command-centre.html">Open private dashboard</a>
+  <button id="share-safe-return" type="button" hidden>Return to private dashboard</button>
+</section>
 <aside style="padding:16px;background:#182f3b;color:#e8eaf0">Legacy workspace · retain/export any older local records here. <a style="color:#8cdae8" href="./index.html">Open current Powerhouse</a> · <a style="color:#8cdae8" href="./subscription-playbook/">AI Subscription Playbook</a></aside>
 
 <div class="app-header">
@@ -996,9 +1008,9 @@
 <div class="save-note">Legacy local-rating migration shell</div>
 </div>
 
-<script src="./evidence-rules.js"></script>
-<script src="./powerhouse/model.js"></script>
-<script>
+<script type="application/x-powerhouse-private" data-private-src="./evidence-rules.js"></script>
+<script type="application/x-powerhouse-private" data-private-src="./powerhouse/model.js"></script>
+<script type="application/x-powerhouse-private">
 const SYL = {
   physics: { color:'var(--phy)', abbr:'phy', units:[
     {n:"01 · Measurements", t:["Physical quantities & SI units","Fundamental & derived units","Dimensions & dimensional analysis","Scalars vs vectors","Vector addition & resolution","Errors: systematic & random","Precision vs accuracy","Significant figures & rounding"]},
@@ -2146,13 +2158,72 @@ function refreshBackupHealth() {
 }
 
 let shareSafeMode = false;
-function toggleShareSafe() {
-  shareSafeMode = !shareSafeMode;
-  document.body.classList.toggle('share-safe', shareSafeMode);
-  $('share-safe-btn')?.classList.toggle('on', shareSafeMode);
-  $('share-safe-btn')?.setAttribute('aria-pressed', String(shareSafeMode));
-  toast(shareSafeMode ? 'Share-safe mode ON. Personal performance is obscured.' : 'Share-safe mode OFF.');
-  if (shareSafeMode && $('attempt-dialog').open) $('attempt-dialog').close();
+let privateContent, privateObserver, privateDialogs, urlShare = false;
+
+function hideCommandCentre(fromUrl = false) {
+  if (shareSafeMode) return;
+  shareSafeMode = true;
+  urlShare = fromUrl;
+  document.body.classList.add('share-safe');
+  $('share-safe-view').hidden = false;
+  privateDialogs = [...document.querySelectorAll('dialog[open]')];
+  for (const dialog of privateDialogs) dialog.close();
+  if (timerHandle) toggleTimer();
+  // Retire pending file reads before their controls leave the document.
+  if (typeof retireBackupImport === 'function') retireBackupImport();
+  document.dispatchEvent(new Event('powerhouse-share-state'));
+  privateContent = document.createDocumentFragment();
+  const view = $('share-safe-view');
+  function isolate() {
+    for (const node of [...document.body.childNodes]) {
+      if (node !== view) privateContent.appendChild(node);
+    }
+  }
+  isolate();
+  // Also catch controls that mount late or move at a responsive breakpoint.
+  privateObserver = new MutationObserver(isolate);
+  privateObserver.observe(document.body, {childList: true});
+  $('share-safe-return').focus();
+}
+
+function restoreCommandCentre() {
+  if (!shareSafeMode || commandShared()) return;
+  privateObserver.disconnect();
+  document.body.appendChild(privateContent);
+  privateContent = null;
+  shareSafeMode = false;
+  $('share-safe-view').hidden = true;
+  document.body.classList.remove('share-safe');
+  document.dispatchEvent(new Event('powerhouse-share-state'));
+  $('share-safe-btn').focus();
+  for (const dialog of privateDialogs) dialog.showModal();
+}
+
+function watchCommandSharing() {
+  $('share-safe-open').hidden = true;
+  $('share-safe-return').hidden = false;
+  $('share-safe-return').addEventListener('click', () => {
+    const url = new URL(location.href);
+    if (url.searchParams.getAll('share').includes('1')) {
+      url.searchParams.delete('share');
+      history.replaceState(history.state, '', url.href);
+    }
+    restoreCommandCentre();
+  });
+  function sync() {
+    if (commandShared()) hideCommandCentre(true);
+    else if (urlShare) restoreCommandCentre();
+  }
+  for (const method of ['pushState', 'replaceState']) {
+    const original = history[method].bind(history);
+    history[method] = (...args) => {
+      const result = original(...args);
+      sync();
+      return result;
+    };
+  }
+  window.addEventListener('popstate', sync);
+  window.addEventListener('pageshow', sync);
 }
 
 function diagnosisHint(subject) {
@@ -2450,7 +2521,7 @@ function initEvents() {
   $('calibration-risk').addEventListener('click', e => { const b = e.target.closest('[data-calibration-topic]'); if (b) openAttemptDialog(b.dataset.calibrationTopic); });
   $('repair-log-btn').addEventListener('click', () => openAttemptDialog('', 'reattempt'));
   $('panel-repairs').addEventListener('click', e => { const b=e.target.closest('[data-repair-topic]'); if (b) openAttemptDialog(b.dataset.repairTopic, b.dataset.repairType || 'reattempt', b.dataset.repairSource); });
-  $('share-safe-btn').addEventListener('click', toggleShareSafe);
+  $('share-safe-btn').addEventListener('click', () => hideCommandCentre());
   $('mobile-quick-log').addEventListener('click', () => openAttemptDialog());
   $('backup-health').addEventListener('click', () => $('data-btn').click());
   $('attempt-table-body').addEventListener('click', e => { const b = e.target.closest('[data-delete-attempt]'); if (b) deleteAttempt(b.dataset.deleteAttempt); });
@@ -2500,34 +2571,81 @@ function initEvents() {
 
 }
 
-SUBJECTS.forEach(buildSubjectPanel);
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
-initEvents();
-refreshAll();
-try {
-  const hashPanel = location.hash.replace('#','');
-  if (['command','physics','chemistry','biology','repairs','course','daily','planner','attempts','guide'].includes(hashPanel)) navigate(hashPanel);
-  const queryParams = new URLSearchParams(location.search);
-  if (queryParams.getAll('share').includes('1') && !shareSafeMode) toggleShareSafe();
-  if (!shareSafeMode && queryParams.get('log') === '1') {
-    const requestedSubject = queryParams.get('subject');
-    const requestedType = queryParams.get('attemptType') || 'topic-question';
-    setTimeout(() => {
-      if (shareSafeMode) return;
-      openAttemptDialog('', ATTEMPT_TYPE_NAMES[requestedType] ? requestedType : 'topic-question');
-      if (SUBJECTS.includes(requestedSubject)) {
-        $('attempt-subject').value = requestedSubject;
-        fillTopicSelect(requestedSubject);
-        syncAttemptSource();
-        refreshDiagnosisHint();
-      }
-      const trackerSession = queryParams.get('trackerSession');
-      if (trackerSession) $('attempt-note').value = `Linked Study Tracker session: ${trackerSession}`;
-    }, 0);
-  }
-} catch (_) {}
-setTimeout(showWelcome, 0);
+function startCommandCentre() {
+  watchCommandSharing();
+  SUBJECTS.forEach(buildSubjectPanel);
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  initEvents();
+  refreshAll();
+  try {
+    const hashPanel = location.hash.replace('#','');
+    if (['command','physics','chemistry','biology','repairs','course','daily','planner','attempts','guide'].includes(hashPanel)) navigate(hashPanel);
+    const queryParams = new URLSearchParams(location.search);
+    if (!shareSafeMode && queryParams.get('log') === '1') {
+      const requestedSubject = queryParams.get('subject');
+      const requestedType = queryParams.get('attemptType') || 'topic-question';
+      setTimeout(() => {
+        if (shareSafeMode) return;
+        openAttemptDialog('', ATTEMPT_TYPE_NAMES[requestedType] ? requestedType : 'topic-question');
+        if (SUBJECTS.includes(requestedSubject)) {
+          $('attempt-subject').value = requestedSubject;
+          fillTopicSelect(requestedSubject);
+          syncAttemptSource();
+          refreshDiagnosisHint();
+        }
+        const trackerSession = queryParams.get('trackerSession');
+        if (trackerSession) $('attempt-note').value = `Linked Study Tracker session: ${trackerSession}`;
+      }, 0);
+    }
+  } catch (_) {}
+  setTimeout(showWelcome, 0);
+}
 </script>
-<script src="/data-safety/powerhouse-backup-import.js"></script>
-<link rel="stylesheet" href="/data-safety/powerhouse-v14.css"><script src="/data-safety/powerhouse-core-ui.js"></script></body>
+<script type="application/x-powerhouse-private" data-private-src="/data-safety/powerhouse-backup-import.js"></script>
+<link rel="stylesheet" href="/data-safety/powerhouse-v14.css"><script type="application/x-powerhouse-private" data-private-src="/data-safety/powerhouse-core-ui.js"></script><script>
+function commandShared() {
+  try {
+    if (new URLSearchParams(location.search).getAll('share').includes('1')) return true;
+    if (window.top === window) return false;
+    return new URL(window.parent.location.href).searchParams.getAll('share').includes('1') ||
+      window.parent.document.body.classList.contains('share-safe');
+  } catch { return true; }
+}
+
+(async () => {
+  const view = document.getElementById('share-safe-view');
+  function publicView() {
+    document.body.classList.add('share-safe');
+    document.getElementById('share-safe-loading').hidden = true;
+    document.body.replaceChildren(view);
+    document.body.classList.remove('command-pending');
+  }
+  // A shared link must never initialise storage, theme, recovery or log controls.
+  // Recheck after each download before starting the next private script.
+  for (const node of document.querySelectorAll('script[type="application/x-powerhouse-private"]')) {
+    if (commandShared()) return publicView();
+    const script = document.createElement('script');
+    if (!node.dataset.privateSrc) {
+      script.textContent = node.textContent;
+      node.replaceWith(script);
+    } else {
+      script.src = node.dataset.privateSrc;
+      script.async = false;
+      await new Promise((resolve, reject) => {
+        script.onload = resolve;
+        script.onerror = reject;
+        node.replaceWith(script);
+      });
+    }
+  }
+  if (commandShared()) return publicView();
+  startCommandCentre();
+  document.getElementById('share-safe-loading').hidden = true;
+  view.hidden = true;
+  document.body.classList.remove('command-pending');
+})().catch(() => {
+  document.getElementById('share-safe-loading').textContent =
+    'The private dashboard could not load. Reconnect and reload this page before entering any work.';
+});
+</script></body>
 </html>

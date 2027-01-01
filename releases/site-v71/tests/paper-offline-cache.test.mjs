@@ -46,13 +46,14 @@ test('a workbench upgrade revalidates the retest desk, planner and private revie
   const requests = await installedShell();
   // An ordinary request can reuse a fresh HTTP response from the previous version.
   const workbench = [
-    '/index.html', '/al-performance-command-centre.html', '/evidence-rules.js',
+    '/index.html', '/evidence-rules.js',
     '/data-safety/powerhouse-core-ui.js', '/data-safety/powerhouse-evidence-v14.js',
     '/data-safety/powerhouse-record-review.js', '/powerhouse/app.js',
     '/powerhouse/execution-v10.js', '/powerhouse/launchpad-model.js', '/powerhouse/launchpad-ui.js',
     '/powerhouse/planning.js', '/powerhouse/planning-ui.js', '/powerhouse/review-model.js',
     '/powerhouse/verification-ui.js', '/powerhouse/workspace-v12.js'
   ];
+  assert.equal(requests.get('/al-performance-command-centre.html'), 'no-store');
   assert.deepEqual(workbench.filter(path => !['no-cache', 'reload'].includes(requests.get(path))), []);
 });
 
@@ -205,9 +206,13 @@ test('a missing removal script gives a reconnect message or fetches fresh public
   assert.deepEqual(reads, Array(2).fill([url, 'no-store', 'omit', 'error']));
 });
 
-const libraryFiles = ['index.html', 'recovery.html', 'app.js', 'recovery.js', 'styles.css'];
+const commandPage = '/al-performance-command-centre.html';
+const pinnedFiles = [
+  commandPage, '/study-library/index.html', '/study-library/recovery.html',
+  '/study-library/app.js', '/study-library/recovery.js', '/study-library/styles.css'
+];
 
-function checkLibraryRequest(request, path) {
+function checkPinnedRequest(request, path) {
   assert.equal(request.url, origin + path);
   assert.equal(request.credentials, 'omit');
   assert.equal(request.cache, 'no-store');
@@ -218,7 +223,7 @@ function checkLibraryRequest(request, path) {
   assert.deepEqual(request.integrity.split(' '), pins, path);
 }
 
-test('install pins library controls and allows same-origin redirects only for the two pages', async () => {
+test('install pins Command Centre and library controls with redirects only for HTML', async () => {
   const requests = new Map();
   const handlers = startWorker({open: async () => ({
     addAll: async assets => {
@@ -228,9 +233,8 @@ test('install pins library controls and allows same-origin redirects only for th
     }
   })});
   await dispatch(handlers.install, {}, 'waitUntil');
-  for (const file of libraryFiles) {
-    const path = '/study-library/' + file;
-    checkLibraryRequest(requests.get(path), path);
+  for (const path of pinnedFiles) {
+    checkPinnedRequest(requests.get(path), path);
   }
 });
 
@@ -240,22 +244,21 @@ test('an evicted control requires the same bytes and reports a rejected fetch wi
     reads.push(request);
     throw new TypeError('Integrity check failed');
   });
-  for (const file of libraryFiles) {
-    const path = '/study-library/' + file;
+  for (const path of pinnedFiles) {
     const request = new Request(origin + path + '?share=1');
     const reply = await dispatch(handlers.fetch, {request}, 'respondWith');
     assert.equal(reply.status, 503);
     assert.equal(reply.headers.get('cache-control'), 'no-store');
-    checkLibraryRequest(reads.at(-1), path);
+    checkPinnedRequest(reads.at(-1), path);
   }
-  assert.equal(reads.length, libraryFiles.length);
+  assert.equal(reads.length, pinnedFiles.length);
 });
 
 test('redirected pages stay at the requested share URL on cache hits and misses', async () => {
   for (const hit of [true, false]) {
     const reads = [];
     function redirected() {
-      const response = new Response('library page', {headers:{'Content-Security-Policy':"default-src 'self'"}});
+      const response = new Response('verified page', {headers:{'Content-Security-Policy':"default-src 'self'"}});
       Object.defineProperty(response, 'redirected', {value:true});
       return response;
     }
@@ -272,14 +275,20 @@ test('redirected pages stay at the requested share URL on cache hits and misses'
       assert.match(request.integrity, /^sha256-/);
       return redirected();
     });
-    for (const path of ['/study-library/', '/study-library/index.html', '/study-library/recovery', '/study-library/recovery.html']) {
+    for (const path of [
+      '/study-library/', '/study-library/index.html', '/study-library/recovery', '/study-library/recovery.html',
+      '/al-performance-command-centre', commandPage
+    ]) {
       const request = new Request(origin + path + '?share=0&view=practice&share=1');
       const response = await dispatch(handlers.fetch, {request}, 'respondWith');
       assert.equal(response.redirected, false);
       assert.equal(response.url, '');
       assert.equal(response.headers.get('Content-Security-Policy'), "default-src 'self'");
-      assert.equal(await response.text(), 'library page');
+      assert.equal(await response.text(), 'verified page');
     }
-    assert.deepEqual(reads, ['index.html', 'index.html', 'recovery.html', 'recovery.html'].map(f => '/study-library/' + f));
+    assert.deepEqual(reads, [
+      '/study-library/index.html', '/study-library/index.html',
+      '/study-library/recovery.html', '/study-library/recovery.html', commandPage, commandPage
+    ]);
   }
 });

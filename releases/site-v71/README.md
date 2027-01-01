@@ -239,7 +239,7 @@ A host can serve the new page while still returning the old script with HTTP
 200. That combination can disable Hide while a saved library is loading.
 The worker checks the contents of both Study Library pages, both control
 scripts and the stylesheet during installation and after a cache miss.
-Only the two pages may follow same-origin redirects.
+Only HTML pages may follow same-origin redirects.
 
 Use a disposable profile and an older export with a different script
 (such as `7ee50db`). Serve it locally without HTML redirects. Register
@@ -253,9 +253,27 @@ offline. Check that the saved copy still loads. Restore the complete new
 build, request an update and close every controlled tab. Reopen offline
 and try Hide while another tab holds a library transaction open.
 
-After changing one of these five files, update its LF and CRLF SHA-256
+After editing one of these files or the Command Centre page, update its LF and CRLF SHA-256
 values in `public/sw.js`. Change the shell cache version and refresh the
 affected Git blob IDs in `assets.json`. Run the export checks above. The
 worker tests compute both hashes from the exported files. For a first
 installation without an older worker, reconnect to a consistent build
 before relying on offline access.
+
+### Check the Command Centre share view
+
+Use a disposable profile and fictional data. Open
+`/al-performance-command-centre.html`, save a unique daily note and type a
+second note without saving. Toggle Share-safe. Check that the name and first
+note are absent from the page text and that the inputs have left the document.
+Return to the private dashboard and check that the second note is still there.
+
+Open `/al-performance-command-centre.html?log=1&share=0&share=1#daily`.
+Only the public view should load. No storage reads, attempt editor or welcome
+dialog should appear. With the updated worker in control, repeat offline at
+both the HTML address and `/al-performance-command-centre?share=1`. A stale
+page must fail the integrity check, including after a cache miss. An older
+worker or an uncontrolled host still needs to be updated.
+
+Run `node --test tests/command-share.test.mjs tests/paper-offline-cache.test.mjs`
+with `DOM_QA_PACKAGE` set as above.
