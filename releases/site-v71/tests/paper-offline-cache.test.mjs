@@ -204,3 +204,63 @@ test('a missing removal script gives a reconnect message or fetches fresh public
   assert.equal(await (await get()).text(), 'new control');
   assert.deepEqual(reads, Array(2).fill([url, 'no-store', 'omit', 'error']));
 });
+
+test('only the two pinned library pages can follow same-origin redirects on install', async () => {
+  const requests = new Map();
+  const handlers = startWorker({open: async () => ({
+    addAll: async assets => {
+      for (const r of assets) {
+        if (typeof r !== 'string') requests.set(new URL(r.url).pathname, r);
+      }
+    }
+  })});
+  await dispatch(handlers.install, {}, 'waitUntil');
+  for (const file of ['index.html', 'recovery.html', 'app.js', 'recovery.js', 'styles.css']) {
+    const path = '/study-library/' + file;
+    const request = requests.get(path);
+    assert.equal(request.credentials, 'omit');
+    assert.equal(request.cache, 'no-store');
+    if (!file.endsWith('.html')) {
+      assert.equal(request.redirect, 'error');
+      continue;
+    }
+    assert.equal(request.mode, 'same-origin');
+    assert.equal(request.redirect, 'follow');
+    const text = readFileSync(new URL(path.slice(1), publicRoot), 'utf8').replace(/\r\n/g, '\n');
+    const pins = [text, text.replace(/\n/g, '\r\n')].map(body => 'sha256-' + sha(body, 'base64'));
+    assert.deepEqual(request.integrity.split(' '), pins);
+  }
+});
+
+test('redirected pages stay at the requested share URL on cache hits and misses', async () => {
+  for (const hit of [true, false]) {
+    const reads = [];
+    function redirected() {
+      const response = new Response('library page', {headers:{'Content-Security-Policy':"default-src 'self'"}});
+      Object.defineProperty(response, 'redirected', {value:true});
+      return response;
+    }
+    const handlers = startWorker({
+      match: async path => {
+        reads.push(path);
+        if (hit) return redirected();
+      }
+    }, async request => {
+      assert.equal(request.url, origin + reads.at(-1));
+      assert.equal(request.credentials, 'omit');
+      assert.equal(request.mode, 'same-origin');
+      assert.equal(request.redirect, 'follow');
+      assert.match(request.integrity, /^sha256-/);
+      return redirected();
+    });
+    for (const path of ['/study-library/', '/study-library/index.html', '/study-library/recovery', '/study-library/recovery.html']) {
+      const request = new Request(origin + path + '?share=0&view=practice&share=1');
+      const response = await dispatch(handlers.fetch, {request}, 'respondWith');
+      assert.equal(response.redirected, false);
+      assert.equal(response.url, '');
+      assert.equal(response.headers.get('Content-Security-Policy'), "default-src 'self'");
+      assert.equal(await response.text(), 'library page');
+    }
+    assert.deepEqual(reads, ['index.html', 'index.html', 'recovery.html', 'recovery.html'].map(f => '/study-library/' + f));
+  }
+});

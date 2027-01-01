@@ -28,7 +28,17 @@
   const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n;};
   const button=(label,fn)=>{const n=el('button',label);n.type='button';n.addEventListener('click',fn);return n;};
   const link=(label,url)=>{const a=el('a',label);const safe=M.safeUrl(url);if(safe){a.href=safe;a.target='_blank';a.rel='noopener noreferrer';}return a;};
-  const status=(s,error=false)=>{ $('status').textContent=s;$('status').dataset.error=String(error);};
+  // The status line is a live region outside the private workspace. A read
+  // or write that finishes after Hide must not announce its result there.
+  let deferredStatus=null;
+  function announce(message,error=false){
+    $('status').textContent=message;
+    $('status').dataset.error=String(error);
+  }
+  function status(message,error=false){
+    if(!sharing)announce(message,error);
+    else if(busy)deferredStatus={message,error};
+  }
   // Shared behavior with the standalone recovery page, which must work without imports.
   function libraryFile(source){
     const encode=text=>new Blob([text],{type:'application/json'});
@@ -86,7 +96,25 @@
         : 'Draft download requested. Verify the file with the same source library before clearing.');
     }catch(e){status(e.message,true);}
   }
-  function controls(){const recoveryInfo=document.getElementById('protected-save-info'),recoveryLink=document.getElementById('recovery-link');if(recoveryInfo)recoveryInfo.hidden=sharing;if(recoveryLink){if(sharing)recoveryLink.removeAttribute('href');else recoveryLink.setAttribute('href','./recovery.html');}$('forget').disabled=busy||sharing||!savedRevision;for(const id of ['import','load'])$(id).disabled=busy||sharing;for(const id of ['remember','export','close'])$(id).disabled=busy||sharing||!library;$('share').disabled=busy;$('share').setAttribute('aria-pressed',String(sharing));$('share').textContent=sharing?'Show private material':'Hide private material';$('views').hidden=sharing||!library;$('content').inert=busy;}
+  function controls(){
+    const recoveryInfo=document.getElementById('protected-save-info');
+    const recoveryLink=document.getElementById('recovery-link');
+    if(recoveryInfo)recoveryInfo.hidden=sharing;
+    if(recoveryLink){
+      if(sharing)recoveryLink.removeAttribute('href');
+      else recoveryLink.setAttribute('href','./recovery.html');
+    }
+    const locked=busy||sharing;
+    $('forget').disabled=locked||!savedRevision;
+    for(const id of ['import','load'])$(id).disabled=locked;
+    for(const id of ['remember','export','close'])$(id).disabled=locked||!library;
+    // Visibility is independent of the storage lock. Keep Hide reachable.
+    $('share').disabled=false;
+    $('share').setAttribute('aria-pressed',String(sharing));
+    $('share').textContent=sharing?'Show private material':'Hide private material';
+    $('views').hidden=sharing||!library;
+    $('content').inert=busy&&!sharing;
+  }
   async function operation(fn){if(busy||sharing||pendingRemoval)return;busy=true;controls();try{await fn();}catch(e){status(e?.message||'This operation failed. Your current import remains available.',true);}finally{busy=false;controls();}}
   function install(p,fromSaved=false){showingSaved=fromSaved;library=p;setDraft(null);mapId=p.heatmaps[0]?.id||'';compareId='';selectedUnit='';selectedYear='';referencePage=0;resourcePage=0;resourceFilter={query:'',subject:'all',kind:'all'};recallQuery='';recallIndex=0;render();}
   // Keep the File for this read, but release the selection before validation.
@@ -149,7 +177,7 @@
         showingSaved=false;
         status('Saved browser library removed. Files in this tab and attempt logs are unchanged.');
       });
-      $(savedRevision?'forget':'load').focus();
+      if(!sharing)$(savedRevision?'forget':'load').focus();
     });
     actions.append(keep,remove);
     dialog.append(title,detail,actions);
@@ -201,11 +229,19 @@
     if(sharing)navigationChanges?.observe(document.body,{childList:true,subtree:true});
   }
   $('share').addEventListener('click',()=>{
-    if(busy)return;
     dismissRemoval();
     sharing=!sharing;
     $('import').value='';
-    status(sharing?'Private material hidden. Import, browser saving and exports are disabled.':'Private view restored. Your current import stays in this tab.');
+    if(sharing){
+      announce(busy?'Private material hidden. Show it to check the result.':
+        'Private material hidden. Import, browser saving and exports are disabled.');
+    }else if(deferredStatus){
+      announce(deferredStatus.message,deferredStatus.error);
+      deferredStatus=null;
+    }else{
+      announce(busy?'Private view restored. Please wait for the current operation.':
+        'Private view restored. Your current import stays in this tab.');
+    }
     render();
     syncShareMode();
   });
@@ -401,7 +437,20 @@
   globalThis.addEventListener?.('message',event=>{
     if(!trustedPracticeParent(event)||event.data?.type!=='henlley-study-open-practice-v1'||typeof event.data.request_id!=='string'||event.data.request_id.length>100)return;
     let accepted=false;
-    try{if(sharing||busy||pendingRemoval||hasPracticeWork())throw new Error('Existing private work kept. Export and clear the current draft before accepting another source.');const p=M.validate(event.data.library);P.resolve(p,event.data.target);install(p);setDraft(P.blank(p,event.data.target));view='practice';render();accepted=true;status('Exact source received from this site’s Intelligence page in memory. Nothing uploaded or written to a study log.');}catch(e){status(e.message,true);}
+    // A blocked handoff still needs a reply, but must not replace a save result.
+    if(!sharing&&!busy){
+      try{
+        if(pendingRemoval||hasPracticeWork())throw new Error('Existing private work kept. Export and clear the current draft before accepting another source.');
+        const p=M.validate(event.data.library);
+        P.resolve(p,event.data.target);
+        install(p);
+        setDraft(P.blank(p,event.data.target));
+        view='practice';
+        render();
+        accepted=true;
+        status('Exact source received from this site’s Intelligence page in memory. Nothing uploaded or written to a study log.');
+      }catch(e){status(e.message,true);}
+    }
     event.source.postMessage({type:'henlley-study-practice-reply-v1',request_id:event.data.request_id,accepted},event.origin);
   });
   render();

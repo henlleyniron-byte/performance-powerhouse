@@ -215,3 +215,24 @@ with fictional data before sharing your screen.
 Choose **Show private material** to restore the original links.
 The test in `tests/library-shared-navigation.test.mjs` runs from the
 export with `DOM_QA_PACKAGE` set as above.
+
+### Hide the library during a slow operation
+
+With a fictional library, enter an answer and a mark of zero. Start saving
+the library, then select **Hide private material** while the save is pending.
+The title, answer and snapshot date should disappear immediately. Saving
+continues in the background. **Show private material** reveals the result
+once. Showing early must leave file actions locked until the operation ends.
+Check that the answer and zero return and the draft still needs exporting.
+A library save only saves sources.
+
+To reproduce slow reads and failures without real files, run these tests in
+the exported directory with `DOM_QA_PACKAGE` set as above.
+
+```sh
+node --test tests/library-practice-draft.test.mjs tests/paper-offline-cache.test.mjs
+```
+
+The worker accepts same-origin redirects for the library and recovery HTML
+only when the final bytes match the pinned pages. If either document changes,
+update its LF and CRLF digests, the shell cache version and the asset list.

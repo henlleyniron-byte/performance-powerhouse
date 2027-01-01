@@ -9,7 +9,7 @@ const domTest = (name, fn) => test(name, {skip: !worker}, fn);
 const read = name => readFileSync(new URL('../public/study-library/' + name, import.meta.url), 'utf8');
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
-async function openPractice({onDraftClick, modal = false, discard = false, prompt = 'Fictional prompt'} = {}) {
+async function openPractice({storage = {}, onDraftClick, modal = false, discard = false, prompt = 'Fictional prompt'} = {}) {
   const {parseHTML} = await import(pathToFileURL(worker).href);
   const {document, Event} = parseHTML(read('index.html'));
   // LinkeDOM exposes a read-only select.value. This fixture only needs the first prompt.
@@ -56,11 +56,16 @@ async function openPractice({onDraftClick, modal = false, discard = false, promp
   context.StudyLibrary = {
     ...context.StudyLibrary, parse:() => library, validate:p => p,
     forget:async revision => { removals.push(revision); },
-    readSaved:async () => { loads++; return {package:library, revision:'r1'}; }
+    readSaved:async () => { loads++; return {package:library, revision:'r1'}; },
+    ...storage
   };
   vm.runInContext(read('app.js'), context);
-  const upload = async (node, value) => {
-    node.files = [{size:Buffer.byteLength(value), text:async () => { reads++; return value; }}];
+  const upload = async (node, value, wait) => {
+    node.files = [{size:Buffer.byteLength(value), text:async () => {
+      reads++;
+      if (wait) await wait;
+      return value;
+    }}];
     node.dispatchEvent(new Event('change'));
     await settle();
   };
@@ -90,8 +95,8 @@ async function openPractice({onDraftClick, modal = false, discard = false, promp
   const replacement = JSON.stringify(context.StudyPractice.blank(library, target));
   return {
     $, click, choose, edit, firstRetest, warns, downloads, removals, revoked,
-    restore:raw => upload($('content').querySelector('input[type=file]'), raw ?? replacement),
-    importLibrary:() => upload($('import'), '{}'),
+    restore:(raw, wait) => upload($('content').querySelector('input[type=file]'), raw ?? replacement, wait),
+    importLibrary:wait => upload($('import'), '{}', wait),
     requestPrompt() {
       events.message({origin, source:opener, data:{
         type:'henlley-study-open-practice-v1', request_id:'new', library, target
@@ -451,3 +456,122 @@ domTest('a cleared retest day stays empty after sharing and still blocks an inva
   assert.deepEqual(JSON.parse(await ui.downloads[0].text()).intervals, [1, 10]);
   assert.equal(ui.warns(), false);
 });
+
+function assertPrivateContentHidden({$}) {
+  assert.equal($('share').getAttribute('aria-pressed'), 'true');
+  assert.equal($('share').disabled, false);
+  assert.equal($('overview').childElementCount, 0);
+  assert.equal($('practice-answer'), null);
+  assert.doesNotMatch($('content').textContent, /Fictional prompt|private answer/);
+  assert.doesNotMatch($('status').textContent, /2025-01-01|sample failure|draft restored|Imported|removed/i);
+  assert.equal($('status').dataset.error, 'false');
+  assert.equal($('recovery-link').hasAttribute('href'), false);
+  for (const id of ['import', 'load', 'remember', 'close', 'forget', 'export']) {
+    assert.equal($(id).disabled, true, id);
+  }
+}
+
+domTest('Hide during a failed library save keeps the answer and zero, then shows the failure once', async () => {
+  const save = Promise.withResolvers();
+  let writes = 0;
+  const ui = await openPractice({storage:{save:() => { writes++; return save.promise; }}});
+  ui.edit('answer', 'private answer');
+  ui.edit('earned', '0');
+  ui.$('remember').click();
+  assert.equal(writes, 1);
+  assert.equal(ui.$('share').disabled, false);
+  ui.$('share').click();
+  assertPrivateContentHidden(ui);
+  save.reject(Error('sample failure'));
+  await settle();
+  assertPrivateContentHidden(ui);
+  assert.equal(ui.requestPrompt(), false);
+  assertPrivateContentHidden(ui);
+  ui.$('share').click();
+  assert.match(ui.$('status').textContent, /sample failure/);
+  assert.equal(ui.$('status').dataset.error, 'true');
+  assert.equal(ui.$('practice-answer').value, 'private answer');
+  assert.equal(ui.$('practice-earned').value, '0');
+  assert.equal(ui.warns(), true);
+  ui.$('share').click();
+  ui.$('share').click();
+  assert.doesNotMatch(ui.$('status').textContent, /sample failure/);
+  assert.equal(writes, 1);
+});
+
+for (const draft of [false, true]) {
+  domTest('Hide while reading a ' + (draft ? 'practice draft' : 'library file') + ' keeps the result private', async () => {
+    const ui = await openPractice();
+    const file = Promise.withResolvers();
+    if (draft) await ui.restore(undefined, file.promise);
+    else await ui.importLibrary(file.promise);
+    assert.equal(ui.reads, 2);
+    ui.$('share').click();
+    assertPrivateContentHidden(ui);
+    file.resolve();
+    await settle();
+    assertPrivateContentHidden(ui);
+    ui.$('share').click();
+    assert.match(ui.$('status').textContent, draft ? /draft restored/ : /Imported/);
+    assert.equal(ui.warns(), draft);
+    assert.equal(ui.reads, 2);
+  });
+}
+
+domTest('Showing the desk before a save settles keeps all writes locked', async () => {
+  const save = Promise.withResolvers();
+  const ui = await openPractice({storage:{save:() => save.promise}});
+  ui.$('remember').click();
+  ui.$('share').click();
+  assertPrivateContentHidden(ui);
+  ui.$('share').click();
+  assert.equal(ui.$('share').getAttribute('aria-pressed'), 'false');
+  assert.equal(ui.$('remember').disabled, true);
+  assert.equal(ui.$('content').inert, true);
+  assert.equal(ui.requestPrompt(), false);
+  save.resolve('r1');
+  await settle();
+  assert.match(ui.$('status').textContent, /Library saved/);
+  assert.equal(ui.$('remember').disabled, false);
+  assert.equal(ui.$('forget').disabled, false);
+  assert.equal(ui.$('content').inert, false);
+});
+
+domTest('A blocked source handoff cannot replace the result of a delayed saved read', async () => {
+  const read = Promise.withResolvers();
+  const ui = await openPractice({storage:{readSaved:() => read.promise}});
+  ui.$('load').click();
+  ui.$('share').click();
+  assertPrivateContentHidden(ui);
+  assert.equal(ui.requestPrompt(), false);
+  read.resolve({package:{captured_at:'2025-01-01', resources:[], heatmaps:[],
+    science_package:{dataset_version:'test', original_practice:[]}}, revision:'r2'});
+  await settle();
+  assertPrivateContentHidden(ui);
+  ui.$('share').click();
+  assert.match(ui.$('status').textContent, /2025-01-01/);
+});
+
+for (const failed of [false, true]) {
+  domTest('A delayed removal ' + (failed ? 'failure' : 'success') + ' cannot move focus out of a hidden view', async () => {
+    const removal = Promise.withResolvers();
+    const ui = await openPractice({modal:true, storage:{forget:() => removal.promise}});
+    ui.$('load').click();
+    await settle();
+    ui.$('forget').click();
+    const dialog = ui.$('remove-title').parentElement;
+    dialog.querySelector('button:last-child').click();
+    let stolen = false;
+    for (const id of ['load', 'forget']) ui.$(id).focus = () => { stolen = true; };
+    ui.$('share').click();
+    assertPrivateContentHidden(ui);
+    if (failed) removal.reject(Error('sample failure'));
+    else removal.resolve();
+    await settle();
+    assert.equal(stolen, false);
+    assertPrivateContentHidden(ui);
+    ui.$('share').click();
+    assert.equal(ui.$('forget').disabled, !failed);
+    assert.match(ui.$('status').textContent, failed ? /sample failure/ : /removed/);
+  });
+}
