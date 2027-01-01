@@ -458,7 +458,12 @@
     },
     {
       "path": "public/resource-desk/index.html",
-      "sha256": "f4e73405da5f5b4cecec76696bfc5fb0f8aed0d56d7b80bf2c23e2abd4b0461b",
+      "sha256": "f10817bc1355b638c463613eb4dbf66bae0cfc9fd2845133092294a12dd2825f",
+      "mode": "100644"
+    },
+    {
+      "path": "public/resource-desk/styles.css",
+      "sha256": "e9fd95144067a78c31ef9a44c6fb8c2ef21f0b316054f80b1bd29717373edaf6",
       "mode": "100644"
     },
     {
@@ -553,7 +558,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "5ad38558fa9022f6e61be50bd0ba2facf2fe481b41a5a2ed63c6294ec79fd56e",
+      "sha256": "fcfb41f2867406e5e8ed3e9827525e21b5a629df704fcbee583ca04842324019",
       "mode": "100644"
     },
     {
@@ -653,7 +658,7 @@
     },
     {
       "path": "tests/paper-offline-cache.test.mjs",
-      "sha256": "e2ede8ec0088aeac079db2b02fd2d210047433ce2dcc70aa05e160bfe23e9b13",
+      "sha256": "66970d8394ebe0e0be0f3854da7d5cf7352595d060e222cc5298c91b66521fa5",
       "mode": "100644"
     },
     {

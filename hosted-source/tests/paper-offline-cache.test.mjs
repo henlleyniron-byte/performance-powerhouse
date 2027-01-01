@@ -10,14 +10,16 @@ const origin = 'https://test.invalid';
 const paperFiles = ['index.html.txt', 'styles.css', 'model.js', 'app.js', 'seed.json', 'historical.json'];
 const sha = (data, format) => createHash('sha256').update(data).digest(format);
 
-function startWorker(caches) {
+function startWorker(caches, fetch) {
   const handlers = {};
   const self = {
     location: { origin },
     addEventListener(type, callback) { handlers[type] = callback; },
     clients: { claim: async () => {} }
   };
-  vm.runInNewContext(worker, { self, caches, URL, Request, Response });
+  vm.runInNewContext(worker, {
+    self, caches, URL, Request, Response, fetch, AbortController, setTimeout, clearTimeout
+  });
   return handlers;
 }
 
@@ -27,28 +29,81 @@ function dispatch(handler, event, hook) {
   return response;
 }
 
-test('a workbench upgrade revalidates the retest desk, planner and private review together', async () => {
+test('an upgrade revalidates the workbench and Resource Desk interface files together', async () => {
   const requests = new Map();
   const handlers = startWorker({ open: async name => ({
     addAll: async assets => {
       if (!name.startsWith('powerhouse-local-')) return;
       for (const asset of assets) {
         const request = typeof asset === 'string' ? new Request(new URL(asset, origin)) : asset;
-        requests.set(new URL(request.url).pathname, request.cache);
+        requests.set(new URL(request.url).pathname, request);
       }
     }
   }) });
   await dispatch(handlers.install, {}, 'waitUntil');
 
   // An ordinary request can reuse a fresh HTTP response from the previous version.
-  const workbench = [
+  const interfaceFiles = [
+    '/resource-desk/', '/resource-desk/styles.css', '/resource-desk/app.js',
     '/index.html', '/al-performance-command-centre.html', '/evidence-rules.js',
     '/data-safety/powerhouse-core-ui.js', '/data-safety/powerhouse-record-review.js', '/powerhouse/app.js',
     '/powerhouse/execution-v10.js', '/powerhouse/launchpad-model.js', '/powerhouse/launchpad-ui.js',
     '/powerhouse/planning.js', '/powerhouse/planning-ui.js', '/powerhouse/review-model.js',
     '/powerhouse/verification-ui.js', '/powerhouse/workspace-v12.js'
   ];
-  assert.deepEqual(workbench.filter(path => !['no-cache', 'reload'].includes(requests.get(path))), []);
+  assert.deepEqual(interfaceFiles.filter(path => !['no-cache', 'reload'].includes(requests.get(path)?.cache)), []);
+  // A response that followed an index.html redirect cannot serve an offline navigation.
+  assert.equal(requests.has('/resource-desk/index.html'), false);
+  assert.equal(requests.get('/resource-desk/').redirect, 'error');
+  assert.equal(requests.get('/resource-desk/').credentials, 'omit');
+});
+
+test('online visits revalidate the Resource Desk UI and preserve explicit cache modes', async () => {
+  const requests = [];
+  const handlers = startWorker({}, async (request, options) => {
+    requests.push([new URL(request.url).pathname, options.cache ?? request.cache]);
+    const response = new Response('fixture', { headers: { 'Cache-Control': 'no-store' } });
+    return Object.defineProperty(response, 'url', { value: request.url });
+  });
+  const get = (path, cache = 'default') => dispatch(handlers.fetch, {
+    request: new Request(origin + path, { cache })
+  }, 'respondWith');
+
+  for (const path of ['/resource-desk/', '/resource-desk/index.html',
+    '/resource-desk/styles.css', '/resource-desk/app.js']) {
+    assert.equal((await get(path)).status, 200);
+    assert.deepEqual(requests.pop(), [path, 'no-cache']);
+  }
+  await get('/resource-desk/app.js', 'no-store');
+  await get('/resource-desk/styles.css', 'force-cache');
+  await get('/resource-desk/catalogue.json');
+  assert.equal(get('/api/records'), undefined);
+  assert.deepEqual(requests, [
+    ['/resource-desk/app.js', 'no-store'],
+    ['/resource-desk/styles.css', 'force-cache'],
+    ['/resource-desk/catalogue.json', 'default']
+  ]);
+});
+
+test('offline Resource Desk URLs resolve to the same direct document', async () => {
+  const lookups = [];
+  const handlers = startWorker({
+    match: async (key, options) => {
+      const url = new URL(typeof key === 'string' ? key : key.url, origin);
+      lookups.push([url.pathname + url.search, options.cacheName]);
+      return url.pathname === '/resource-desk/' && !url.search ? new Response('catalogue') : undefined;
+    }
+  }, async () => { throw new Error('offline'); });
+  for (const path of ['/resource-desk/', '/resource-desk/index.html', '/resource-desk/?share=1',
+    '/resource-desk/index.html?offline=1']) {
+    const request = new Request(origin + path);
+    Object.defineProperty(request, 'mode', { value: 'navigate' });
+    const response = await dispatch(handlers.fetch, { request }, 'respondWith');
+    assert.equal(await response.text(), 'catalogue', path);
+  }
+  assert.ok(lookups.every(([, name]) => name.startsWith('powerhouse-local-')));
+  const unknown = new Request(origin + '/resource-desk/missing.js');
+  assert.equal((await dispatch(handlers.fetch, { request: unknown }, 'respondWith')).status, 503);
 });
 
 test('paper cache revision pins every bundled public file for both checkout line endings', async () => {

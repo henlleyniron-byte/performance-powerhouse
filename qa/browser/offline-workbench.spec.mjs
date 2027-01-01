@@ -35,7 +35,7 @@ test('a first visit prepares the Biology Academy, Community Share and Resource D
       '/biology-academy/index.html', '/biology-academy/academy.js', '/biology-academy/content.js',
       '/biology-academy/academy.css', '/biology-academy/journal-entry.js', '/community-share.html', '/evidence-rules.js',
       '/data-safety/powerhouse-backup-import.js',
-      '/resource-desk/index.html', '/resource-desk/app.js', '/resource-desk/styles.css',
+      '/resource-desk/', '/resource-desk/app.js', '/resource-desk/styles.css',
       '/practical-lab/index.html', '/practical-lab/practical-lab-catalog-v3.json',
     ]));
     server.kill();
@@ -49,6 +49,10 @@ test('a first visit prepares the Biology Academy, Community Share and Resource D
     await page.getByLabel('Choose a follow-up').selectOption('transfer');
     await page.getByRole('button', { name: 'Check this attempt' }).click();
     await expect(page.locator('#transfer-status')).toHaveText('Recorded');
+    // The directory is the canonical document on hosts that redirect index.html.
+    // Both spellings must work after the preview server stops.
+    await page.goto(origin + '/resource-desk/index.html?offline=1');
+    await expect(page.locator('#catalogue .resource').first()).toBeVisible();
     await page.goto(origin + '/resource-desk/');
     const available = await page.locator('#catalogue .resource a.open[href]').count();
     expect(available).toBeGreaterThan(0);

@@ -1,5 +1,5 @@
-const CACHE='powerhouse-local-7f5ecdab03fad674-powerhouse-stage15-historical-papers-powerhouse-stage13-practice-desk-powerhouse-bioatlas-09-paper-unit-history-08-powerhouse-paper-observatory-02-powerhouse-v28-academy-and-draft-recovery-powerhouse-v28-private-journal-powerhouse-v27-practice-and-recall-v25-security-repair-powerhouse-v25-repair-handoff-powerhouse-v24-retest-runway-powerhouse-v22-latest-draft-20261028-powerhouse-v21-reviewed-imports-20261025-powerhouse-v20-practice-worksheets-20261025-powerhouse-v19-exact-practice-20261024-powerhouse-v18-focused-repair-20261023-powerhouse-v17-direction-recovery-20261023-powerhouse-v16-trinity-evidence-recovery-20261021-powerhouse-v15-evidence-trail-20261019-powerhouse-v14-repair-command-20261019-powerhouse-v13-unified-20261018-powerhouse-v11-practice-review-v8-study-flow-candidate-subscription-playbook-physics-parity-dark-prudent-r3-practical-v32-flagship-v9-20261016-practical-v5-r1';
-const ASSETS=["./favicon.svg","./biology-academy/index.html","./biology-academy/academy.css","./biology-academy/academy.js","./biology-academy/sim-engine.js","./biology-academy/labs.js","./biology-academy/journal-entry.js","./biology-academy/content.js","./powerhouse/recall.css","./powerhouse/recall-model.mjs","./powerhouse/recall-ui.mjs","./powerhouse/repair-session-model.js","./powerhouse/repair-inspector-model.js","./powerhouse/repair-board-model.js","./powerhouse/repair-board-ui.js","./powerhouse/repair-board.css","./powerhouse/command-plan-model.js","./powerhouse/command-plan-ui.js","./powerhouse/command-plan-shared.css","./powerhouse/command-workspace-v13.js","./powerhouse/command-workspace-v13.css","./powerhouse/review-model.js","./powerhouse/workspace-v12.js","./powerhouse/workspace-v12.css","./powerhouse/flagship.css","./powerhouse/practice-desk.css","./workflow-studio/run-model.js","./workflow-studio/run-ui.js","./workflow-studio/home.js","./workflow-studio/index.html","./workflow-studio/styles.css","./workflow-studio/app.js","./workflow-studio/model.js","./workflow-studio/missions.json","./powerhouse/execution-v10.js","./practical-lab/clinic/practical-lab-coverage-completion-v4_0.json","./practical-lab/clinic/v5-content.js","./practical-lab/clinic/practical-lab-v5.json","./practical-lab/clinic/practical-lab-evidence-integrity-v3_3.json","./workspace-shell/shell.js","./workspace-shell/shell.css","./practical-lab/clinic/index.html","./practical-lab/clinic/model.js","./practical-lab/clinic/app.js","./practical-lab/clinic/styles.css","./practical-lab/clinic/practical-lab-graph-clinic-v3_2.json","./practical-lab/clinic/practical-lab-question-bank-v3_1.json","./practical-lab/","./practical-lab/index.html","./practical-lab/model.js","./practical-lab/app.js","./practical-lab/host.js","./practical-lab/styles.css","./practical-lab/practical-lab-catalog-v3.json","./ui-theme/theme.js","./ui-theme/theme.css","./subscription-lab/index.html","./subscription-lab/styles.css","./subscription-lab/model.js","./subscription-lab/app.js","./subject-intelligence/advanced-model.js","./subject-intelligence/advanced-ui.js","./subject-intelligence/advanced.css","./study-library/practice-model.js","./subscription-playbook/index.html","./subscription-playbook/styles.css","./subscription-playbook/model.js","./subscription-playbook/app.js","./subscription-playbook/AI_Subscriptions_Practical_Guide_2026-10-14.md","./study-library/index.html","./study-library/styles.css","./study-library/model.js","./study-library/app.js","./study-library/science-model.js","./powerhouse/launchpad-model.js","./powerhouse/launchpad-ui.js","./science-intelligence/index.html","./science-intelligence/styles.css","./science-intelligence/model.js","./science-intelligence/app.js","./chemistry-intelligence/index.html","./chemistry-intelligence/source-audit.json","./biology-intelligence/index.html","./biology-intelligence/source-audit.json","./subject-intelligence/styles.css","./subject-intelligence/model.js","./subject-intelligence/app.js","./powerhouse/planning.js","./powerhouse/planning-ui.js","./powerhouse/planning.css","./powerhouse/verification.js","./powerhouse/verification-ui.js","./powerhouse/model.js","./powerhouse/app.js","./powerhouse/styles.css","./index.html","./evidence-rules.js","./al-performance-command-centre.html","./community-share.html","./manifest.webmanifest","./icon-192.png","./icon-512.png","./study-tracker/","./study-tracker/index.html","./study-tracker/styles.css","./study-tracker/app.js","./resource-desk/index.html","./resource-desk/styles.css","./resource-desk/app.js","./resource-desk/catalogue.json","./resource-desk/biology-review-queue.json","./resource-desk/biology-review-queue.csv","./physics-intelligence/","./physics-intelligence/index.html","./physics-intelligence/styles.css","./physics-intelligence/app.js","./physics-intelligence/assets/physics-intelligence-data.json","./data-safety/compatible-read.js","./data-safety/powerhouse-backup-import.js","./data-safety/powerhouse-record-review.js","./data-safety/powerhouse-evidence-v14.js","./data-safety/safe-store.js","./data-safety/powerhouse-core-ui.js","./data-safety/powerhouse-v14.css"];
+const CACHE='powerhouse-local-7da415f677486f06-powerhouse-stage15-historical-papers-powerhouse-stage13-practice-desk-powerhouse-bioatlas-09-paper-unit-history-08-powerhouse-paper-observatory-02-powerhouse-v28-academy-and-draft-recovery-powerhouse-v28-private-journal-powerhouse-v27-practice-and-recall-v25-security-repair-powerhouse-v25-repair-handoff-powerhouse-v24-retest-runway-powerhouse-v22-latest-draft-20261028-powerhouse-v21-reviewed-imports-20261025-powerhouse-v20-practice-worksheets-20261025-powerhouse-v19-exact-practice-20261024-powerhouse-v18-focused-repair-20261023-powerhouse-v17-direction-recovery-20261023-powerhouse-v16-trinity-evidence-recovery-20261021-powerhouse-v15-evidence-trail-20261019-powerhouse-v14-repair-command-20261019-powerhouse-v13-unified-20261018-powerhouse-v11-practice-review-v8-study-flow-candidate-subscription-playbook-physics-parity-dark-prudent-r3-practical-v32-flagship-v9-20261016-practical-v5-r1';
+const ASSETS=["./favicon.svg","./biology-academy/index.html","./biology-academy/academy.css","./biology-academy/academy.js","./biology-academy/sim-engine.js","./biology-academy/labs.js","./biology-academy/journal-entry.js","./biology-academy/content.js","./powerhouse/recall.css","./powerhouse/recall-model.mjs","./powerhouse/recall-ui.mjs","./powerhouse/repair-session-model.js","./powerhouse/repair-inspector-model.js","./powerhouse/repair-board-model.js","./powerhouse/repair-board-ui.js","./powerhouse/repair-board.css","./powerhouse/command-plan-model.js","./powerhouse/command-plan-ui.js","./powerhouse/command-plan-shared.css","./powerhouse/command-workspace-v13.js","./powerhouse/command-workspace-v13.css","./powerhouse/review-model.js","./powerhouse/workspace-v12.js","./powerhouse/workspace-v12.css","./powerhouse/flagship.css","./powerhouse/practice-desk.css","./workflow-studio/run-model.js","./workflow-studio/run-ui.js","./workflow-studio/home.js","./workflow-studio/index.html","./workflow-studio/styles.css","./workflow-studio/app.js","./workflow-studio/model.js","./workflow-studio/missions.json","./powerhouse/execution-v10.js","./practical-lab/clinic/practical-lab-coverage-completion-v4_0.json","./practical-lab/clinic/v5-content.js","./practical-lab/clinic/practical-lab-v5.json","./practical-lab/clinic/practical-lab-evidence-integrity-v3_3.json","./workspace-shell/shell.js","./workspace-shell/shell.css","./practical-lab/clinic/index.html","./practical-lab/clinic/model.js","./practical-lab/clinic/app.js","./practical-lab/clinic/styles.css","./practical-lab/clinic/practical-lab-graph-clinic-v3_2.json","./practical-lab/clinic/practical-lab-question-bank-v3_1.json","./practical-lab/","./practical-lab/index.html","./practical-lab/model.js","./practical-lab/app.js","./practical-lab/host.js","./practical-lab/styles.css","./practical-lab/practical-lab-catalog-v3.json","./ui-theme/theme.js","./ui-theme/theme.css","./subscription-lab/index.html","./subscription-lab/styles.css","./subscription-lab/model.js","./subscription-lab/app.js","./subject-intelligence/advanced-model.js","./subject-intelligence/advanced-ui.js","./subject-intelligence/advanced.css","./study-library/practice-model.js","./subscription-playbook/index.html","./subscription-playbook/styles.css","./subscription-playbook/model.js","./subscription-playbook/app.js","./subscription-playbook/AI_Subscriptions_Practical_Guide_2026-10-14.md","./study-library/index.html","./study-library/styles.css","./study-library/model.js","./study-library/app.js","./study-library/science-model.js","./powerhouse/launchpad-model.js","./powerhouse/launchpad-ui.js","./science-intelligence/index.html","./science-intelligence/styles.css","./science-intelligence/model.js","./science-intelligence/app.js","./chemistry-intelligence/index.html","./chemistry-intelligence/source-audit.json","./biology-intelligence/index.html","./biology-intelligence/source-audit.json","./subject-intelligence/styles.css","./subject-intelligence/model.js","./subject-intelligence/app.js","./powerhouse/planning.js","./powerhouse/planning-ui.js","./powerhouse/planning.css","./powerhouse/verification.js","./powerhouse/verification-ui.js","./powerhouse/model.js","./powerhouse/app.js","./powerhouse/styles.css","./index.html","./evidence-rules.js","./al-performance-command-centre.html","./community-share.html","./manifest.webmanifest","./icon-192.png","./icon-512.png","./study-tracker/","./study-tracker/index.html","./study-tracker/styles.css","./study-tracker/app.js","./resource-desk/","./resource-desk/styles.css","./resource-desk/app.js","./resource-desk/catalogue.json","./resource-desk/biology-review-queue.json","./resource-desk/biology-review-queue.csv","./physics-intelligence/","./physics-intelligence/index.html","./physics-intelligence/styles.css","./physics-intelligence/app.js","./physics-intelligence/assets/physics-intelligence-data.json","./data-safety/compatible-read.js","./data-safety/powerhouse-backup-import.js","./data-safety/powerhouse-record-review.js","./data-safety/powerhouse-evidence-v14.js","./data-safety/safe-store.js","./data-safety/powerhouse-core-ui.js","./data-safety/powerhouse-v14.css"];
 // Install these public files as one version. The digests accept LF and CRLF checkouts.
 // Fetch the HTML as plain text so host-added HTML scripts cannot alter the verified bytes.
 const PAPER_DOCUMENT = "/paper-analysis/index.html.txt";
@@ -17,6 +17,11 @@ paperRoutes.delete(PAPER_DOCUMENT);
 paperRoutes.set('/paper-analysis/', PAPER_DOCUMENT);
 paperRoutes.set('/paper-analysis/index.html', PAPER_DOCUMENT);
 
+// Keep the catalogue UI together on install and when a visit refreshes the offline copy.
+const resourceDeskUI = new Set([
+  '/resource-desk/', '/resource-desk/index.html', '/resource-desk/styles.css', '/resource-desk/app.js'
+]);
+
 // Revalidate the desk and its scripts together. A new Cache Storage name alone
 // still lets the browser reuse previous responses from its HTTP cache.
 function shellRequest(path) {
@@ -26,7 +31,16 @@ function shellRequest(path) {
     || path === './data-safety/powerhouse-evidence-v14.js'
     || path === './data-safety/powerhouse-record-review.js'
     || (path.startsWith('./powerhouse/') && path.endsWith('.js'));
-  return workbench ? new Request(new URL(path, self.location.origin), { cache: 'no-cache' }) : path;
+  // A cached redirect cannot be replayed as a navigation. Fetch the directory directly.
+  if (path === './resource-desk/') {
+    return new Request(new URL(path, self.location.origin), {
+      cache: 'no-cache', credentials: 'omit', redirect: 'error'
+    });
+  }
+  if (workbench || resourceDeskUI.has(path.slice(1))) {
+    return new Request(new URL(path, self.location.origin), { cache: 'no-cache' });
+  }
+  return path;
 }
 
 async function installPublicFiles() {
@@ -54,7 +68,19 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
   await Promise.all(obsolete.map(key => caches.delete(key)));
   await self.clients.claim();
 })()));
-async function fetchOnline(request){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);try{return await fetch(request,{signal:controller.signal})}finally{clearTimeout(timer)}}
+async function fetchOnline(request, url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const options = { signal: controller.signal };
+    if (resourceDeskUI.has(url.pathname) && request.cache === 'default') {
+      options.cache = 'no-cache';
+    }
+    return await fetch(request, options);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
   if (/^\/biology-practice(?:$|[/.])/.test(url.pathname)) return;
@@ -79,10 +105,14 @@ self.addEventListener('fetch',event=>{
     }));
     return;
   }
-  event.respondWith(fetchOnline(event.request).then(response=>{
+  event.respondWith(fetchOnline(event.request, url).then(response=>{
     if(response.ok&&!response.redirected&&response.type!=='opaque'&&new URL(response.url).origin===self.location.origin&&!/private|no-store/i.test(response.headers.get('cache-control')||'')){const copy=response.clone();event.waitUntil(caches.open(CACHE).then(cache=>cache.put(event.request,copy)).catch(()=>{}));}
     return response;
   }).catch(async()=>{
+    if (url.pathname === '/resource-desk/' || url.pathname === '/resource-desk/index.html') {
+      const page = await caches.match('/resource-desk/', { cacheName: CACHE });
+      if (page) return page;
+    }
     const cached=await caches.match(event.request, { cacheName: CACHE });
     if(cached)return cached;
     if(event.request.mode==='navigate'){const directory=url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname;const page=await caches.match(directory, { cacheName: CACHE });return page||new Response('This page is not available offline. Reconnect to load it.',{status:503,headers:{'content-type':'text/plain;charset=utf-8'}})}

@@ -38,7 +38,9 @@ Open `/resource-desk/` on the local preview. Catalogue entries keep their descri
 
 On `/practical-lab/`, the interactive clinic and public catalogue are local. The earlier PDFs are listed for reference. Keep redacted addresses out of clickable links and never add private URLs to a report or test fixture.
 
-Run `npm run browser --prefix qa -- resource-availability.spec.mjs --workers=1` after the QA setup below. The tests compare the public destinations locally and leave third-party links unopened.
+Check both light and dark themes. Open **Show teacher-check queue** with Enter and tab past its download link. The table should have a visible focus outline. Use Page Down to reach later questions, then Tab to leave the table. Check that the subject and purpose labels are readable on the cards, including after resetting a search with no results.
+
+Run `npm run browser --prefix qa -- resource-availability.spec.mjs accessibility.spec.mjs offline-workbench.spec.mjs --workers=1` after the QA setup below. The tests compare the public destinations locally and leave third-party links unopened. The offline test stops its own server before opening both Resource Desk URLs. Cache the directory directly because some hosts redirect `index.html` and browsers can reject a redirected response on an offline navigation.
 
 ### Check Practical Lab sharing
 
