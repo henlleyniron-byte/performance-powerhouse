@@ -118,3 +118,111 @@ domTest('checkpoint notifications distinguish saved copies from damaged heads an
   assert.equal(q.writes,0);
  }
 });
+
+const submitChain = q => q.document.querySelector('#v7-form')
+  .dispatchEvent(new q.window.Event('submit', {bubbles:true, cancelable:true}));
+
+for (const field of ['reattemptId', 'transferId', 'delayedId']) {
+  domTest('editing a diagnosis keeps an unavailable ' + field + ' through recovery', async () => {
+    const id = 'lost-"' + field + '&<test>';
+    const raw = JSON.stringify({a:{originalId:'a', skill:'Check signs', diagnosis:'Original', [field]:id}});
+    const q = await mount({raw});
+    const picker = () => q.document.querySelector('[name="' + field + '"]');
+    q.api.open('a');
+    edit(q, 'diagnosis', 'Keep this correction');
+    submitChain(q);
+    assert.equal(q.writes, 0);
+    assert.equal(q.stored, raw);
+    assert.equal(picker().value, id);
+    assert.match(picker().querySelector('option[selected]').textContent, /missing/i);
+    assert.equal(picker().querySelector('test'), null);
+    assert.match(q.document.querySelector('.v7-notice').textContent, /restore/i);
+
+    q.api.open('b');
+    q.api.open('a');
+    q.document.querySelector('#v7-draft-export').click();
+    const draft = JSON.parse(await q.blob.text()).drafts.a;
+    assert.equal(draft[field], id);
+    assert.equal(draft.diagnosis, 'Keep this correction');
+    q.context.shareSafeMode = true;
+    q.context.PowerhouseUpgrade.onSave();
+    assert.doesNotMatch(q.document.querySelector('#v7-verification').textContent, /lost-|Keep this correction/);
+    assert.equal(q.writes, 0);
+
+    q.context.state.attempts.push({...q.context.state.attempts[0], id, question:'Restored check'});
+    q.context.shareSafeMode = false;
+    q.context.PowerhouseUpgrade.onSave();
+    assert.equal(picker().value, id);
+    assert.match(picker().querySelector('option[selected]').textContent, /Restored check/);
+    submitChain(q);
+    const saved = JSON.parse(q.stored).a;
+    assert.equal(saved[field], id);
+    assert.equal(saved.diagnosis, draft.diagnosis);
+    assert.equal(q.legacyStored, raw);
+  });
+}
+
+domTest('a draft keeps its check when the ledger changes until the user explicitly clears it', async () => {
+  const q = await mount();
+  q.api.open('a');
+  edit(q, 'transferId', 'b');
+  const before = q.stored;
+  q.context.state.attempts.pop();
+  q.context.PowerhouseUpgrade.onSave();
+  edit(q, 'repair', 'Try a new graph');
+  submitChain(q);
+  assert.equal(q.stored, before);
+  assert.equal(q.document.querySelector('[name=transferId]').value, 'b');
+  assert.match(q.document.querySelector('[name=transferId] option[value=""]').textContent, /clear/i);
+  edit(q, 'transferId', '');
+  submitChain(q);
+  assert.equal(JSON.parse(q.stored).a.transferId, '');
+  assert.equal(JSON.parse(q.stored).a.repair, 'Try a new graph');
+});
+
+domTest('replacing an unavailable link needs a new scope confirmation even for similar IDs', async () => {
+  const raw = JSON.stringify({a:{originalId:'a', skill:'Signs', reattemptId:'b ', confirmSkill:true}});
+  const q = await mount({raw});
+  q.api.open('a');
+  edit(q, 'reattemptId', 'b');
+  submitChain(q);
+  const saved = JSON.parse(q.stored).a;
+  assert.equal(saved.reattemptId, 'b');
+  assert.equal(saved.confirmSkill, false);
+  assert.equal(q.legacyStored, raw);
+});
+
+domTest('restoring one of two missing checks does not silently clear the other', async () => {
+  const raw = JSON.stringify({a:{originalId:'a', skill:'Signs', diagnosis:'Mixed up axes',
+    reattemptId:'one', delayedId:'two', confirmSkill:true, keyHold:true}});
+  const q = await mount({raw});
+  q.api.open('a');
+  edit(q, 'delayedId', 'b');
+  submitChain(q);
+  assert.equal(q.writes, 0);
+  q.context.state.attempts.push({...q.context.state.attempts[0], id:'one', question:'First return'});
+  q.context.PowerhouseUpgrade.onSave();
+  submitChain(q);
+  const saved = JSON.parse(q.stored).a;
+  assert.equal(saved.reattemptId, 'one');
+  assert.equal(saved.delayedId, 'b');
+  assert.equal(saved.keyHold, true);
+  assert.equal(saved.confirmSkill, false);
+  assert.equal(q.legacyStored, raw);
+});
+
+domTest('when the active original disappears the desk still identifies its draft', async () => {
+  const q = await mount();
+  q.api.open('a');
+  edit(q, 'repair', 'Use a labelled diagram');
+  q.context.state.attempts.shift();
+  q.context.PowerhouseUpgrade.onSave();
+  assert.equal(q.document.querySelector('#v7-original').value, 'a');
+  assert.match(q.document.querySelector('#v7-original option[selected]').textContent, /missing original/i);
+  submitChain(q);
+  assert.equal(q.writes, 0);
+  q.document.querySelector('#v7-draft-export').click();
+  const {drafts} = JSON.parse(await q.blob.text());
+  assert.equal(drafts.a.repair, 'Use a labelled diagram');
+  assert.equal(drafts.b, undefined);
+});
