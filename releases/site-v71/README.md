@@ -233,6 +233,29 @@ the exported directory with `DOM_QA_PACKAGE` set as above.
 node --test tests/library-practice-draft.test.mjs tests/paper-offline-cache.test.mjs
 ```
 
-The worker accepts same-origin redirects for the library and recovery HTML
-only when the final bytes match the pinned pages. If either document changes,
-update its LF and CRLF digests, the shell cache version and the asset list.
+### Check a partial offline update
+
+A host can serve the new page while still returning the old script with HTTP
+200. That combination can disable Hide while a saved library is loading.
+The worker checks the contents of both Study Library pages, both control
+scripts and the stylesheet during installation and after a cache miss.
+Only the two pages may follow same-origin redirects.
+
+Use a disposable profile and an older export with a different script
+(such as `7ee50db`). Serve it locally without HTML redirects. Register
+`/sw.js` from the root and save a fictional library. Keep a tab open.
+Serve the new build at the same origin, except for the older
+`study-library/app.js`. Request an update in the browser console with
+`await (await navigator.serviceWorker.ready).update()`.
+
+The installation should fail. Stop the server and reopen the old library
+offline. Check that the saved copy still loads. Restore the complete new
+build, request an update and close every controlled tab. Reopen offline
+and try Hide while another tab holds a library transaction open.
+
+After changing one of these five files, update its LF and CRLF SHA-256
+values in `public/sw.js`. Change the shell cache version and refresh the
+affected Git blob IDs in `assets.json`. Run the export checks above. The
+worker tests compute both hashes from the exported files. For a first
+installation without an older worker, reconnect to a consistent build
+before relying on offline access.

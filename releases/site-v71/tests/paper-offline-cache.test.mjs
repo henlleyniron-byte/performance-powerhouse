@@ -205,7 +205,20 @@ test('a missing removal script gives a reconnect message or fetches fresh public
   assert.deepEqual(reads, Array(2).fill([url, 'no-store', 'omit', 'error']));
 });
 
-test('only the two pinned library pages can follow same-origin redirects on install', async () => {
+const libraryFiles = ['index.html', 'recovery.html', 'app.js', 'recovery.js', 'styles.css'];
+
+function checkLibraryRequest(request, path) {
+  assert.equal(request.url, origin + path);
+  assert.equal(request.credentials, 'omit');
+  assert.equal(request.cache, 'no-store');
+  assert.equal(request.mode, 'same-origin');
+  assert.equal(request.redirect, path.endsWith('.html') ? 'follow' : 'error');
+  const text = readFileSync(new URL(path.slice(1), publicRoot), 'utf8').replace(/\r\n/g, '\n');
+  const pins = [text, text.replace(/\n/g, '\r\n')].map(body => 'sha256-' + sha(body, 'base64'));
+  assert.deepEqual(request.integrity.split(' '), pins, path);
+}
+
+test('install pins library controls and allows same-origin redirects only for the two pages', async () => {
   const requests = new Map();
   const handlers = startWorker({open: async () => ({
     addAll: async assets => {
@@ -215,21 +228,27 @@ test('only the two pinned library pages can follow same-origin redirects on inst
     }
   })});
   await dispatch(handlers.install, {}, 'waitUntil');
-  for (const file of ['index.html', 'recovery.html', 'app.js', 'recovery.js', 'styles.css']) {
+  for (const file of libraryFiles) {
     const path = '/study-library/' + file;
-    const request = requests.get(path);
-    assert.equal(request.credentials, 'omit');
-    assert.equal(request.cache, 'no-store');
-    if (!file.endsWith('.html')) {
-      assert.equal(request.redirect, 'error');
-      continue;
-    }
-    assert.equal(request.mode, 'same-origin');
-    assert.equal(request.redirect, 'follow');
-    const text = readFileSync(new URL(path.slice(1), publicRoot), 'utf8').replace(/\r\n/g, '\n');
-    const pins = [text, text.replace(/\n/g, '\r\n')].map(body => 'sha256-' + sha(body, 'base64'));
-    assert.deepEqual(request.integrity.split(' '), pins);
+    checkLibraryRequest(requests.get(path), path);
   }
+});
+
+test('an evicted control requires the same bytes and reports a rejected fetch without caching it', async () => {
+  const reads = [];
+  const handlers = startWorker({match: async () => undefined}, async request => {
+    reads.push(request);
+    throw new TypeError('Integrity check failed');
+  });
+  for (const file of libraryFiles) {
+    const path = '/study-library/' + file;
+    const request = new Request(origin + path + '?share=1');
+    const reply = await dispatch(handlers.fetch, {request}, 'respondWith');
+    assert.equal(reply.status, 503);
+    assert.equal(reply.headers.get('cache-control'), 'no-store');
+    checkLibraryRequest(reads.at(-1), path);
+  }
+  assert.equal(reads.length, libraryFiles.length);
 });
 
 test('redirected pages stay at the requested share URL on cache hits and misses', async () => {
