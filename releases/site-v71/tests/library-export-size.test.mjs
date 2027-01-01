@@ -68,9 +68,7 @@ async function page(recovery) {
 }
 
 // Supply only the read events the standalone recovery page uses. It cannot depend on app.js.
-async function recover(library, { after = () => {}, legacy = false } = {}) {
-  const ui = await page(true);
-  if (legacy) vm.runInContext('JSON.rawJSON = undefined', ui.context);
+async function readSaved(ui, library) {
   const cursor = {result:{value:{revision:'saved', package:library}}};
   const tx = {objectStore:() => ({openCursor:() => cursor})};
   const request = {result:{
@@ -82,6 +80,12 @@ async function recover(library, { after = () => {}, legacy = false } = {}) {
   cursor.onsuccess();
   tx.oncomplete();
   await settle();
+}
+
+async function recover(library, { after = () => {}, legacy = false } = {}) {
+  const ui = await page(true);
+  if (legacy) vm.runInContext('JSON.rawJSON = undefined', ui.context);
+  await readSaved(ui, library);
   assert.equal(ui.downloads.length, 1);
   after(ui.get('message').textContent);
   return ui.downloads[0];
@@ -161,3 +165,30 @@ test('recovery still provides all bytes and warns for a saved copy over the limi
   assert.ok(await file.text() === JSON.stringify(original));
   assert.match(message, /cannot reopen/i);
 });
+
+for (const failure of ['missing click', 'click exception', 'object URL exception']) {
+  test('recovery handles ' + failure + ' without leaking the temporary file or error', {skip:!dom}, async () => {
+    const ui = await page(true);
+    const {document, URL} = ui.context;
+    const revoked = [];
+    URL.revokeObjectURL = url => revoked.push(url);
+    const fail = () => { throw new Error('Fictional file detail'); };
+    if (failure === 'object URL exception') {
+      URL.createObjectURL = fail;
+    } else {
+      const create = document.createElement.bind(document);
+      document.createElement = tag => {
+        const node = create(tag);
+        if (tag === 'a') node.click = failure === 'missing click' ? () => {} : fail;
+        return node;
+      };
+    }
+
+    await readSaved(ui, example(false));
+    assert.deepEqual(revoked, failure === 'object URL exception' ? [] : ['blob:example']);
+    const message = ui.get('message').textContent;
+    assert.doesNotMatch(message, /Fictional file detail|download requested/i);
+    assert.match(message, /download did not start.*saved copy.*try again/i);
+    assert.equal(ui.get('recover').disabled, false);
+  });
+}

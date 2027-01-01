@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { exampleLibrary } from './library.mjs';
 
 const saved = page => page.evaluate(() => StudyLibrary.readSaved());
@@ -90,4 +91,40 @@ test('confirmation in an older tab cannot erase a newer saved revision', async (
   await other.locator('#load').click();
   await expect(other.locator('#content')).toContainText('Fictional force question');
   expect(await saved(other)).toEqual(next);
+});
+
+test('a cancelled recovery link keeps the saved library available for a keyboard retry', async ({ page }) => {
+  const entry = await saveFile(page, 'Fictional recovery question');
+  await page.goto('/study-library/recovery.html');
+  const recover = page.getByRole('button', { name: 'Export saved private JSON' });
+  const downloads = [];
+  page.on('download', file => downloads.push(file));
+  await page.evaluate(() => {
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.download !== 'private-study-library-recovery.json') return click.call(this);
+      HTMLAnchorElement.prototype.click = click;
+      this.addEventListener('click', event => {
+        event.preventDefault();
+        window.blockedRecovery = event.defaultPrevented;
+      }, { once: true });
+      return click.call(this);
+    };
+  });
+
+  await recover.press('Enter');
+  await page.waitForFunction(() => window.blockedRecovery);
+  const status = page.getByRole('status');
+  expect(await status.textContent()).toMatch(/download did not start.*saved copy.*try again/i);
+  expect(downloads).toHaveLength(0);
+  await expect(recover).toBeEnabled();
+  await expect(recover).toBeFocused();
+
+  const [file] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Space')]);
+  expect(downloads).toHaveLength(1);
+  expect(file.suggestedFilename()).toBe('private-study-library-recovery.json');
+  expect(JSON.parse(await readFile(await file.path(), 'utf8'))).toEqual(entry.package);
+  await expect(status).toHaveText(/download requested.*verify/i);
+  await page.goto('/study-library/');
+  expect(await saved(page)).toEqual(entry);
 });

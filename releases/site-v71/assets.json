@@ -477,7 +477,7 @@
   },
   "study-library/recovery.js": {
     "source": "v71",
-    "gitBlob": "168271343db897a2395078d797b3b0a38f010854"
+    "gitBlob": "a27248766a90fd1654c9c1c625f3c2a0fc54c015"
   },
   "study-library/science-model.js": {
     "source": "base",
@@ -561,7 +561,7 @@
   },
   "sw.js": {
     "source": "v71",
-    "gitBlob": "d947ae4a5114bec3034468c327621900ff90fa9d"
+    "gitBlob": "62578da5ac4bfab63fb572de9be240a171186958"
   },
   "ui-theme/theme.css": {
     "source": "v70",

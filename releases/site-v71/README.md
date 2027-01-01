@@ -130,7 +130,7 @@ If the host check fails, record that as a launch failure. A Chromium run
 alone leaves the WebKit cases unverified.
 
 The suite serves the verified V71 files in memory on `127.0.0.1:4175`.
-It runs five scenarios on desktop Chromium, an emulated Pixel 7 and desktop
+It runs eight scenarios on desktop Chromium, an emulated Pixel 7 and desktop
 WebKit. To run just the removal check on Chromium, append
 `-- --project=desktop-chromium -g "aborted replacement"` to the last command.
 
@@ -146,6 +146,15 @@ WebKit. To run just the removal check on Chromium, append
 - Correct a marked 2/4 to 0/4. Check the draft download, worksheet and
   restored prompt as described above. To isolate this scenario, run
   `npm run browser:v71 --prefix qa -- correct-mark.spec.mjs` from the root.
+- Leave one retest day blank and enter zero for another. Switch to shared
+  mode and back. Each edit must survive with its original meaning.
+- Cancel the draft download link before it opens. The discard warning must
+  remain until the next successful request.
+- On the separate recovery page, cancel a saved library link. The retry
+  message should leave the button focused. Press Space, then compare the
+  downloaded JSON with the fictional library and check the saved revision.
+  Run this case alone with
+  `npm run browser:v71 --prefix qa -- -g "cancelled recovery"`.
 
 To check the file pickers manually, use a disposable profile and the same
 file path for both selections. The picker clears its selection once it
@@ -173,6 +182,10 @@ export a practice draft separately before closing tabs or installing an update.
 3. If another tab saved C in the meantime, the original confirmation must
    leave C alone. Reopen the saved copy in a private tab before deciding again.
    Removal leaves current work and attempt logs in place.
+
+A download request cannot confirm that you chose Save in the browser.
+If you cancelled the Save dialog or cannot find the file, keep the saved
+copy and request another download. Check the file before removing anything.
 
 After an upgrade, old tabs may still be running earlier controls. Export
 work first and close all tabs on this origin, including shared recovery.

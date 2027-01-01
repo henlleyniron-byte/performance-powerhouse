@@ -70,26 +70,58 @@
       };
     });
   }
+  function requestDownload(library,visit){
+    let url,started=false;
+    try{
+      const file=libraryFile(library);
+      url=URL.createObjectURL(file);
+      const link=document.createElement('a');
+      link.download='private-study-library-recovery.json';
+      link.href=url;
+      if(visit!==epoch||!allowed())return;
+      // Link activation is observable. The later native Save decision is private.
+      let activation;
+      link.addEventListener('click',event=>{activation=event;},{once:true});
+      link.click();
+      if(!activation||activation.defaultPrevented)return;
+      started=true;
+      return file;
+    }catch{
+      // Keep browser and file details out of the recovery message.
+    }finally{
+      if(url){
+        if(started)setTimeout(()=>URL.revokeObjectURL(url),1000);
+        else URL.revokeObjectURL(url);
+      }
+    }
+  }
   button.addEventListener('click',async()=>{
     if(!allowed()||working)return;
-    const visit=epoch;
+    const visit=epoch,hadFocus=document.activeElement===button;
+    let retry=false;
     working=true;
     button.disabled=true;
     try{
       const library=await savedLibrary();
       if(visit!==epoch||!allowed())return;
       if(!library){message.textContent='No saved Study Library was found in this browser profile.';return;}
-      const file=libraryFile(library);
-      const url=URL.createObjectURL(file);
-      const link=document.createElement('a');
-      link.download='private-study-library-recovery.json';link.href=url;
-      if(visit!==epoch||!allowed()){URL.revokeObjectURL(url);return;}
-      link.click();
-      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      const file=requestDownload(library,visit);
+      if(visit!==epoch||!allowed())return;
+      if(!file){
+        retry=true;
+        message.textContent='Download did not start. Your saved copy remains on this browser. Try again.';
+        return;
+      }
       message.textContent=file.size>LIBRARY_BYTES
         ? 'This JSON is over 16 MB. Study Library cannot reopen it. Keep your original file and any saved browser copy.'
-        : 'Private JSON download requested. Keep the file in a private folder.';
+        : 'Private JSON download requested. Verify the file in Downloads and keep it in a private folder.';
     }catch(error){if(visit===epoch&&allowed())message.textContent=error.message||'Recovery failed. Your saved copy remains on this browser.';}
-    finally{if(visit===epoch){working=false;button.disabled=!allowed();}}
+    finally{
+      if(visit===epoch){
+        working=false;
+        button.disabled=!allowed();
+        if(retry&&hadFocus&&!button.disabled&&document.activeElement===document.body)button.focus();
+      }
+    }
   });
 })();
