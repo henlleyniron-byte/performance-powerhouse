@@ -803,6 +803,7 @@
         </div>
         <div class="daily-subject-grid" id="daily-input-grid"></div>
         <div class="dialog-actions" style="padding-top:14px"><button class="primary-btn" type="submit">Save daily output</button></div>
+        <p id="daily-output-status" role="alert"></p>
       </form>
     </section>
 
@@ -812,12 +813,14 @@
         <p class="muted" style="font-size:10px;line-height:1.6;margin:10px 0 14px">Targets are optional. V71 deliberately starts them at zero so you do not create a three-subject daily quota monster. Add a target only when it helps execution; 0 excludes the field from scoring.</p>
         <div class="daily-subject-grid" id="daily-target-grid"></div>
         <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="secondary-btn" id="save-daily-targets" type="button">Save targets</button></div>
+        <p id="daily-target-status" role="alert"></p>
       </details>
     </section>
 
     <section class="panel">
       <div class="panel-head"><div><div class="eyebrow">Execution history</div><h3>Daily output ledger</h3><p>Manual entries remain editable by deletion/re-entry; the underlying JSON backup preserves the full record.</p></div></div>
       <div style="overflow:auto"><table class="attempt-table"><thead><tr><th>Date</th><th>Physics</th><th>Chemistry</th><th>Biology</th><th>Note</th><th></th></tr></thead><tbody id="daily-history-body"></tbody></table></div>
+        <p id="daily-delete-status" role="alert"></p>
     </section>
   </section>
 
@@ -1751,7 +1754,7 @@ function renderDailyInputGrid() {
 
 function renderDailyTargetGrid() {
   const grid = $('daily-target-grid');
-  if (!grid) return;
+  if (!grid || failedDailySubmissions.targets) return;
   grid.innerHTML = SUBJECTS.map(subject => `<article class="daily-subject-card">
     <h4 style="color:var(--${SYL[subject].abbr})">${titleCase(subject)}</h4>
     <div class="daily-field-grid">${DAILY_FIELDS.map(field => `<div class="daily-mini-field">
@@ -1813,9 +1816,28 @@ function renderDailyOutput() {
   }).join('') : '<tr><td colspan="6"><div class="empty-state">No manual daily-output entries yet. Evidence-derived activity still appears in today’s scoreboard automatically.</div></td></tr>';
 }
 
+// Only the private recovery download may include rejected submissions.
+const failedDailySubmissions = {};
+function dailyRecoveryFields() {
+  return Object.keys(failedDailySubmissions).length ? { failedDailySubmissions } : {};
+}
+
+function commitDailyChange(change, statusId, warning) {
+  const previous = state;
+  state = { ...state, ...change };
+  if (!saveState()) {
+    state = previous;
+    $(statusId).textContent = warning;
+    return false;
+  }
+  $(statusId).textContent = '';
+  return true;
+}
+
 function submitDailyOutput(event) {
   event.preventDefault();
-  const entry = { id: uid(), date: $('daily-date').value, timestamp: new Date().toISOString(), note: $('daily-note').value.trim(), ...blankDailyValues() };
+  if (shareSafeMode) return;
+  const entry = { id: failedDailySubmissions.entry?.id || uid(), date: $('daily-date').value, timestamp: new Date().toISOString(), note: $('daily-note').value.trim(), ...blankDailyValues() };
   let hasValue = false;
   document.querySelectorAll('[data-daily-input]').forEach(input => {
     const [subject, field] = input.dataset.dailyInput.split('|');
@@ -1824,8 +1846,12 @@ function submitDailyOutput(event) {
     if (value > 0) hasValue = true;
   });
   if (!hasValue) { toast('Enter at least one completed output.'); return; }
-  state.dailyEntries.push(entry);
-  saveState();
+  if (!commitDailyChange({ dailyEntries: [...state.dailyEntries, entry] }, 'daily-output-status',
+    'Daily output was not saved. Copy the date, note and counts before leaving this tab.')) {
+    failedDailySubmissions.entry = entry;
+    return;
+  }
+  delete failedDailySubmissions.entry;
   $('daily-form').reset();
   $('daily-date').value = todayISO();
   document.querySelectorAll('[data-daily-input]').forEach(input => input.value = 0);
@@ -1834,22 +1860,30 @@ function submitDailyOutput(event) {
 }
 
 function saveDailyTargets() {
+  if (shareSafeMode) return;
   const next = blankDailyValues();
   document.querySelectorAll('[data-daily-target]').forEach(input => {
     const [subject, field] = input.dataset.dailyTarget.split('|');
     next[subject][field] = Math.max(0, Number(input.value || 0));
   });
-  state.dailyTargets = normalizeDailyTargets(next);
-  saveState();
+  const targets = normalizeDailyTargets(next);
+  if (!commitDailyChange({ dailyTargets: targets }, 'daily-target-status',
+    'Targets were not saved. Copy your edits before leaving this tab.')) {
+    failedDailySubmissions.targets = targets;
+    return;
+  }
+  delete failedDailySubmissions.targets;
   renderDailyOutput();
   toast('Daily targets updated.');
 }
 
 function deleteDailyEntry(id) {
+  if (shareSafeMode) return;
   const entry = state.dailyEntries.find(e => e.id === id);
   if (!entry || !confirm(`Delete this ${entry.date} daily-output entry?`)) return;
-  state.dailyEntries = state.dailyEntries.filter(e => e.id !== id);
-  saveState();
+  const dailyEntries = state.dailyEntries.filter(e => e.id !== id);
+  if (!commitDailyChange({ dailyEntries }, 'daily-delete-status',
+    'The daily entry was not deleted. The earlier history is still shown.')) return;
   renderDailyOutput();
   toast('Daily output deleted.');
 }
@@ -2472,7 +2506,27 @@ function resetTimer() { clearInterval(timerHandle); timerHandle = null; timerDea
 
 function exportData() {
   if (!backupImportPrivate() || !$('data-dialog')?.open) return;
-  if (PowerhouseCoreStore.readOnly) { const recovery={...PowerhouseCoreStore.copies(),inMemoryDraft:state},url=URL.createObjectURL(new Blob([JSON.stringify(recovery,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='powerhouse-paused-recovery-copies.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Saving is paused. Recovery copies exported without replacing any record.');return; }
+  if (PowerhouseCoreStore.readOnly) {
+    const recovery = { schema: 'trinity-raw-recovery-v1', inMemoryDraft: state, ...dailyRecoveryFields() };
+    try { Object.assign(recovery, PowerhouseCoreStore.copies()); }
+    catch { recovery.storedCopiesUnavailable = true; }
+    let url;
+    try {
+      url = URL.createObjectURL(new Blob([JSON.stringify(recovery, null, 2)], {type:'application/json'}));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'powerhouse-paused-recovery-copies.json';
+      link.click();
+      toast(recovery.storedCopiesUnavailable
+        ? 'Draft download requested. Some saved copies could not be read. Check the file before leaving.'
+        : 'Recovery download requested. Check the file before leaving.');
+    } catch {
+      toast('Recovery download failed. Keep this tab open and copy your work.');
+    } finally {
+      if (url) setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+    return;
+  }
   const lastExportedAt = new Date().toISOString();
   const blob = new Blob([JSON.stringify({ ...state, lastExportedAt }, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob); const link = document.createElement('a');
