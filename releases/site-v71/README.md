@@ -34,6 +34,18 @@ The checks cover page metadata, delayed retests, stale snapshots, service worker
 
 The static export contains no live account, journal database or cloud recovery service. Keep real study libraries and recovery files private. Report a defect with made-up data and a short reproduction.
 
+## Check an attempt draft download
+
+Run `node --test tests/attempt-draft-download.test.mjs` in the checks folder above.
+These cases use fictional records and need no DOM package.
+
+Leave a fictional attempt unsubmitted in a disposable profile. In **Attempts**,
+export its draft. Check the file in Downloads before replacing the draft.
+If the link click is cancelled or throws, expect a retry message and the
+usual replacement warning. The page cannot detect cancellation in the
+system Save dialogue. A draft awaiting marking still needs confirmation
+even after a download request.
+
 ## Check Study Library recovery
 
 Use a disposable profile with a fictional source file. Keep your original JSON until you have opened the download in a second private profile. A practice draft needs its own export.

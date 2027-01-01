@@ -68,8 +68,8 @@
     "gitBlob": "0763689c0b4bb9252aa93f4686c4fa161d5be88a"
   },
   "data-safety/powerhouse-evidence-v14.js": {
-    "source": "v70",
-    "gitBlob": "b98fec7def980e178fae720652697316961c4b2c"
+    "source": "v71",
+    "gitBlob": "79f2188d1223f2a1f933a65e4489c4233700e017"
   },
   "data-safety/powerhouse-record-review.js": {
     "source": "v70",
@@ -561,7 +561,7 @@
   },
   "sw.js": {
     "source": "v71",
-    "gitBlob": "62578da5ac4bfab63fb572de9be240a171186958"
+    "gitBlob": "fd5a94587a3a81d6e46868585e2ed66ee40642f7"
   },
   "ui-theme/theme.css": {
     "source": "v70",
