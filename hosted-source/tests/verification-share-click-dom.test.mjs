@@ -141,3 +141,18 @@ domTest('live shared URL blocks captured actions and pending reads before the gl
   assert.ok(q.writes>0);assert.equal(q.context.window.PowerhouseVerificationDesk.snapshot().records.a.skill,'Exact visible draft before URL change');assert.equal(q.context.localStorage.getItem(KEY),q.legacy);
  }finally{read.cleanup();assert.equal(Object.hasOwn(read.input,'files'),false);}
 });
+
+domTest('a delayed tab refresh leaves a more recent original selection and its form intact', async () => {
+ const q = await mount();
+ q.document.getElementById('outside').click();
+ assert.equal(q.jobs.length, 1);
+ const picker = q.document.getElementById('v7-original');
+ picker.onchange({ target: { value: 'a' } });
+ const form = q.document.getElementById('v7-form');
+ assert.ok(form);
+ q.edit('skill', 'Time conversion');
+ q.flush();
+ assert.equal(q.document.getElementById('v7-form') === form, true, 'The displayed form must not be detached');
+ assert.equal(form.querySelector('[name=skill]').value, 'Time conversion');
+ assert.equal(q.writes, 0);
+});

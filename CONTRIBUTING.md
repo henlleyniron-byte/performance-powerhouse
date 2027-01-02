@@ -58,6 +58,23 @@ On a minimal Linux machine, use `npx playwright install --with-deps chromium web
 
 To measure retest selection and backup validation on a synthetic history of 5,000 attempts and 10,000 retests, run `npm run bench:evidence --prefix qa`. It checks the selected result and reports the median and range of seven runs on your machine. To compare two revisions, save the earlier `hosted-source/public/evidence-rules.js` as a local file and pass its absolute path after `--`.
 
+### Check Repairs after restoring an older backup
+
+Use a disposable browser profile and fictional attempts. The attempt ledger and the verification ledger can contain records from different dates. An older attempt backup may lack a check that a saved repair still references.
+
+1. Save a marked attempt, export the attempt ledger, then add an independent reattempt. Keep a second export that includes both.
+2. In Repairs, choose the original, link that reattempt and save. Check the recorded chain count. Restore the first attempt export and reopen the original.
+3. Change only the diagnosis and try to save. The saved chain should stay intact. Focus should land on the selector showing **Missing check** with recovery instructions. Save a private copy of the draft before leaving the tab if you need its text.
+4. Restore the second attempt export and reopen Repairs. The link should resolve to the same check. To remove a missing link deliberately, choose **Clear this link** and save. Recheck any changed evidence before confirming it.
+
+From the repository root after the QA setup, run the focused cases with one worker.
+
+```sh
+npm run browser --prefix qa -- verification-focus.spec.mjs retest-integrity.spec.mjs --workers=1
+```
+
+The focus tests advance the clock during a button press. The restore case uses both exports and verifies the stored link again after reloading. These tests block service workers. Run the offline workbench and upgrade checks separately after changing cached files.
+
 ### Build the hosted app
 
 From the repository root on Linux, run:

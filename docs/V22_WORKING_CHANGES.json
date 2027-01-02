@@ -403,7 +403,7 @@
     },
     {
       "path": "public/powerhouse/verification-ui.js",
-      "sha256": "dc519e1888db4d51ff5a45963e2c7878c20a670a69cf9f7bdfa39d5c1eb2d534",
+      "sha256": "3e1bea43867ae1642a764374cededa406d1c23198c7e46d9dd16403ae00852db",
       "mode": "100644"
     },
     {
@@ -548,7 +548,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "c5429da796de2be106ecca7cbc81890c0b8730d8837b33139d950a4c3af9c56a",
+      "sha256": "12b26d397bb7f3c3d63cac5219d269980e1127a6d99c52b175a984e0c78e357d",
       "mode": "100644"
     },
     {
@@ -813,12 +813,17 @@
     },
     {
       "path": "tests/verification-draft-dom.test.mjs",
-      "sha256": "038dcbb73ecabac807ec6f8539b378be7e30222ddc4887c7c21da9a34bb118db",
+      "sha256": "14d30f27c8f02fc5b302215f5a1cabc702e54310f1f3fddccd4026446f9c034b",
       "mode": "100644"
     },
     {
       "path": "tests/verification-integrity.test.mjs",
       "sha256": "af59ba7a7f5fa512b118f5af65fa33f7bf068b4381f97e73aced2c5abd88feb0",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/verification-share-click-dom.test.mjs",
+      "sha256": "1eac7782341b608fa124f60a92e6366cd85b9cfa291ef1cabe094c08ce38bda9",
       "mode": "100644"
     },
     {

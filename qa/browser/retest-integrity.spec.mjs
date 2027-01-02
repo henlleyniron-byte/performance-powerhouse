@@ -930,3 +930,71 @@ test('Share-safe return permits a linked retest but still catches a real change 
   await expect(other.locator('#trinity-data-status')).toHaveAttribute('data-paused', 'false');
   expect(await coreRecord(other)).toEqual(after);
 });
+
+test('saving a diagnosis after an older ledger restore cannot erase a missing verification check', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.clock.setFixedTime(new Date('2026-07-12T08:00:00+05:30'));
+  await startPrivateWorkbench(page);
+  await saveAttempt(page, original);
+  const sourceId = (await coreRecord(page)).attempts[0].id;
+  await page.locator('#data-btn').click();
+  const early = await downloadLedger(page);
+  await openLedger(page, '/index.html');
+  await saveAttempt(page, { type: 'reattempt', question: 'Fictional recovery retry', date: '2026-07-02', earned: 5, sourceId });
+  const retryId = (await coreRecord(page)).attempts[1].id;
+  await page.locator('#data-btn').click();
+  const complete = await downloadLedger(page);
+
+  async function editChain() {
+    await page.goto('/index.html');
+    await page.locator('#app-tabs [data-panel="repairs"]').click();
+    await page.locator('#v7-original').selectOption(sourceId);
+  }
+  async function restore(backup) {
+    await page.locator('#data-btn').click();
+    await reviewBackup(page, backup, true);
+    await expect(page.locator('#data-dialog')).toBeHidden();
+  }
+  const saved = () => page.evaluate(id => window.PowerhouseVerificationDesk.snapshot().records[id], sourceId);
+  const form = page.locator('#v7-form');
+  const picker = form.locator('[name=reattemptId]');
+  const submit = form.locator('button[type=submit]');
+  await editChain();
+  await form.locator('[name=skill]').fill('Time conversion');
+  await form.locator('[name=diagnosis]').fill('Missed prefix');
+  await form.locator('[name=repair]').fill('Convert to seconds');
+  await form.locator('[name=markingSource]').fill('Fictional key');
+  await picker.selectOption(retryId);
+  await submit.click();
+  const prior = await saved();
+  expect(prior.reattemptId).toBe(retryId);
+
+  // The attempt backup and the verification ledger can have different dates.
+  await restore(early);
+  await editChain();
+  expect((await coreRecord(page)).attempts).toHaveLength(1);
+  expect(await saved()).toEqual(prior);
+  await form.locator('[name=diagnosis]').fill('Check milliseconds');
+  await submit.click();
+  expect(await saved()).toEqual(prior);
+  await expect(picker).toHaveValue(retryId);
+  await expect(picker.locator('option:checked')).toContainText('Missing check');
+  await expect(picker).toBeFocused();
+  await expect(picker).toHaveAccessibleDescription(/Restore the missing checks/);
+  await expect(page.locator('.v7-notice')).toContainText('Restore');
+  await expect(form.locator('[name=diagnosis]')).toHaveValue('Check milliseconds');
+  await page.getByRole('button', { name: 'Toggle share-safe mode' }).click();
+  await expect(page.locator('#share-safe-return')).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('Check milliseconds');
+  await expect(page.locator('body')).not.toContainText(retryId);
+  await page.locator('#share-safe-return').click();
+
+  await restore(complete);
+  await editChain();
+  await expect(picker).toHaveValue(retryId);
+  await expect(picker.locator('option:checked')).toContainText('Fictional recovery retry');
+  await form.locator('[name=diagnosis]').fill('Recheck units');
+  await submit.click();
+  await editChain();
+  expect(await saved()).toEqual({ ...prior, diagnosis: 'Recheck units' });
+});
