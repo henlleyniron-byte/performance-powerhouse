@@ -277,7 +277,7 @@
   },
   "powerhouse/verification-ui.js": {
     "source": "v71",
-    "gitBlob": "6e7a3fac98c7333ca4f6fdbcbe9f770890ec4ec2"
+    "gitBlob": "607d7e93f773b961a31ec9fdc9f9f6a08107bcc6"
   },
   "powerhouse/verification.js": {
     "source": "v70",
@@ -561,7 +561,7 @@
   },
   "sw.js": {
     "source": "v71",
-    "gitBlob": "54fe33ad38319393ae3bb38fc6caddf92c38b48f"
+    "gitBlob": "11bba1311a72957ca6de07e6242835e57fffc063"
   },
   "ui-theme/theme.css": {
     "source": "v70",

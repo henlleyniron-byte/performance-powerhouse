@@ -57,11 +57,118 @@
    host.querySelector('[name="'+selected.field+'"]')?.focus();
   });
  }
+ const importLimit=1_000_000;
+ const jsonFile=(data,spaces)=>new Blob([JSON.stringify(data,null,spaces)],{type:'application/json'});
+
+ function ledgerDownload(){
+  const damaged=unreadableRaw!==null;
+  // A newer write can be visible in storage before its event reaches this tab.
+  if(conflicted||verificationStore?.readOnly){
+   const copies=verificationStore.copies();
+   // Preserve the existing byte-for-byte export of a lone unreadable ledger.
+   // If there is another copy, never silently discard it from recovery.
+   if(conflicted||!damaged||copies.checkpointRaw!==null||copies.originalsRaw!==null||
+      copies.storedRaw!==unreadableRaw||copies.pendingWrites.length){
+    return {
+     file:jsonFile({schema:'powerhouse-verification-conflict-recovery-v1',copies,openedRecords:records},2),
+     name:'powerhouse-verification-conflict-original.json',
+     note:'Recovery copies for comparison only. Export any in-tab drafts separately.'
+    };
+   }
+  }
+  if(damaged)return {
+   file:new Blob([unreadableRaw],{type:'application/json'}),
+   name:'powerhouse-verification-v7-unreadable-recovery.json',
+   note:'Unreadable original for recovery. Keep it before importing a replacement.'
+  };
+  const data={schema:'powerhouse-verification-v7',records};
+  // The picker measures UTF-8 bytes. Remove indentation before giving up.
+  let file=jsonFile(data,2);
+  if(file.size>importLimit)file=jsonFile(data);
+  return {
+   file,name:'powerhouse-verification-v7.json',
+   note:file.size>importLimit
+    ? 'This complete ledger exceeds 1,000,000 bytes. This version cannot import it. Keep your browser data.'
+    : 'Saved records only. Export any in-tab drafts separately.'
+  };
+ }
+
+ function bindDownloads(currentView){
+  const status=host.querySelector('#v7-download-status');
+  function request(prepare){
+   if(!currentView())return;
+   let url;
+   try{
+    const {file,name,note}=prepare();
+    if(!currentView())return;
+    const link=document.createElement('a');
+    url=URL.createObjectURL(file);
+    link.href=url;
+    link.download=name;
+    let activation;
+    link.addEventListener('click',event=>{activation=event;},{once:true});
+    if(!currentView())return;
+    link.click();
+    if(!currentView())return;
+    // A link activation cannot tell us whether the native Save completed.
+    if(activation&&!activation.defaultPrevented){
+     status.textContent='Download requested. Check the file in Downloads before closing this tab. '+note;
+     return;
+    }
+   }catch{
+    // Browser errors may contain private filenames or record details.
+   }finally{
+    if(url)setTimeout(()=>URL.revokeObjectURL(url),1000);
+   }
+   if(currentView())status.textContent='Download did not start. Keep this tab open and try again.';
+  }
+  host.querySelector('#v7-draft-export').onclick=()=>{
+   if(!currentView())return;
+   if(!drafts.size){
+    notice='No unsaved chain draft is held in this tab. Existing saved records have their own ledger export.';
+    render();
+    return;
+   }
+   request(()=>({
+    file:jsonFile({
+     schema:'powerhouse-verification-drafts-v1',exportedAt:new Date().toISOString(),
+     notice:'Unsubmitted drafts only. These fields are not assessed or saved evidence. Review and re-enter them after comparing the latest saved ledger.',
+     drafts:Object.fromEntries(drafts)
+    },2),
+    name:'powerhouse-private-chain-drafts.json',note:'Private drafts only. Keep a separate copy of the saved ledger.'
+   }));
+  };
+  host.querySelector('#v7-export').onclick=()=>{
+   if(!currentView())return;
+   if(storageUnavailable||(!hydrated&&unreadableRaw===null)){
+    status.textContent='Export unavailable. The original stored data could not be read. Keep this tab open and export your drafts separately.';
+    return;
+   }
+   const pause=hydrated&&!conflicted&&verificationStore?.readOnly;
+   if(pause)conflicted=true;
+   request(ledgerDownload);
+   if(pause&&currentView()){
+    // Do not keep counting evidence we just found may be stale.
+    const feedback=status.textContent;
+    notice='Saving is paused. Export your drafts and compare the recovery copies before reloading.';
+    render();
+    host.querySelector('#v7-download-status').textContent=feedback;
+    window.dispatchEvent(new Event('powerhouse-verification-changed'));
+   }
+  };
+  host.querySelector('#v7-import-original').onclick=()=>{
+   if(!selectedOriginalFile)return;
+   request(()=>({
+    file:new Blob([selectedOriginalFile],{type:'application/json'}),
+    name:'powerhouse-selected-verification-original.json',note:'Selected file unchanged. This copy does not verify its contents.'
+   }));
+  };
+ }
  function render(){importRevision++;const view=++viewRevision,currentView=()=>privateActive()&&view===viewRevision;if(sharedView()){host.innerHTML='<h3>Verification desk</h3><p>Personal repair records are hidden in Share-safe mode. Return to your private view to inspect them.</p>';return;}
  if(!compatible){host.innerHTML='<h3>Verification paused</h3><p role="status">The update loaded only partly. Keep any unfinished work safe, then reconnect and reload this page. Your saved records are unchanged.</p>';return;}
  const c=drafts.get(originalId)||records[originalId]||{originalId,skill:'',diagnosis:'',repair:'',markingSource:'',reattemptId:'',transferId:'',delayedId:''};
  const links=reviewLinks(),assessment=originalId?E.assess(c,state.attempts,todayISO(),links):null,values=Object.values(records).map(r=>E.assess(r,state.attempts,todayISO(),links)),retained=values.filter(a=>a.stage==='retained').length;
- host.innerHTML='<div class="panel-head"><div><div class="eyebrow">V71 · chosen weakness verification</div><h3>Prove the repair, one check at a time.</h3><p>A correction is not closure. Link real marked attempts through reattempt, unseen transfer and a delayed check.</p></div></div><p>'+((conflicted||!hydrated||storageUnavailable||unreadableRaw!==null)?'Saved verification counts are paused until recovery. The fields below remain in this tab.':retained+' retained chosen weaknesses / '+values.length+' recorded chains. No whole-topic mastery or predicted examination score is implied.')+'</p><p class="v7-notice" role="status">'+escape(notice)+'</p><label>Original marked attempt<select id="v7-original">'+options(originalId,true)+'</select></label>'+(originalId?'<form id="v7-form"><section id="v25-check-review" aria-labelledby="v25-check-title" hidden></section><div class="v7-grid"><label>Which weakness is being checked?<input name="skill" maxlength="1500" value="'+escape(c.skill)+'" required></label><label>Diagnosis<textarea name="diagnosis" maxlength="1500" required>'+escape(c.diagnosis)+'</textarea></label><label>Smallest targeted repair<textarea name="repair" maxlength="1500">'+escape(c.repair)+'</textarea></label><label>Verified marking source / scheme reference<input name="markingSource" maxlength="1500" value="'+escape(c.markingSource)+'"></label></div><label><input type="checkbox" name="keyHold" '+(c.keyHold?'checked':'')+'> The answer key remains unverified or disputed</label><div class="v7-grid">'+[['reattemptId','Independent reattempt'],['transferId','Fresh unseen transfer'],['delayedId','Delayed unseen check, at least 7 days later']].map(([key,label])=>'<label>'+label+'<select name="'+key+'">'+options(c[key])+'</select></label>').join('')+'</div><label><input type="checkbox" name="confirmSkill" '+(c.confirmSkill?'checked':'')+'> I checked that all selected attempts assessed this chosen weakness, were independently marked and used the stated verified source.</label><p><strong>'+escape(assessment.label)+'</strong> — '+escape(assessment.next)+'</p><p>Each passing check needs all recorded marks, no unresolved audited lost marks or errors, no guessed items and unaided conditions. Transfer and delayed checks need different actual question references and must be labeled unseen in the attempt ledger. Equivalent references are detected; you must still judge whether the question is materially different. A later explicitly linked failed check reopens the weakness; use Reopen for an unlinked or same-day failure. If a whole paper has unrelated lost marks, log the honestly marked relevant subset as its own attempt; do not change the real paper score.</p><button type="submit" class="primary-btn">Save and assess this chain</button> <button type="button" id="v7-reopen" class="secondary-btn">Reopen chosen weakness</button></form>':'<p>Log your first independent marked attempt before making a repair chain. No sample scores are inserted.</p>')+'<div class="v7-actions"><button type="button" id="v7-export" class="secondary-btn">Export verification ledger</button><button type="button" id="v7-draft-export" class="secondary-btn">Export in-tab chain drafts</button><button type="button" id="v7-import" class="secondary-btn">Import ledger</button><button type="button" id="v7-import-original" class="secondary-btn"'+(selectedOriginalFile?'':' hidden')+'>Export selected ledger file unchanged</button><input id="v7-file" type="file" accept=".json,application/json" hidden></div><details><summary>First use: one truthful evidence chain</summary><ol><li>Attempt a small question set without notes or AI.</li><li>Mark against an authoritative source and log the actual result.</li><li>Name one weakness, repair narrowly and link a closed-book check.</li><li>Use a new question for transfer, then wait at least seven days for a delayed check.</li><li>If a later result fails, reopen the chosen weakness.</li></ol><p>Notion holds the canonical Paper Engine and academic Error Bank; Calendar stores intended time; Drive stores sources. This local desk is an execution aid.</p><a href="https://ai-mastery-atlas.phenlleyniron.chatgpt.site/#beginner-academy" target="_blank" rel="noreferrer">Learn Notion, RemNote and Claude Code from the first step</a></details>';
+ host.innerHTML='<div class="panel-head"><div><div class="eyebrow">V71 · chosen weakness verification</div><h3>Prove the repair, one check at a time.</h3><p>A correction is not closure. Link real marked attempts through reattempt, unseen transfer and a delayed check.</p></div></div><p>'+((conflicted||!hydrated||storageUnavailable||unreadableRaw!==null)?'Saved verification counts are paused until recovery. The fields below remain in this tab.':retained+' retained chosen weaknesses / '+values.length+' recorded chains. No whole-topic mastery or predicted examination score is implied.')+'</p><p class="v7-notice" role="status">'+escape(notice)+'</p><label>Original marked attempt<select id="v7-original">'+options(originalId,true)+'</select></label>'+(originalId?'<form id="v7-form"><section id="v25-check-review" aria-labelledby="v25-check-title" hidden></section><div class="v7-grid"><label>Which weakness is being checked?<input name="skill" maxlength="1500" value="'+escape(c.skill)+'" required></label><label>Diagnosis<textarea name="diagnosis" maxlength="1500" required>'+escape(c.diagnosis)+'</textarea></label><label>Smallest targeted repair<textarea name="repair" maxlength="1500">'+escape(c.repair)+'</textarea></label><label>Verified marking source / scheme reference<input name="markingSource" maxlength="1500" value="'+escape(c.markingSource)+'"></label></div><label><input type="checkbox" name="keyHold" '+(c.keyHold?'checked':'')+'> The answer key remains unverified or disputed</label><div class="v7-grid">'+[['reattemptId','Independent reattempt'],['transferId','Fresh unseen transfer'],['delayedId','Delayed unseen check, at least 7 days later']].map(([key,label])=>'<label>'+label+'<select name="'+key+'">'+options(c[key])+'</select></label>').join('')+'</div><label><input type="checkbox" name="confirmSkill" '+(c.confirmSkill?'checked':'')+'> I checked that all selected attempts assessed this chosen weakness, were independently marked and used the stated verified source.</label><p><strong>'+escape(assessment.label)+'</strong> — '+escape(assessment.next)+'</p><p>Each passing check needs all recorded marks, no unresolved audited lost marks or errors, no guessed items and unaided conditions. Transfer and delayed checks need different actual question references and must be labeled unseen in the attempt ledger. Equivalent references are detected; you must still judge whether the question is materially different. A later explicitly linked failed check reopens the weakness; use Reopen for an unlinked or same-day failure. If a whole paper has unrelated lost marks, log the honestly marked relevant subset as its own attempt; do not change the real paper score.</p><button type="submit" class="primary-btn">Save and assess this chain</button> <button type="button" id="v7-reopen" class="secondary-btn">Reopen chosen weakness</button></form>':'<p>Log your first independent marked attempt before making a repair chain. No sample scores are inserted.</p>')+'<div class="v7-actions"><button type="button" id="v7-export" class="secondary-btn">Export verification ledger</button><button type="button" id="v7-draft-export" class="secondary-btn">Export in-tab chain drafts</button><button type="button" id="v7-import" class="secondary-btn">Import ledger</button><button type="button" id="v7-import-original" class="secondary-btn"'+(selectedOriginalFile?'':' hidden')+'>Export selected ledger file unchanged</button><input id="v7-file" type="file" accept=".json,application/json" hidden></div><p id="v7-download-status" role="status"></p><details><summary>First use: one truthful evidence chain</summary><ol><li>Attempt a small question set without notes or AI.</li><li>Mark against an authoritative source and log the actual result.</li><li>Name one weakness, repair narrowly and link a closed-book check.</li><li>Use a new question for transfer, then wait at least seven days for a delayed check.</li><li>If a later result fails, reopen the chosen weakness.</li></ol><p>Notion holds the canonical Paper Engine and academic Error Bank; Calendar stores intended time; Drive stores sources. This local desk is an execution aid.</p><a href="https://ai-mastery-atlas.phenlleyniron.chatgpt.site/#beginner-academy" target="_blank" rel="noreferrer">Learn Notion, RemNote and Claude Code from the first step</a></details>';
  document.getElementById('v7-original').onchange=e=>{if(!currentView())return;originalId=e.target.value;recentCheckId='';render();};
  if(originalId){const form=document.getElementById('v7-form'),sourceId=originalId,currentForm=()=>currentView()&&form.isConnected&&host.querySelector('#v7-form')===form&&originalId===sourceId,capture=()=>{if(!currentForm())return null;importRevision++;const f=new FormData(form),draft={originalId:sourceId,...Object.fromEntries(f),keyHold:f.has('keyHold'),confirmSkill:f.has('confirmSkill')};const prior=drafts.get(sourceId)||c;
  if(checkFields.some(key=>(prior[key]??'')!==(draft[key]??''))||
@@ -70,6 +177,7 @@
   if(box){box.checked=false;box.removeAttribute('checked');}
   draft.confirmSkill=false;
  }
+ host.querySelector('#v7-download-status').textContent='';
  drafts.set(sourceId,draft);if(!conflicted&&hydrated&&!storageUnavailable){notice='Unsaved draft kept in this tab. Save the chain or export drafts before closing.';const status=host.querySelector('.v7-notice');if(status&&status.textContent!==notice)status.textContent=notice;}return draft;};form.oninput=capture;form.onchange=()=>{const draft=capture();if(draft)renderCheckReview(form,draft,currentForm,capture);};renderCheckReview(form,c,currentForm,capture);form.onsubmit=e=>{e.preventDefault();if(!currentForm())return;
   const draft=capture();
   if(checkFields.some(key=>unavailable(draft[key]))){
@@ -80,9 +188,7 @@
   render();
  };
  document.getElementById('v7-reopen').onclick=()=>{if(!currentForm())return;const current=capture();if(!confirm('Reopen this chosen weakness and keep a recovery copy?')||!currentForm())return;const next={...current,reattemptId:'',transferId:'',delayedId:'',confirmSkill:false};if(!save(next))drafts.set(sourceId,next);render();};}
- document.getElementById('v7-draft-export').onclick=()=>{if(!currentView())return;if(!drafts.size){notice='No unsaved chain draft is held in this tab. Existing saved records have their own ledger export.';render();return;}const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify({schema:'powerhouse-verification-drafts-v1',exportedAt:new Date().toISOString(),notice:'Unsubmitted drafts only. These fields are not assessed or saved evidence. Review and re-enter them after comparing the latest saved ledger.',drafts:Object.fromEntries(drafts)},null,2)],{type:'application/json'}));a.href=url;a.download='powerhouse-private-chain-drafts.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
- document.getElementById('v7-export').onclick=()=>{if(!currentView())return;if(storageUnavailable){notice='Export unavailable: the original stored data could not be read. Change browser settings and reload.';render();return;}const damaged=unreadableRaw!==null,a=document.createElement('a'),url=URL.createObjectURL(new Blob([conflicted?JSON.stringify({schema:'powerhouse-verification-conflict-recovery-v1',copies:verificationStore?.copies(),openedRecords:records},null,2):damaged?unreadableRaw:JSON.stringify({schema:'powerhouse-verification-v7',records},null,2)],{type:'application/json'}));a.href=url;a.download=conflicted?'powerhouse-verification-conflict-original.json':damaged?'powerhouse-verification-v7-unreadable-recovery.json':'powerhouse-verification-v7.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);if(damaged){notice='Unreadable stored bytes exported without alteration. Import a valid backup to resume saving.';render();}};
- document.getElementById('v7-import-original').onclick=()=>{if(!currentView()||!selectedOriginalFile)return;const file=selectedOriginalFile,a=document.createElement('a'),url=URL.createObjectURL(new Blob([file],{type:'application/json'}));a.href=url;a.download='powerhouse-selected-verification-original.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ bindDownloads(currentView);
  const fileInput=document.getElementById('v7-file');
  document.getElementById('v7-import').onclick=()=>{if(currentView())fileInput.click();};
  fileInput.addEventListener('cancel',()=>{if(currentView())importRevision++;});
@@ -90,8 +196,12 @@
   if(!currentView()||e.target!==fileInput)return;
   const revision=++importRevision,currentRead=()=>currentView()&&revision===importRevision&&fileInput.isConnected&&host.querySelector('#v7-file')===fileInput;
   try{
-   const f=fileInput.files[0];if(!f)return;if(f.size>1000000)throw Error('Backup too large.');
-   selectedOriginalFile=f;host.querySelector('#v7-import-original').hidden=false;
+   const f=fileInput.files[0];if(!f)return;
+   // Even a rejected file must replace the previous download target.
+   selectedOriginalFile=f;
+   host.querySelector('#v7-import-original').hidden=false;
+   host.querySelector('#v7-download-status').textContent='';
+   if(f.size>importLimit)throw Error('Backup too large. Choose a file of at most 1,000,000 bytes.');
    const incomingText=await f.text();if(!currentRead()||fileInput.files[0]!==f)return;
    const d=JSON.parse(incomingText);if(d.schema!=='powerhouse-verification-v7'||!d.records||typeof d.records!=='object'||Array.isArray(d.records)||Object.keys(d.records).length>20000)throw Error('Wrong backup format.');
    const reviewed=parseStored(JSON.stringify(d.records)),clean={};for(const [id,r] of Object.entries(reviewed)){const c=E.validate(r,state.attempts,todayISO());if(id!==c.originalId)throw Error('Source mismatch.');clean[id]=c;}

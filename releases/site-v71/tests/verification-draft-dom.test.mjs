@@ -226,3 +226,202 @@ domTest('when the active original disappears the desk still identifies its draft
   assert.equal(drafts.a.repair, 'Use a labelled diagram');
   assert.equal(drafts.b, undefined);
 });
+
+const selectBackup = async (q, file) => {
+  const input = q.document.querySelector('#v7-file');
+  Object.defineProperty(input, 'files', {configurable:true, value:[file]});
+  await input.onchange({target:input});
+};
+const exportMessage = q => q.document.querySelector('#v7-download-status')?.textContent || '';
+
+domTest('an oversized selection replaces the previous export target without parsing it', async () => {
+  const q = await mount();
+  const prior = new Blob(['earlier invalid JSON']);
+  await selectBackup(q, prior);
+  const next = new Blob([Uint8Array.of(0xff, 0, 0x0d, 0x0a), 'x'.repeat(1_000_000)]);
+  let reads = 0;
+  next.text = async () => { reads++; return '{}'; };
+  await selectBackup(q, next);
+  assert.equal(reads, 0);
+  assert.match(q.document.querySelector('.v7-notice').textContent, /too large/i);
+  q.document.querySelector('#v7-import-original').click();
+  assert.equal(q.blob.size, next.size);
+  assert.deepEqual(await q.blob.arrayBuffer(), await next.arrayBuffer());
+  assert.match(exportMessage(q), /selected/i);
+  assert.equal(q.writes, 0);
+});
+
+// Size in UTF-8 bytes, with each field inside the existing schema limit.
+function ledgerAt(bytes) {
+  const records = {};
+  let remaining = bytes - Buffer.byteLength(JSON.stringify({schema:'powerhouse-verification-v7', records}));
+  while (remaining > 0) {
+    const originalId = 'row-' + Object.keys(records).length;
+    const row = {originalId, diagnosis:''};
+    const overhead = Buffer.byteLength(JSON.stringify({[originalId]:row})) - 2 + Number(originalId !== 'row-0');
+    const size = Math.min(4_200, remaining - overhead);
+    assert.ok(size > 0);
+    row.diagnosis = 'க'.repeat(Math.floor(size / 3)) + 'x'.repeat(size % 3);
+    records[originalId] = row;
+    remaining -= size + overhead;
+  }
+  return records;
+}
+
+for (const size of [1_000_000, 1_000_001]) {
+  domTest('verification ledger export preserves every field at ' + size + ' bytes', async () => {
+    const records = ledgerAt(size);
+    const q = await mount({raw:JSON.stringify(records)});
+    q.document.querySelector('#v7-export').click();
+    const file = q.blob;
+    assert.equal(file.size, size);
+    assert.deepEqual(JSON.parse(await file.text()), {schema:'powerhouse-verification-v7', records});
+    assert.equal(q.writes, 0);
+    const restore = await mount();
+    restore.context.state.attempts = Object.keys(records).map(id => ({id}));
+    await selectBackup(restore, file);
+    if (size === 1_000_000) {
+      assert.match(exportMessage(q), /check.*downloads/i);
+      const saved = JSON.parse(restore.stored);
+      assert.deepEqual(Object.keys(saved), Object.keys(records));
+      for (const [id, row] of Object.entries(records)) assert.equal(saved[id].diagnosis, row.diagnosis);
+    } else {
+      assert.match(exportMessage(q), /cannot.*import/i);
+      assert.match(restore.document.querySelector('.v7-notice').textContent, /too large/i);
+      assert.equal(restore.writes, 0);
+    }
+  });
+}
+
+domTest('export sees a newer checkpoint even before the storage notification arrives', async () => {
+  const q = await mount();
+  const original = q.legacyStored;
+  const newer = JSON.stringify({a:{originalId:'a', diagnosis:'Another tab'}});
+  const checkpoint = JSON.stringify({schema:'trinity-checkpoint-v1', mode:'isolated-v1', head:newer});
+  q.extra.set(KEY + '__trinity_checkpoint_v1', checkpoint);
+  q.document.querySelector('#v7-export').click();
+  const recovery = JSON.parse(await q.blob.text());
+  assert.equal(recovery.schema, 'powerhouse-verification-conflict-recovery-v1');
+  assert.equal(recovery.copies.checkpointRaw, checkpoint);
+  assert.equal(recovery.copies.storedRaw, original);
+  assert.deepEqual(recovery.openedRecords, JSON.parse(original));
+  assert.match(exportMessage(q), /recovery/i);
+  assert.equal(q.api.snapshot().readable, false);
+  assert.match(q.document.querySelector('#v7-verification').textContent, /counts are paused/i);
+  assert.equal(q.writes, 0);
+});
+
+domTest('a damaged legacy ledger must not hide a separate damaged checkpoint', async () => {
+  const raw = '{"not-a-ledger"', checkpoint = '{"head":"unfamiliar","schema":"future"}';
+  const q = await mount({raw, checkpoint});
+  q.document.querySelector('#v7-export').click();
+  const recovery = JSON.parse(await q.blob.text());
+  assert.equal(recovery.copies.storedRaw, raw);
+  assert.equal(recovery.copies.checkpointRaw, checkpoint);
+  assert.equal(q.writes, 0);
+});
+
+for (const failure of ['cancel', 'silent', 'throw', 'url']) {
+  domTest('a failed private draft download (' + failure + ') leaves the same draft available for retry', async () => {
+    const q = await mount();
+    q.api.open('a');
+    edit(q, 'skill', 'Fictional Δ');
+    const original = q.stored;
+    const create = q.document.createElement.bind(q.document);
+    const createURL = q.context.URL.createObjectURL;
+    const revoked = [];
+    q.context.URL.revokeObjectURL = url => revoked.push(url);
+    q.context.setTimeout = fn => fn();
+    if (failure === 'url') q.context.URL.createObjectURL = () => {throw Error('Private details');};
+    q.document.createElement = tag => {
+      const node = create(tag);
+      if (tag === 'a') node.click = () => {
+        if (failure === 'silent') return;
+        if (failure === 'throw') throw Error('Private details');
+        node.addEventListener('click', e => e.preventDefault());
+        node.dispatchEvent(new q.window.Event('click', {cancelable:true}));
+      };
+      return node;
+    };
+    const button = q.document.querySelector('#v7-draft-export');
+    button.click();
+    assert.match(exportMessage(q), /did not start.*keep this tab open/i);
+    assert.doesNotMatch(exportMessage(q), /Private details/);
+    assert.deepEqual(revoked, failure === 'url' ? [] : ['blob:fixture']);
+    assert.equal(q.document.querySelector('[name=skill]').value, 'Fictional Δ');
+    q.document.createElement = create;
+    q.context.URL.createObjectURL = createURL;
+    button.click();
+    assert.match(exportMessage(q), /check.*downloads/i);
+    assert.equal(JSON.parse(await q.blob.text()).drafts.a.skill, 'Fictional Δ');
+    assert.equal(q.stored, original);
+    assert.equal(q.writes, 0);
+  });
+}
+
+domTest('no recovery copy is described as saved when the download is only requested', async () => {
+  const raw = 'damaged record';
+  const q = await mount({raw});
+  q.document.querySelector('#v7-export').click();
+  assert.equal(await q.blob.text(), raw);
+  assert.match(exportMessage(q), /check.*downloads/i);
+  assert.doesNotMatch(q.document.querySelector('#v7-verification').textContent, /bytes exported/i);
+  assert.equal(q.api.snapshot().readable, false);
+  assert.equal(q.writes, 0);
+});
+
+domTest('stale download buttons cannot export drafts, records or selected files while hidden', async () => {
+  const q = await mount();
+  await selectBackup(q, new Blob(['original copy']));
+  q.api.open('a');
+  edit(q, 'diagnosis', 'Private synthetic note');
+  const buttons = ['v7-export','v7-import-original','v7-draft-export'].map(id=>q.document.getElementById(id));
+  q.context.shareSafeMode = true;
+  q.context.PowerhouseUpgrade.onSave();
+  for (const button of buttons) button.click();
+  assert.equal(q.blob, null);
+  assert.equal(q.writes, 0);
+  assert.equal(exportMessage(q), '');
+});
+
+domTest('a storage read failure during export keeps the visible draft and offers a retry', async () => {
+  const q = await mount();
+  q.api.open('a');
+  edit(q, 'diagnosis', 'Preserve this revision');
+  const get = q.context.localStorage.getItem;
+  q.context.localStorage.getItem = () => {throw Error('private label');};
+  q.document.querySelector('#v7-export').click();
+  assert.equal(q.blob, null);
+  assert.equal(q.api.snapshot().readable, false);
+  assert.match(exportMessage(q), /did not start/i);
+  assert.doesNotMatch(exportMessage(q), /private label/i);
+  q.context.localStorage.getItem = get;
+  q.document.querySelector('#v7-draft-export').click();
+  assert.equal(JSON.parse(await q.blob.text()).drafts.a.diagnosis, 'Preserve this revision');
+  q.document.querySelector('#v7-export').click();
+  assert.equal(JSON.parse(await q.blob.text()).copies.storedRaw, q.legacyStored);
+  assert.equal(q.writes, 0);
+});
+
+domTest('a change to shared mode while preparing the file suppresses the download', async () => {
+  const q = await mount();
+  let clicks = 0, cleanup = 0;
+  const create = q.document.createElement.bind(q.document);
+  q.document.createElement = tag => {
+    const link = create(tag);
+    if (tag === 'a') link.click = () => { clicks++; };
+    return link;
+  };
+  q.context.setTimeout = fn => fn();
+  q.context.URL.createObjectURL = () => {
+    q.context.shareSafeMode = true;
+    q.context.PowerhouseUpgrade.onSave();
+    return 'blob:private';
+  };
+  q.context.URL.revokeObjectURL = () => { cleanup++; };
+  q.document.querySelector('#v7-export').click();
+  assert.equal(clicks, 0);
+  assert.equal(cleanup, 1);
+  assert.equal(exportMessage(q), '');
+  assert.equal(q.writes, 0);
+});
