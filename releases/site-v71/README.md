@@ -253,7 +253,15 @@ offline. Check that the saved copy still loads. Restore the complete new
 build, request an update and close every controlled tab. Reopen offline
 and try Hide while another tab holds a library transaction open.
 
-After editing one of these files or the Command Centre page, update its LF and CRLF SHA-256
+Repeat with the previous `powerhouse/verification-ui.js` (for example,
+from `b32fb9a`). An incomplete install must leave the earlier worker
+active. After a complete upgrade, select a fictional invalid JSON file
+and then a different file larger than 1,000,000 bytes. Export the selected
+original. Check that the download matches the second file byte for byte,
+including offline. Neither file should replace the saved ledger.
+
+After editing a pinned file, including the verification script or
+Command Centre page, update its LF and CRLF SHA-256
 values in `public/sw.js`. Change the shell cache version and refresh the
 affected Git blob IDs in `assets.json`. Run the export checks above. The
 worker tests compute both hashes from the exported files. For a first

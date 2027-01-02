@@ -51,9 +51,10 @@ test('a workbench upgrade revalidates the retest desk, planner and private revie
     '/data-safety/powerhouse-record-review.js', '/powerhouse/app.js',
     '/powerhouse/execution-v10.js', '/powerhouse/launchpad-model.js', '/powerhouse/launchpad-ui.js',
     '/powerhouse/planning.js', '/powerhouse/planning-ui.js', '/powerhouse/review-model.js',
-    '/powerhouse/verification-ui.js', '/powerhouse/workspace-v12.js'
+    '/powerhouse/workspace-v12.js'
   ];
   assert.equal(requests.get('/al-performance-command-centre.html'), 'no-store');
+  assert.equal(requests.get(verificationUI), 'no-store');
   assert.deepEqual(workbench.filter(path => !['no-cache', 'reload'].includes(requests.get(path))), []);
 });
 
@@ -207,8 +208,9 @@ test('a missing removal script gives a reconnect message or fetches fresh public
 });
 
 const commandPage = '/al-performance-command-centre.html';
+const verificationUI = '/powerhouse/verification-ui.js';
 const pinnedFiles = [
-  commandPage, '/study-library/index.html', '/study-library/recovery.html',
+  commandPage, verificationUI, '/study-library/index.html', '/study-library/recovery.html',
   '/study-library/app.js', '/study-library/recovery.js', '/study-library/styles.css'
 ];
 
@@ -223,7 +225,24 @@ function checkPinnedRequest(request, path) {
   assert.deepEqual(request.integrity.split(' '), pins, path);
 }
 
-test('install pins Command Centre and library controls with redirects only for HTML', async () => {
+test('the installed verification desk survives a server returning outdated recovery controls', async () => {
+  const reads = [];
+  const handlers = startWorker({
+    match: async (path, { cacheName }) => {
+      assert.ok(cacheName.startsWith('powerhouse-local-'));
+      reads.push(path);
+      return new Response('installed verification controls');
+    }
+  }, async () => new Response('earlier script', {status:200}));
+  for (const suffix of ['', '?share=1']) {
+    const request = new Request(origin + verificationUI + suffix);
+    const reply = await dispatch(handlers.fetch, {request}, 'respondWith');
+    assert.equal(await reply.text(), 'installed verification controls');
+  }
+  assert.deepEqual(reads, [verificationUI, verificationUI]);
+});
+
+test('install pins verification, Command Centre and library controls with redirects only for HTML', async () => {
   const requests = new Map();
   const handlers = startWorker({open: async () => ({
     addAll: async assets => {
@@ -249,6 +268,7 @@ test('an evicted control requires the same bytes and reports a rejected fetch wi
     const reply = await dispatch(handlers.fetch, {request}, 'respondWith');
     assert.equal(reply.status, 503);
     assert.equal(reply.headers.get('cache-control'), 'no-store');
+    if (path === verificationUI) assert.match(await reply.text(), /verification/i);
     checkPinnedRequest(reads.at(-1), path);
   }
   assert.equal(reads.length, pinnedFiles.length);
